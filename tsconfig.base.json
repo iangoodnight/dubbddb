@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    // Type-checking only. Vite, tsdown and Node's type stripping produce the
+    // JavaScript.
+    "noEmit": true,
+
+    // Strictness: every check TypeScript offers.
+    "strict": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "noUncheckedSideEffectImports": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "useUnknownInCatchVariables": true,
+
+    // Module hygiene: only syntax that Node can strip without a build step.
+    "erasableSyntaxOnly": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "libReplacement": false,
+    "moduleDetection": "force",
+    "verbatimModuleSyntax": true,
+
+    // Declaration files in node_modules are not ours to fix; every file in
+    // this repository is still checked in full.
+    "skipLibCheck": true
+  }
+}

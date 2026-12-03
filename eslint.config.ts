@@ -1,0 +1,139 @@
+import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import eslint from '@eslint/js';
+import json from '@eslint/json';
+import markdown from '@eslint/markdown';
+import prettier from 'eslint-config-prettier';
+import packageJson from 'eslint-plugin-package-json';
+import perfectionist from 'eslint-plugin-perfectionist';
+import { configs as pnpm } from 'eslint-plugin-pnpm';
+import regexp from 'eslint-plugin-regexp';
+import unicorn from 'eslint-plugin-unicorn';
+import { defineConfig, includeIgnoreFile } from 'eslint/config';
+import path from 'node:path';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig(
+  // Anything git ignores, ESLint ignores too.
+  includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
+  {
+    // A disable comment or inline config that no longer does anything fails
+    // the lint instead of lingering.
+    linterOptions: {
+      reportUnusedDisableDirectives: 'error',
+      reportUnusedInlineConfigs: 'error',
+    },
+  },
+  {
+    extends: [
+      eslint.configs.recommended,
+      tseslint.configs.strictTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+      unicorn.configs.recommended,
+      perfectionist.configs['recommended-natural'],
+      regexp.configs.recommended,
+      eslintComments.recommended,
+    ],
+    files: ['**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      // Every disable comment has to say why: `-- reason`.
+      '@eslint-community/eslint-comments/require-description': 'error',
+
+      // typescript-eslint rules that the strict and stylistic presets leave
+      // off.
+      '@typescript-eslint/consistent-type-exports': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/default-param-last': 'error',
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      '@typescript-eslint/method-signature-style': 'error',
+      '@typescript-eslint/no-import-type-side-effects': 'error',
+      '@typescript-eslint/no-loop-func': 'error',
+      '@typescript-eslint/no-shadow': 'error',
+      '@typescript-eslint/no-unnecessary-qualifier': 'error',
+      '@typescript-eslint/no-unsafe-type-assertion': 'error',
+      '@typescript-eslint/no-useless-empty-export': 'error',
+      '@typescript-eslint/prefer-readonly': 'error',
+      '@typescript-eslint/promise-function-async': 'error',
+      '@typescript-eslint/strict-boolean-expressions': [
+        'error',
+        { allowNullableObject: false, allowNumber: false, allowString: false },
+      ],
+      // A switch over a union handles every member explicitly, so adding a
+      // member is a type error until each switch handles it.
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        {
+          allowDefaultCaseForExhaustiveSwitch: false,
+          considerDefaultExhaustiveForUnions: false,
+          requireDefaultForNonUnion: true,
+        },
+      ],
+
+      // Core rules that eslint:recommended leaves off.
+      eqeqeq: 'error',
+      'logical-assignment-operators': [
+        'error',
+        'always',
+        { enforceForIfStatements: true },
+      ],
+      'no-console': 'error',
+      'no-implicit-coercion': 'error',
+      'no-param-reassign': ['error', { props: true }],
+      // Work-in-progress markers keep the lint red until they are resolved.
+      'no-warning-comments': [
+        'error',
+        { location: 'anywhere', terms: ['todo', 'fixme'] },
+      ],
+      'object-shorthand': 'error',
+      'prefer-template': 'error',
+    },
+  },
+  {
+    extends: [json.configs.recommended, unicorn.configs['recommended-json']],
+    files: ['**/*.json'],
+    // package.json gets its own parser and rules below.
+    ignores: ['**/package.json'],
+    language: 'json/json',
+  },
+  {
+    // tsconfig files allow comments.
+    files: ['**/tsconfig.json', '**/tsconfig.*.json'],
+    language: 'json/jsonc',
+  },
+  packageJson.configs.recommended,
+  packageJson.configs.stylistic,
+  // Every dependency comes from the pnpm catalog, and the catalog has no
+  // unused or duplicate entries.
+  pnpm.json,
+  pnpm.yaml,
+  {
+    extends: [
+      markdown.configs.recommended,
+      unicorn.configs['recommended-markdown'],
+    ],
+    files: ['**/*.md'],
+    language: 'markdown/gfm',
+    rules: {
+      // GitHub looks for its community files by these uppercase names.
+      'unicorn/filename-case': [
+        'error',
+        {
+          case: 'kebabCase',
+          ignore: [
+            /^(?:CHANGELOG|CODE_OF_CONDUCT|CONTRIBUTING|PULL_REQUEST_TEMPLATE|README|SECURITY)\.md$/u,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Formatting belongs to Prettier, so turn off every rule it covers.
+    extends: [prettier],
+    files: ['**/*.ts'],
+  },
+);
