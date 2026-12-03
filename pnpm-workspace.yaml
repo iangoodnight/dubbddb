@@ -1,0 +1,43 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# pnpm already fails the install on dependency build scripts nobody has
+# reviewed, and already blocks git and tarball sources in transitive
+# dependencies. Both defaults are pinned here so a future default change cannot
+# loosen them.
+strictDepBuilds: true
+blockExoticSubdeps: true
+
+# Fail the install when a new release of a package has a weaker trust level
+# than its earlier releases, such as a release that lost its provenance
+# attestation.
+trustPolicy: no-downgrade
+
+# New releases wait two days before they can be installed, the same cooldown
+# Dependabot uses. When nothing old enough satisfies a range, resolution fails
+# instead of falling back to a younger release, and so does a package whose
+# registry metadata has no publish times to check.
+minimumReleaseAge: 2880
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
+
+# Our own @goodnight-dev packages skip the cooldown, so a release can be used
+# the day it is published.
+minimumReleaseAgeExclude:
+  - '@goodnight-dev/*'
+
+# Engine and peer dependency mismatches fail the install instead of warning,
+# and every peer dependency must be declared explicitly.
+engineStrict: true
+strictPeerDependencies: true
+autoInstallPeers: false
+
+# Shared dependency versions live in the catalog, and `pnpm add` refuses
+# versions outside it. Manifests record exact versions; the lockfile and
+# Dependabot handle upgrades.
+catalogMode: strict
+saveExact: true
+
+# Scripts refuse to run against an out-of-date node_modules.
+verifyDepsBeforeRun: error

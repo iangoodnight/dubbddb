@@ -1,0 +1,18 @@
+# Normalize line endings to LF for every text file.
+* text=auto eol=lf
+
+# Binary files: never normalize or diff.
+*.avif binary
+*.gif binary
+*.ico binary
+*.jpeg binary
+*.jpg binary
+*.pdf binary
+*.png binary
+*.ttf binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+
+# Generated files: collapsed in GitHub diffs and left out of language stats.
+pnpm-lock.yaml linguist-generated=true

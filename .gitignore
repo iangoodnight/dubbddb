@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output and caches
+dist/
+.turbo/
+*.tsbuildinfo
+.eslintcache
+coverage/
+
+# Playwright output
+playwright-report/
+test-results/
+blob-report/
+
+# Environment files (only the example is committed)
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+*.log
+
+# Editors and operating systems
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# Local working notes and tool settings
+.planning/
+.claude/
