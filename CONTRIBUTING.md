@@ -21,6 +21,11 @@ every commit and push:
 Testcontainers, apart from the local stack, so Docker has to be running. CI runs
 them on every pull request.
 
+`pnpm check` and `pnpm test` run through Turborepo, which caches each package's
+results in `.turbo/` and reruns a task only when its inputs change. Turborepo
+sends anonymous usage data unless you run `pnpm exec turbo telemetry disable` or
+set `TURBO_TELEMETRY_DISABLED=1`.
+
 ## Dependencies
 
 Every dependency version lives in the catalog in `pnpm-workspace.yaml`, and

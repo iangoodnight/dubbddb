@@ -116,8 +116,8 @@ export default defineConfig(
     language: 'json/json',
   },
   {
-    // tsconfig files allow comments.
-    files: ['**/tsconfig.json', '**/tsconfig.*.json'],
+    // tsconfig and turbo.json files allow comments.
+    files: ['**/tsconfig.json', '**/tsconfig.*.json', 'turbo.json'],
     language: 'json/jsonc',
   },
   packageJson.configs.recommended,

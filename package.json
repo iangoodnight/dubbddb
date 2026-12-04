@@ -15,18 +15,20 @@
   "author": "Ian Goodnight",
   "type": "module",
   "scripts": {
-    "check": "pnpm format && pnpm lint && pnpm typecheck",
+    "check": "turbo run format lint lint:root typecheck typecheck:root",
     "db:migrate": "pnpm --filter @dubbddb/db migrate",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
-    "lint": "eslint --max-warnings 0 .",
+    "lint": "turbo run lint lint:root",
     "lint:fix": "eslint --max-warnings 0 --fix .",
+    "lint:root": "eslint --max-warnings 0 --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' .",
     "prepare": "lefthook install",
     "stack:down": "docker compose --file infra/compose.yaml --env-file .env down",
     "stack:logs": "docker compose --file infra/compose.yaml --env-file .env logs --follow",
     "stack:up": "docker compose --file infra/compose.yaml --env-file .env up --detach --wait --wait-timeout 180",
-    "test": "pnpm --recursive test",
-    "typecheck": "tsc --project tsconfig.json && pnpm --recursive typecheck"
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck typecheck:root",
+    "typecheck:root": "tsc --project tsconfig.json"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",
@@ -48,6 +50,7 @@
     "jiti": "catalog:",
     "lefthook": "catalog:",
     "prettier": "catalog:",
+    "turbo": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:"
   },
