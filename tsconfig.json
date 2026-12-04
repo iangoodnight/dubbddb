@@ -7,5 +7,5 @@
     "target": "es2025",
     "types": ["node"]
   },
-  "include": ["eslint.config.ts", "prettier.config.ts"]
+  "include": ["commitlint.config.ts", "eslint.config.ts", "prettier.config.ts"]
 }

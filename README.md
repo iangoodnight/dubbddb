@@ -20,12 +20,18 @@ TypeScript end to end, in a pnpm workspace:
 
 ## Development
 
-Requires Node 26 (see `.nvmrc`) and pnpm 12. pnpm 10 and later switch to the
-exact version pinned in `package.json` automatically.
+Requires Node 26 (see `.nvmrc`) and pnpm 12. Older versions can fail to switch
+to the version pinned in `package.json`, or add their own entries to
+`pnpm-lock.yaml`, so [update pnpm](https://pnpm.io/installation) first.
 
 ```sh
-pnpm install
+pnpm install   # dependencies, plus the git hooks
+pnpm check     # format check, lint, and type check
 ```
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Git
+hooks check each commit message, fix and format staged files before a commit,
+and run `pnpm check` before a push.
 
 ## License
 

@@ -15,13 +15,18 @@
   "author": "Ian Goodnight",
   "type": "module",
   "scripts": {
+    "check": "pnpm format && pnpm lint && pnpm typecheck",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint --max-warnings 0 .",
     "lint:fix": "eslint --max-warnings 0 --fix .",
+    "prepare": "lefthook install",
     "typecheck": "tsc --project tsconfig.json"
   },
   "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@commitlint/types": "catalog:",
     "@eslint-community/eslint-plugin-eslint-comments": "catalog:",
     "@eslint/js": "catalog:",
     "@eslint/json": "catalog:",
@@ -35,6 +40,7 @@
     "eslint-plugin-regexp": "catalog:",
     "eslint-plugin-unicorn": "catalog:",
     "jiti": "catalog:",
+    "lefthook": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:"
