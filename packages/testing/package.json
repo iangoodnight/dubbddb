@@ -1,0 +1,26 @@
+{
+  "name": "@dubbddb/testing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Test helpers that start the local stack's databases with Testcontainers.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@goodnight-dev/predicate": "catalog:",
+    "@testcontainers/postgresql": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

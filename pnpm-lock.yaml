@@ -204,6 +204,9 @@ catalogs:
     '@eslint/markdown':
       specifier: 9.0.0
       version: 9.0.0
+    '@goodnight-dev/predicate':
+      specifier: 0.5.0
+      version: 0.5.0
     '@testcontainers/postgresql':
       specifier: 12.2.2
       version: 12.2.2
@@ -354,9 +357,9 @@ importers:
         specifier: 'catalog:'
         version: 8.23.1
     devDependencies:
-      '@testcontainers/postgresql':
-        specifier: 'catalog:'
-        version: 12.2.2(bare-buffer@3.7.4)(supports-color@7.2.0)
+      '@dubbddb/testing':
+        specifier: workspace:*
+        version: link:../testing
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -375,9 +378,28 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/testing:
+    dependencies:
+      '@goodnight-dev/predicate':
+        specifier: 'catalog:'
+        version: 0.5.0
+      '@testcontainers/postgresql':
+        specifier: 'catalog:'
+        version: 12.2.2(bare-buffer@3.7.4)(supports-color@7.2.0)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
 packages:
 
@@ -542,6 +564,10 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@goodnight-dev/predicate@0.5.0':
+    resolution: {integrity: sha512-48J0jlfHM5ckU7L21IzcMVmsIN4EORp53ll4AD0Hfy9IK4B1n2lwwPBKRYENYWa6E4nb3YT3ioQ9czMAWvSnJQ==}
+    engines: {node: '>=22'}
 
   '@grpc/grpc-js@1.14.7':
     resolution: {integrity: sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ==}
@@ -2937,6 +2963,8 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@goodnight-dev/predicate@0.5.0': {}
 
   '@grpc/grpc-js@1.14.7':
     dependencies:

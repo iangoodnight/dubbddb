@@ -1,8 +1,9 @@
 import type { TestProject } from 'vitest/node';
 
+import { startPostgres } from '@dubbddb/testing';
+
 import { createDatabase } from '../src/database.ts';
 import { migrateToLatest } from '../src/migrator.ts';
-import { startPostgres } from './postgres.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {

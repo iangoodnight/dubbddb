@@ -1,12 +1,12 @@
 // Regenerates src/schema.ts from the migrations: starts a throwaway Postgres,
 // migrates it, and writes the types that kysely-codegen reads from it. Run it
 // with `pnpm db:codegen` after adding a migration.
+import { startPostgres } from '@dubbddb/testing';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { createDatabase } from '../src/database.ts';
 import { migrateToLatest } from '../src/migrator.ts';
-import { startPostgres } from '../test/postgres.ts';
 import { generateSchemaTypes, schemaTypesPath } from './schema-types.ts';
 
 const container = await startPostgres();

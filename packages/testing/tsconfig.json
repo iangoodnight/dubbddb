@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The package runs directly on Node 26, with no build step.
+    "lib": ["es2025"],
+    "module": "nodenext",
+    "target": "es2025",
+    "types": ["node"]
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}
