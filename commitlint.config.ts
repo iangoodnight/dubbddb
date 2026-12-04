@@ -2,8 +2,9 @@ import { RuleConfigSeverity, type UserConfig } from '@commitlint/types';
 
 export default {
   extends: ['@commitlint/config-conventional'],
-  // Shown when a message fails; the README explains the commit format.
-  helpUrl: 'https://github.com/iangoodnight/dubbddb#development',
+  // Shown when a message fails; CONTRIBUTING.md explains the commit format.
+  helpUrl:
+    'https://github.com/iangoodnight/dubbddb/blob/main/CONTRIBUTING.md#commits',
   rules: {
     // config-conventional only warns about these, and a warning still lets the
     // commit through.
