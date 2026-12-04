@@ -1,0 +1,41 @@
+name: Bug report
+description: Report something in dubbddb that doesn't work as it should.
+labels: ['bug']
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Include any error message you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open an actor's page.
+        2. Select a show in the graph.
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description:
+        Where it happened, such as the page or API route, the browser, and the
+        commit or version.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description:
+        Console or server output. It is shown as code, so it needs no backticks.
+      render: text

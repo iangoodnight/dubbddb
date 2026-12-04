@@ -2,6 +2,8 @@ import { RuleConfigSeverity, type UserConfig } from '@commitlint/types';
 
 export default {
   extends: ['@commitlint/config-conventional'],
+  // Shown when a message fails; the README explains the commit format.
+  helpUrl: 'https://github.com/iangoodnight/dubbddb#development',
   rules: {
     // config-conventional only warns about these, and a warning still lets the
     // commit through.
@@ -9,6 +11,10 @@ export default {
     'footer-leading-blank': [RuleConfigSeverity.Error, 'always'],
     // The length git and GitHub show on one line.
     'header-max-length': [RuleConfigSeverity.Error, 'always', 72],
+    // Every commit names its issue. The convention is a `Refs: #<issue>`
+    // trailer, and the rule accepts any `#<issue>` reference. Merges, reverts,
+    // and fixups are exempt through commitlint's default ignores.
+    'references-empty': [RuleConfigSeverity.Error, 'never'],
     // A scope names one part of the repository.
     'scope-enum': [
       RuleConfigSeverity.Error,
