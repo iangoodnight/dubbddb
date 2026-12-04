@@ -52,6 +52,15 @@ which `.env.example` points at the local stack.
 [`packages/db/migrations`](../../packages/db/migrations/README.md) explains how
 to write one, and `pnpm db:codegen` regenerates the Kysely types afterward.
 
+## Fixtures
+
+`pnpm db:fixtures` applies pending migrations and loads a small, fictional
+catalog: four works, ten people, and their credits, including a series with two
+English dubs and a character who appears in two works. It loads only into a
+database on this machine, and only into an empty catalog;
+`pnpm db:fixtures --reset` replaces what's there. No real person appears in the
+fixtures or the tests.
+
 ## Tests
 
 `pnpm test` starts a throwaway Postgres container through Testcontainers, from

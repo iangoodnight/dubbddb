@@ -10,6 +10,7 @@
   },
   "scripts": {
     "codegen": "node scripts/codegen.ts",
+    "fixtures": "node --env-file-if-exists=../../.env scripts/fixtures.ts",
     "lint": "eslint --max-warnings 0 .",
     "migrate": "node --env-file-if-exists=../../.env src/migrate.ts",
     "test": "vitest run",

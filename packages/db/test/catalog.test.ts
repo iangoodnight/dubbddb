@@ -2,21 +2,13 @@ import { type Kysely, sql } from 'kysely';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
 import { createDatabase, type Database } from '../src/database.ts';
+import { checkDeferredConstraints, rolledBack } from './transactions.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 
 afterAll(async () => {
   await database.destroy();
 });
-
-/**
-Runs the checks deferred to commit now, and every later one immediately.
-*/
-async function checkDeferredConstraints(
-  transaction: Kysely<Database>,
-): Promise<void> {
-  await sql`set constraints all immediate`.execute(transaction);
-}
 
 /**
 Inserts a main-role credit for the seeded person, character, and dub.
@@ -36,20 +28,6 @@ async function insertCredit(
     .returning('id')
     .executeTakeFirstOrThrow();
   return id;
-}
-
-/**
-Runs `body` in a transaction and rolls it back, so a test leaves no rows.
-*/
-async function rolledBack(
-  body: (transaction: Kysely<Database>) => Promise<void>,
-): Promise<void> {
-  const transaction = await database.startTransaction().execute();
-  try {
-    await body(transaction);
-  } finally {
-    await transaction.rollback().execute();
-  }
 }
 
 /**
@@ -92,7 +70,7 @@ async function seed(transaction: Kysely<Database>) {
 
 describe('credit', () => {
   it('stores a credit that cites a source', async () => {
-    await rolledBack(async (transaction) => {
+    await rolledBack(database, async (transaction) => {
       const ids = await seed(transaction);
       const credit = await insertCredit(transaction, ids);
       await transaction
@@ -110,7 +88,7 @@ describe('credit', () => {
   });
 
   it('rejects a credit that cites no source', async () => {
-    await rolledBack(async (transaction) => {
+    await rolledBack(database, async (transaction) => {
       await insertCredit(transaction, await seed(transaction));
       await expect(checkDeferredConstraints(transaction)).rejects.toThrow(
         /cites no source/,
@@ -119,7 +97,7 @@ describe('credit', () => {
   });
 
   it('rejects removing the last source that a credit cites', async () => {
-    await rolledBack(async (transaction) => {
+    await rolledBack(database, async (transaction) => {
       const ids = await seed(transaction);
       const credit = await insertCredit(transaction, ids);
       await transaction
@@ -137,7 +115,7 @@ describe('credit', () => {
   });
 
   it('allows one credit per person, character, and production', async () => {
-    await rolledBack(async (transaction) => {
+    await rolledBack(database, async (transaction) => {
       const ids = await seed(transaction);
       await insertCredit(transaction, ids);
       await expect(insertCredit(transaction, ids)).rejects.toThrow(
@@ -149,7 +127,7 @@ describe('credit', () => {
 
 describe('production', () => {
   it('allows one original production per work', async () => {
-    await rolledBack(async (transaction) => {
+    await rolledBack(database, async (transaction) => {
       const { work } = await seed(transaction);
       const original = {
         is_original: true,
@@ -174,7 +152,7 @@ describe('names and language tags', () => {
   it.each(['', ' Ada', 'Ada ', 'Ada\nPlaceholder', 'Kōji'])(
     'rejects the name %j',
     async (name) => {
-      await rolledBack(async (transaction) => {
+      await rolledBack(database, async (transaction) => {
         await expect(
           transaction
             .insertInto('person')
@@ -186,7 +164,7 @@ describe('names and language tags', () => {
   );
 
   it('accepts names in other scripts', async () => {
-    await rolledBack(async (transaction) => {
+    await rolledBack(database, async (transaction) => {
       await expect(
         transaction
           .insertInto('person')
@@ -202,7 +180,7 @@ describe('names and language tags', () => {
   it.each(['english', 'EN', 'ja_JP', 'en-us'])(
     'rejects the language tag %j',
     async (tag) => {
-      await rolledBack(async (transaction) => {
+      await rolledBack(database, async (transaction) => {
         await expect(
           transaction
             .insertInto('person')
@@ -216,7 +194,7 @@ describe('names and language tags', () => {
 
 describe('rows', () => {
   it('get version 7 UUIDs as keys', async () => {
-    await rolledBack(async (transaction) => {
+    await rolledBack(database, async (transaction) => {
       const { person } = await seed(transaction);
       const { rows } = await sql<{
         version: number;
@@ -228,7 +206,7 @@ describe('rows', () => {
   });
 
   it('count each update in version', async () => {
-    await rolledBack(async (transaction) => {
+    await rolledBack(database, async (transaction) => {
       const { person } = await seed(transaction);
       const updated = await transaction
         .updateTable('person')

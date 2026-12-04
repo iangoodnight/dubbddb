@@ -17,6 +17,7 @@
   "scripts": {
     "check": "turbo run format lint lint:root typecheck typecheck:root",
     "db:codegen": "pnpm --filter @dubbddb/db codegen",
+    "db:fixtures": "pnpm --filter @dubbddb/db fixtures",
     "db:migrate": "pnpm --filter @dubbddb/db migrate",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
