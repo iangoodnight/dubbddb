@@ -24,14 +24,17 @@ these choices and the alternatives considered.
 
 ## Development
 
-Requires Node 26 (see `.nvmrc`) and pnpm 12. Older versions can fail to switch
-to the version pinned in `package.json`, or add their own entries to
-`pnpm-lock.yaml`, so [update pnpm](https://pnpm.io/installation) first.
+Requires Node 26 (see `.nvmrc`), pnpm 12, and Docker. Older pnpm versions can
+fail to switch to the version pinned in `package.json`, or add their own entries
+to `pnpm-lock.yaml`, so [update pnpm](https://pnpm.io/installation) first.
 
 ```sh
 pnpm install   # dependencies, plus the git hooks
 pnpm check     # format check, lint, and type check
 ```
+
+Postgres and Neo4j run locally in Docker.
+[Local development](docs/recipes/local-development.md) shows how to start them.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains how work moves from an issue to a
 merged pull request, and the commit format the git hooks check.
