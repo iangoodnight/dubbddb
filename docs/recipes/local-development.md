@@ -1,0 +1,54 @@
+# Local development
+
+dubbddb runs against a local Postgres and a local Neo4j, which Docker Compose
+starts from `infra/compose.yaml`.
+
+## Requirements
+
+- Node 26 and pnpm 12, as the [README](../../README.md#development) describes.
+- Docker with Compose v2.
+
+## First run
+
+Copy the example environment. Its values work as they are, and they're only for
+this machine:
+
+```sh
+cp .env.example .env
+```
+
+Start the stack. The command returns once both databases report healthy:
+
+```sh
+pnpm stack:up
+```
+
+The first run downloads the Postgres and Neo4j images, about 550 MB together.
+
+## Connecting
+
+| Service       | Address                                        | Credentials                             |
+| ------------- | ---------------------------------------------- | --------------------------------------- |
+| Postgres      | `postgresql://localhost:5433/dubbddb`          | `POSTGRES_USER` and `POSTGRES_PASSWORD` |
+| Neo4j Browser | [http://localhost:7474](http://localhost:7474) | `neo4j` and `NEO4J_PASSWORD`            |
+| Neo4j Bolt    | `bolt://localhost:7687`                        | `neo4j` and `NEO4J_PASSWORD`            |
+
+Both databases listen on the loopback address only. Postgres uses port 5433
+rather than 5432, so it can run beside another local Postgres. If a port is
+already in use, change it in `.env`.
+
+## Everyday commands
+
+- `pnpm stack:logs` follows both databases' logs.
+- `pnpm stack:down` stops the stack and keeps its data.
+- `pnpm stack:down --volumes` stops the stack and deletes its data, for a fresh
+  start. Do this after changing a password in `.env`, because both databases set
+  their passwords only when their data is first created.
+
+## Image updates
+
+The images are pinned to exact versions and digests. Dependabot proposes updates
+every Monday, once a release is three days old. It skips new major versions of
+Postgres, which need a data migration and are upgraded on purpose. Neo4j holds
+only a read model, so after a Neo4j upgrade its data can be deleted and rebuilt
+from Postgres.

@@ -21,6 +21,9 @@
     "lint": "eslint --max-warnings 0 .",
     "lint:fix": "eslint --max-warnings 0 --fix .",
     "prepare": "lefthook install",
+    "stack:down": "docker compose --file infra/compose.yaml --env-file .env down",
+    "stack:logs": "docker compose --file infra/compose.yaml --env-file .env logs --follow",
+    "stack:up": "docker compose --file infra/compose.yaml --env-file .env up --detach --wait --wait-timeout 180",
     "typecheck": "tsc --project tsconfig.json"
   },
   "devDependencies": {

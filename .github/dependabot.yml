@@ -59,3 +59,21 @@ updates:
       github-actions-all:
         applies-to: version-updates
         patterns: ['*']
+
+  # The images in the local stack, infra/compose.yaml.
+  - package-ecosystem: docker-compose
+    directory: /infra
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    # Postgres and Neo4j update separately, each in its own pull request. A new
+    # Postgres major needs a data migration, so it waits for a planned upgrade.
+    ignore:
+      - dependency-name: 'postgres'
+        update-types: ['version-update:semver-major']

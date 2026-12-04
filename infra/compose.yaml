@@ -1,0 +1,65 @@
+# The local stack: Postgres, the system of record, and Neo4j, the graph read
+# model (docs/decisions/0001-postgres-with-a-graph-read-model.md). Start it with
+# `pnpm stack:up`; docs/recipes/local-development.md covers the rest.
+name: dubbddb
+
+services:
+  postgres:
+    # Images are pinned to a digest, which a moved tag cannot change. Dependabot
+    # updates the tag and the digest together.
+    image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    ports:
+      # Bound to the loopback address, so only this machine can connect. Port
+      # 5433 leaves 5432 free for another local Postgres.
+      - 127.0.0.1:${POSTGRES_PORT:-5433}:5432
+    volumes:
+      # Postgres 18 images keep their data in /var/lib/postgresql/18/docker.
+      # Mounting the parent directory leaves room for a later major version
+      # beside it.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready --username "$${POSTGRES_USER}" --dbname "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  neo4j:
+    image: neo4j:2026.10.1-community-trixie@sha256:7dbd307cc8f35d6a061cf71659d3d8f783c3db9e8c2f5bb9d54f77921931952a
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env}
+      # Memory sized for a development machine. The image turns each NEO4J_
+      # variable into a setting: server.memory.heap.max_size, and so on.
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1g
+      NEO4J_server_memory_pagecache_size: 512m
+    ports:
+      # Neo4j Browser over HTTP, and Bolt for the driver, on the loopback
+      # address only.
+      - 127.0.0.1:${NEO4J_HTTP_PORT:-7474}:7474
+      - 127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+    healthcheck:
+      # Healthy once the database answers a query. The password is the part of
+      # NEO4J_AUTH after "neo4j/".
+      test:
+        - CMD-SHELL
+        - cypher-shell --username neo4j --password "$${NEO4J_AUTH#neo4j/}"
+          'RETURN 1'
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  postgres-data:
+  neo4j-data:
+  neo4j-logs:
