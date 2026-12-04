@@ -52,6 +52,10 @@ which `.env.example` points at the local stack.
 [`packages/db/migrations`](../../packages/db/migrations/README.md) explains how
 to write one, and `pnpm db:codegen` regenerates the Kysely types afterward.
 
+`pnpm graph:migrate` applies the graph's schema to the stack's Neo4j: a
+uniqueness constraint on the id of each kind of node. Every statement in it is
+idempotent, so it can run any number of times.
+
 ## Fixtures
 
 `pnpm db:fixtures` applies pending migrations and loads a small, fictional

@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@goodnight-dev/predicate": "catalog:",
+    "@testcontainers/neo4j": "catalog:",
     "@testcontainers/postgresql": "catalog:",
     "yaml": "catalog:"
   },

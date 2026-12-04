@@ -21,6 +21,7 @@
     "db:migrate": "pnpm --filter @dubbddb/db migrate",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
+    "graph:migrate": "pnpm --filter @dubbddb/graph migrate",
     "lint": "turbo run lint lint:root",
     "lint:fix": "eslint --max-warnings 0 --fix .",
     "lint:root": "eslint --max-warnings 0 --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' .",

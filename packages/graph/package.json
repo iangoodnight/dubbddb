@@ -1,0 +1,26 @@
+{
+  "name": "@dubbddb/graph",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The graph read model in Neo4j: a driver, its schema, and the projection from Postgres.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint --max-warnings 0 .",
+    "migrate": "node --env-file-if-exists=../../.env scripts/migrate.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "neo4j-driver": "catalog:"
+  },
+  "devDependencies": {
+    "@dubbddb/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
