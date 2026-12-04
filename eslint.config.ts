@@ -2,6 +2,7 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/conf
 import eslint from '@eslint/js';
 import json from '@eslint/json';
 import markdown from '@eslint/markdown';
+import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
@@ -91,6 +92,20 @@ export default defineConfig(
       ],
       'object-shorthand': 'error',
       'prefer-template': 'error',
+    },
+  },
+  {
+    // Vitest's recommended rules, plus rules that keep a focused or skipped
+    // test from passing CI unnoticed.
+    extends: [vitest.configs.recommended],
+    files: ['**/*.test.ts'],
+    rules: {
+      'vitest/consistent-test-it': [
+        'error',
+        { fn: 'it', withinDescribe: 'it' },
+      ],
+      'vitest/no-disabled-tests': 'error',
+      'vitest/no-focused-tests': 'error',
     },
   },
   {

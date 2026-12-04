@@ -53,3 +53,8 @@ jobs:
 
       - name: Check formatting, lint, and types
         run: pnpm check
+
+      # The tests start their own Postgres with Testcontainers, using the
+      # runner's Docker daemon.
+      - name: Run the tests
+        run: pnpm test

@@ -45,6 +45,19 @@ already in use, change it in `.env`.
   start. Do this after changing a password in `.env`, because both databases set
   their passwords only when their data is first created.
 
+## Migrations
+
+`pnpm db:migrate` applies pending migrations to the database at `DATABASE_URL`,
+which `.env.example` points at the local stack.
+[`packages/db/migrations`](../../packages/db/migrations/README.md) explains how
+to write one.
+
+## Tests
+
+`pnpm test` starts a throwaway Postgres container through Testcontainers, from
+the same image as the stack, and removes it afterward. The tests never touch the
+stack's data.
+
 ## Image updates
 
 The images are pinned to exact versions and digests. Dependabot proposes updates

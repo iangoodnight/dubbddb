@@ -16,6 +16,7 @@
   "type": "module",
   "scripts": {
     "check": "pnpm format && pnpm lint && pnpm typecheck",
+    "db:migrate": "pnpm --filter @dubbddb/db migrate",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint --max-warnings 0 .",
@@ -24,7 +25,8 @@
     "stack:down": "docker compose --file infra/compose.yaml --env-file .env down",
     "stack:logs": "docker compose --file infra/compose.yaml --env-file .env logs --follow",
     "stack:up": "docker compose --file infra/compose.yaml --env-file .env up --detach --wait --wait-timeout 180",
-    "typecheck": "tsc --project tsconfig.json"
+    "test": "pnpm --recursive test",
+    "typecheck": "tsc --project tsconfig.json && pnpm --recursive typecheck"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",
@@ -35,6 +37,7 @@
     "@eslint/json": "catalog:",
     "@eslint/markdown": "catalog:",
     "@types/node": "catalog:",
+    "@vitest/eslint-plugin": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "catalog:",
     "eslint-plugin-package-json": "catalog:",
