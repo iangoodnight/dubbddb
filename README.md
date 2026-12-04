@@ -1,5 +1,6 @@
 # dubbddb
 
+[![CI](https://github.com/iangoodnight/dubbddb/actions/workflows/ci.yml/badge.svg)](https://github.com/iangoodnight/dubbddb/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Pronounced "dubbed DB." A fan-curated database of anime dub voice actors,
@@ -29,9 +30,22 @@ pnpm install   # dependencies, plus the git hooks
 pnpm check     # format check, lint, and type check
 ```
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Git
-hooks check each commit message, fix and format staged files before a commit,
-and run `pnpm check` before a push.
+Work starts from a GitHub issue and reaches `main` through a pull request, so CI
+runs before anything merges. Branches are named `<type>/<issue>-<slug>`, such as
+`feat/12-actor-page`. The pull request description says `Closes #<issue>`, so
+the issue closes when the pull request merges.
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/) and
+end with a `Refs: #<issue>` trailer:
+
+```text
+feat(web): add the actor page
+
+Refs: #12
+```
+
+Git hooks check each commit message, fix and format staged files before a
+commit, and run `pnpm check` before a push.
 
 ## License
 
