@@ -21,6 +21,8 @@
     "useUnknownInCatchVariables": true,
 
     // Module hygiene: only syntax that Node can strip without a build step.
+    // Relative imports name the .ts file, as Node's type stripping requires.
+    "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,

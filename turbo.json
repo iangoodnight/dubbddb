@@ -1,0 +1,62 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  // Plain output, the same in a terminal, a git hook, and CI.
+  "ui": "stream",
+  "tasks": {
+    // A transit node runs nothing. Packages export TypeScript source rather
+    // than build output, so a package's checks depend on its dependencies'
+    // source: depending on `transit` folds that source into the cache key
+    // without making the checks wait on each other.
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "lint": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/eslint.config.ts",
+        "$TURBO_ROOT$/pnpm-workspace.yaml",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/pnpm-workspace.yaml",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ]
+    },
+    "test": {
+      "dependsOn": ["transit"],
+      // Tests that use Testcontainers run the image the local stack pins.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/infra/compose.yaml",
+        "$TURBO_ROOT$/pnpm-workspace.yaml"
+      ],
+      // Testcontainers finds Docker through these when they're set.
+      "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*"]
+    },
+    // Root tasks check the files outside the workspace packages. Prettier is
+    // fast enough to run on every file every time, so it isn't cached.
+    "//#format": {
+      "cache": false
+    },
+    "//#lint:root": {
+      "inputs": ["$TURBO_DEFAULT$", "!apps/**", "!packages/**"]
+    },
+    "//#typecheck:root": {
+      "inputs": [
+        "*.ts",
+        "pnpm-workspace.yaml",
+        "tsconfig.base.json",
+        "tsconfig.json"
+      ]
+    }
+  }
+}

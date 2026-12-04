@@ -2,19 +2,23 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/conf
 import eslint from '@eslint/js';
 import json from '@eslint/json';
 import markdown from '@eslint/markdown';
+import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
 import { configs as pnpm } from 'eslint-plugin-pnpm';
 import regexp from 'eslint-plugin-regexp';
 import unicorn from 'eslint-plugin-unicorn';
-import { defineConfig, includeIgnoreFile } from 'eslint/config';
+import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config';
 import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   // Anything git ignores, ESLint ignores too.
   includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
+  // kysely-codegen writes this file. Instead of linting it, a test checks that
+  // it matches the migrated schema, and TypeScript still checks it in full.
+  globalIgnores(['packages/db/src/schema.ts']),
   {
     // A disable comment or inline config that no longer does anything fails
     // the lint instead of lingering.
@@ -94,6 +98,20 @@ export default defineConfig(
     },
   },
   {
+    // Vitest's recommended rules, plus rules that keep a focused or skipped
+    // test from passing CI unnoticed.
+    extends: [vitest.configs.recommended],
+    files: ['**/*.test.ts'],
+    rules: {
+      'vitest/consistent-test-it': [
+        'error',
+        { fn: 'it', withinDescribe: 'it' },
+      ],
+      'vitest/no-disabled-tests': 'error',
+      'vitest/no-focused-tests': 'error',
+    },
+  },
+  {
     extends: [json.configs.recommended, unicorn.configs['recommended-json']],
     files: ['**/*.json'],
     // package.json gets its own parser and rules below.
@@ -101,8 +119,8 @@ export default defineConfig(
     language: 'json/json',
   },
   {
-    // tsconfig files allow comments.
-    files: ['**/tsconfig.json', '**/tsconfig.*.json'],
+    // tsconfig and turbo.json files allow comments.
+    files: ['**/tsconfig.json', '**/tsconfig.*.json', 'turbo.json'],
     language: 'json/jsonc',
   },
   packageJson.configs.recommended,

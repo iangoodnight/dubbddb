@@ -1,0 +1,33 @@
+{
+  "name": "@dubbddb/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The catalog database: a Kysely client and the migrations for Postgres.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "codegen": "node scripts/codegen.ts",
+    "fixtures": "node --env-file-if-exists=../../.env scripts/fixtures.ts",
+    "lint": "eslint --max-warnings 0 .",
+    "migrate": "node --env-file-if-exists=../../.env src/migrate.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "kysely": "catalog:",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "catalog:",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "kysely-codegen": "catalog:",
+    "prettier": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  }
+}
