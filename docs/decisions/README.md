@@ -1,0 +1,48 @@
+# Architecture decision records
+
+This directory holds dubbddb's
+[architecture decision records](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions)
+(ADRs). An ADR captures one decision: what was chosen, the context that drove
+it, the alternatives considered, and the consequences accepted with it. ADRs
+explain the why; the code shows the what.
+
+## When to write one
+
+Write an ADR when a decision:
+
+- constrains future code, so a new contributor would ask why;
+- had real alternatives that were considered and rejected; or
+- is hard to reverse, or reversing it has hidden costs.
+
+Routine refactors, dependency updates, bug fixes, and style preferences don't
+need one.
+
+## Format
+
+Each ADR follows
+[Nygard's template](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions),
+plus a "Considered alternatives" section from
+[MADR](https://adr.github.io/madr/). Copy [`template.md`](template.md) to start
+a new one. Keep each ADR to one decision; when two decisions are related, write
+two ADRs and link them.
+
+## Numbering
+
+Files are named `NNNN-kebab-case-slug.md`, with a four-digit number issued in
+order. Numbers are never reused, even when an ADR is superseded or deprecated.
+
+## Lifecycle
+
+- **proposed:** under discussion and not yet binding.
+- **accepted:** in force; the code should follow it.
+- **superseded by NNNN:** replaced by a newer ADR, which links back to this one.
+- **deprecated:** no longer applies, and nothing replaces it.
+
+A merged ADR is append-only. To change a decision, write a new ADR that
+supersedes it. Typo fixes, broken links, and status changes are fine.
+
+## Index
+
+| ADR                                              | Decision                                                    | Status   |
+| ------------------------------------------------ | ----------------------------------------------------------- | -------- |
+| [0001](0001-postgres-with-a-graph-read-model.md) | Postgres is the system of record, and Neo4j is a read model | accepted |
