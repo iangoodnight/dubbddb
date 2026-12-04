@@ -50,3 +50,4 @@ supersedes it. Typo fixes, broken links, and status changes are fine.
 | [0003](0003-graph-projection.md)                 | graphile-worker projects catalog writes into Neo4j                      | accepted |
 | [0004](0004-shared-zod-contracts.md)             | Shared Zod schemas define the API contract                              | accepted |
 | [0005](0005-http-api-conventions.md)             | HTTP API conventions: delve-moar's, with public reads cacheable by CDNs | accepted |
+| [0006](0006-internationalization.md)             | The web app is internationalized from the start, with Paraglide JS      | accepted |
