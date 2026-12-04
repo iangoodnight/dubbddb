@@ -9,13 +9,16 @@ import perfectionist from 'eslint-plugin-perfectionist';
 import { configs as pnpm } from 'eslint-plugin-pnpm';
 import regexp from 'eslint-plugin-regexp';
 import unicorn from 'eslint-plugin-unicorn';
-import { defineConfig, includeIgnoreFile } from 'eslint/config';
+import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config';
 import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   // Anything git ignores, ESLint ignores too.
   includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
+  // kysely-codegen writes this file. Instead of linting it, a test checks that
+  // it matches the migrated schema, and TypeScript still checks it in full.
+  globalIgnores(['packages/db/src/schema.ts']),
   {
     // A disable comment or inline config that no longer does anything fails
     // the lint instead of lingering.

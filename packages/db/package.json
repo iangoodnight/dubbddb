@@ -9,6 +9,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "codegen": "node scripts/codegen.ts",
     "lint": "eslint --max-warnings 0 .",
     "migrate": "node --env-file-if-exists=../../.env src/migrate.ts",
     "test": "vitest run",
@@ -22,6 +23,8 @@
     "@testcontainers/postgresql": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
+    "kysely-codegen": "catalog:",
+    "prettier": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
     "yaml": "catalog:"

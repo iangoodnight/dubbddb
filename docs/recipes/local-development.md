@@ -50,7 +50,7 @@ already in use, change it in `.env`.
 `pnpm db:migrate` applies pending migrations to the database at `DATABASE_URL`,
 which `.env.example` points at the local stack.
 [`packages/db/migrations`](../../packages/db/migrations/README.md) explains how
-to write one.
+to write one, and `pnpm db:codegen` regenerates the Kysely types afterward.
 
 ## Tests
 

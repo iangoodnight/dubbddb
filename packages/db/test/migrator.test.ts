@@ -1,8 +1,13 @@
 import { sql } from 'kysely';
+import { readdir } from 'node:fs/promises';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
 import { createDatabase } from '../src/database.ts';
-import { createMigrator } from '../src/migrator.ts';
+import {
+  createMigrator,
+  migrateToLatest,
+  migrationFolder,
+} from '../src/migrator.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 
@@ -19,10 +24,21 @@ describe('createDatabase', () => {
   });
 });
 
-describe('createMigrator', () => {
-  it('migrates to the latest version without errors', async () => {
-    const { error, results } = await createMigrator(database).migrateToLatest();
-    expect(error).toBeUndefined();
-    expect(results).toStrictEqual([]);
+describe('migrateToLatest', () => {
+  it('has applied every migration in the folder', async () => {
+    const files = await readdir(migrationFolder);
+    const migrations = await createMigrator(database).getMigrations();
+    expect(migrations.map(({ name }) => `${name}.ts`)).toStrictEqual(
+      files
+        .filter((file) => file.endsWith('.ts'))
+        .toSorted((left, right) => left.localeCompare(right)),
+    );
+    expect(
+      migrations.filter(({ executedAt }) => executedAt === undefined),
+    ).toStrictEqual([]);
+  });
+
+  it('does nothing once the database is up to date', async () => {
+    await expect(migrateToLatest(database)).resolves.toStrictEqual([]);
   });
 });
