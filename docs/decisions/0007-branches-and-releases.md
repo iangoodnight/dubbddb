@@ -9,9 +9,9 @@ dubbddb needs to keep merging and releasing apart. A merged pull request
 shouldn't reach production until someone decides to release it, and "what is in
 production?" should have a short answer.
 
-delve-moar gets that guarantee from two long-lived branches: `dev` takes pull
+A common way to get that guarantee is two long-lived branches: `dev` takes pull
 requests, and `main` moves only through a release pull request. That costs two
-pull requests per release, a CI check that only `dev` merges into `main`, and a
+pull requests per release, a check that only `dev` merges into `main`, and a
 merge back from `main` after each release.
 
 Work here starts from an issue and lands through a pull request, as
@@ -41,10 +41,9 @@ such as one ADR per commit.
 
 ## Considered alternatives
 
-- **delve-moar's `dev` and `main` branches.** The same guarantee, but tags
-  already separate releasing from merging, so a second long-lived branch would
-  add a pull request per release, a guard check, and back-merges for nothing
-  more.
+- **Separate `dev` and `main` branches.** The same guarantee, but tags already
+  separate releasing from merging, so a second long-lived branch would add a
+  pull request per release, a guard check, and back-merges for nothing more.
 - **Deploying every merge to production.** The simplest pipeline, but every
   merge becomes a release whether or not it is ready.
 - **Rebase merges.** A linear history, but GitHub re-creates the commits it
@@ -71,6 +70,5 @@ such as one ADR per commit.
 
 - [`CONTRIBUTING.md`](../../CONTRIBUTING.md): branches, commits, and pull
   requests
-- [delve-moar ADR 0009: branch model](https://github.com/iangoodnight/delve-moar/blob/dev/docs/decisions/0009-branch-model.md)
 - [GitHub: about merge methods](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github):
   rebase merges and signature verification

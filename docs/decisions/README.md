@@ -43,12 +43,12 @@ supersedes it. Typo fixes, broken links, and status changes are fine.
 
 ## Index
 
-| ADR                                              | Decision                                                                | Status   |
-| ------------------------------------------------ | ----------------------------------------------------------------------- | -------- |
-| [0001](0001-postgres-with-a-graph-read-model.md) | Postgres is the system of record, and Neo4j is a read model             | accepted |
-| [0002](0002-catalog-model.md)                    | A credit joins a person, a character, and a production                  | accepted |
-| [0003](0003-graph-projection.md)                 | graphile-worker projects catalog writes into Neo4j                      | accepted |
-| [0004](0004-shared-zod-contracts.md)             | Shared Zod schemas define the API contract                              | accepted |
-| [0005](0005-http-api-conventions.md)             | HTTP API conventions: delve-moar's, with public reads cacheable by CDNs | accepted |
-| [0006](0006-internationalization.md)             | The web app is internationalized from the start, with Paraglide JS      | accepted |
-| [0007](0007-branches-and-releases.md)            | One trunk, merge commits, and releases triggered by tags                | accepted |
+| ADR                                              | Decision                                                                       | Status   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ | -------- |
+| [0001](0001-postgres-with-a-graph-read-model.md) | Postgres is the system of record, and Neo4j is a read model                    | accepted |
+| [0002](0002-catalog-model.md)                    | A credit joins a person, a character, and a production                         | accepted |
+| [0003](0003-graph-projection.md)                 | graphile-worker projects catalog writes into Neo4j                             | accepted |
+| [0004](0004-shared-zod-contracts.md)             | Shared Zod schemas define the API contract                                     | accepted |
+| [0005](0005-http-api-conventions.md)             | HTTP API conventions: the RFCs as written, with public reads cacheable by CDNs | accepted |
+| [0006](0006-internationalization.md)             | The web app is internationalized from the start, with Paraglide JS             | accepted |
+| [0007](0007-branches-and-releases.md)            | One trunk, merge commits, and releases triggered by tags                       | accepted |

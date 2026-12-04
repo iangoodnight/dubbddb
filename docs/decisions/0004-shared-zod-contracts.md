@@ -10,11 +10,11 @@ editor's forms all need to agree on the shape of every request, response, and
 error. The editor also validates the same input twice: in the form, for quick
 feedback, and in the API, where it counts.
 
-delve-moar faced the same problem and made its generated `openapi.json` the
-source of truth. That fits a Python API with a TypeScript web app and a Go CLI,
-where only a language-neutral document can sit between them. dubbddb has no
-second language, but outside consumers, such as people using the data or a
-possible MCP server, still need a documented HTTP API.
+When an API and its clients are written in different languages, a
+language-neutral document such as OpenAPI is the natural source of truth, and
+each side generates code from it. dubbddb has no second language, but outside
+consumers, such as people using the data or a possible MCP server, still need a
+documented HTTP API.
 
 ## Decision
 
@@ -34,9 +34,9 @@ rendered docs. It is an output, not the source.
 
 ## Considered alternatives
 
-- **OpenAPI as the source, as in delve-moar.** It would put a code generator
-  between TypeScript and TypeScript, and generated types don't validate anything
-  at runtime, so the forms would still need schemas of their own.
+- **OpenAPI as the source.** It would put a code generator between TypeScript
+  and TypeScript, and generated types don't validate anything at runtime, so the
+  forms would still need schemas of their own.
 - **tRPC.** End-to-end types with no schema document at all. But its procedure
   calls aren't a resource-oriented HTTP API: the conventions in
   [ADR 0005](0005-http-api-conventions.md), such as resource URLs, ETags, and
@@ -56,13 +56,11 @@ rendered docs. It is an output, not the source.
 - The schemas have to stay representable in OpenAPI. Transforms, custom types,
   and `Date` objects have no JSON Schema form, so the contracts keep to
   declarative types, with dates as ISO 8601 strings.
-- dubbddb deliberately differs from delve-moar here, and this ADR records why.
 - Every package depends on Zod and on the type provider keeping pace with it, so
   a Zod major upgrade touches the whole workspace.
 
 ## Links
 
-- [delve-moar ADR 0001: OpenAPI is the single source of truth for the API contract](https://github.com/iangoodnight/delve-moar/blob/dev/docs/decisions/0001-openapi-as-source-of-truth.md)
 - [ADR 0005](0005-http-api-conventions.md): the HTTP conventions the contract
   follows
 - [Fastify type providers](https://fastify.dev/docs/latest/Reference/Type-Providers/)
