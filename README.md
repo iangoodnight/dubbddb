@@ -7,8 +7,8 @@ Pronounced "dubbed DB." A fan-curated database of anime dub voice actors,
 explored as a graph: who voiced whom, in which dub, and how any two actors are
 connected through the shows they share.
 
-> **Status:** early development. The walking skeleton (milestone M0) is in
-> progress, and nothing is deployed yet.
+> **Status:** early development. The walking skeleton (milestone M0 in the
+> [roadmap](docs/roadmap.md)) is in progress, and nothing is deployed yet.
 
 ## Stack
 
@@ -18,6 +18,9 @@ TypeScript end to end, in a pnpm workspace:
 - **API:** Fastify, with request and response schemas shared as Zod schemas.
 - **Data:** Postgres is the system of record. Neo4j holds a read model of the
   credit graph that can be rebuilt from Postgres at any time.
+
+The [architecture decision records](docs/decisions/README.md) explain each of
+these choices and the alternatives considered.
 
 ## Development
 
