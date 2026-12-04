@@ -1,0 +1,77 @@
+# Contributing to dubbddb
+
+dubbddb is in early development, and most of what exists so far is tooling. This
+guide covers how work is planned, committed, and merged.
+
+Everyone taking part agrees to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Report security problems privately, as [SECURITY.md](SECURITY.md) describes, not
+in an issue.
+
+## Setup
+
+Follow the [Development](README.md#development) steps in the README: Node 26,
+pnpm 12, and `pnpm install`, which also installs the git hooks. The hooks run on
+every commit and push:
+
+- **pre-commit:** ESLint fixes and Prettier formats the staged files.
+- **commit-msg:** commitlint checks the message.
+- **pre-push:** `pnpm check` runs the format check, lint, and type check.
+
+## Dependencies
+
+Every dependency version lives in the catalog in `pnpm-workspace.yaml`, and
+manifests refer to it with `catalog:`. pnpm installs a release only once it is
+three days old, except for `@goodnight-dev` packages, and refuses a release
+whose trust level is lower than the package's earlier releases. Dependabot
+proposes updates every Monday.
+
+## Workflow
+
+Each piece of work starts as an issue, opened from one of the forms: feature
+request, task, or bug report. Branch off `main` with a name made of the
+Conventional Commits type, the issue number, and a short slug:
+
+```text
+<type>/<issue>-<slug>
+```
+
+For example, `feat/12-actor-page`. One issue gets one branch and one pull
+request. Keep pull requests small enough to review in one sitting.
+
+## Commits
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/), and
+commitlint enforces the format:
+
+- The header is `type(scope): subject`, at most 72 characters, with the subject
+  in the imperative and no closing period.
+- A scope is optional. When there is one, it must be one of the scopes listed in
+  `commitlint.config.ts`, such as `api`, `db`, or `web`.
+- The body says why the change is needed, not only what it does.
+- The last line is a `Refs: #<issue>` trailer that names the issue. It links the
+  commit to the issue without closing it; the pull request closes it.
+
+```text
+feat(web): add the actor page
+
+List every dub role an actor has a credit for, newest first, so the
+page answers the question the graph raises.
+
+Refs: #12
+```
+
+## Pull requests
+
+Push the branch and open a pull request against `main`. The template asks for
+`Closes #<issue>` in the description, which closes the issue when the pull
+request merges, and for what changed, why, and how it was checked.
+
+CI runs `pnpm check` on every push to the pull request. Merge once it passes,
+with **Create a merge commit**, which keeps every commit and its signature.
+GitHub's rebase merge re-creates the commits without their signatures, and a
+squash merge folds them into one.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the
+[MIT License](LICENSE), the license of this repository.

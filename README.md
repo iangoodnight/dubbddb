@@ -30,22 +30,8 @@ pnpm install   # dependencies, plus the git hooks
 pnpm check     # format check, lint, and type check
 ```
 
-Work starts from a GitHub issue and reaches `main` through a pull request, so CI
-runs before anything merges. Branches are named `<type>/<issue>-<slug>`, such as
-`feat/12-actor-page`. The pull request description says `Closes #<issue>`, so
-the issue closes when the pull request merges.
-
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/) and
-end with a `Refs: #<issue>` trailer:
-
-```text
-feat(web): add the actor page
-
-Refs: #12
-```
-
-Git hooks check each commit message, fix and format staged files before a
-commit, and run `pnpm check` before a push.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how work moves from an issue to a
+merged pull request, and the commit format the git hooks check.
 
 ## License
 
