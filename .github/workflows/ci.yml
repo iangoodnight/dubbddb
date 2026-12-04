@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to a pull request cancels the run still going for the older
+# one. Runs for main are never stopped midway.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The workflow token starts with no permissions; each job asks for what it
+# needs.
+permissions: {}
+
+env:
+  # Skip installing the git hooks in CI (the root `prepare` script runs
+  # `lefthook install`).
+  LEFTHOOK: '0'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Fail a stuck run after 15 minutes instead of GitHub's six-hour default.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # Actions are pinned to full commit SHAs, which a moved tag cannot
+      # change. Dependabot updates each SHA together with its version comment.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing in this job pushes, so the token stays out of .git/config.
+          persist-credentials: false
+
+      # Installs the pnpm version pinned in package.json.
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # pnpm also checks every lockfile entry against the release-age and
+      # trust policies in pnpm-workspace.yaml.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting, lint, and types
+        run: pnpm check

@@ -1,0 +1,61 @@
+# Dependabot version updates: weekly pull requests that move dependencies to
+# newer releases. Security updates, which follow advisories, are turned on in
+# the repository settings.
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates
+#
+# `prefix: chore` with `include: scope` gives titles such as
+# `chore(deps-dev): bump …`, which commitlint accepts.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # New releases wait three days, the same window as minimumReleaseAge in
+    # pnpm-workspace.yaml, which Dependabot also treats as its minimum
+    # cooldown. If an update ever arrives early, CI's frozen install still
+    # rejects any lockfile entry younger than three days.
+    #
+    # Security updates skip both waits, so CI fails on a fix released less
+    # than three days ago until the fix is old enough. To merge an urgent fix
+    # sooner, add its exact version (`name@1.2.3`) to minimumReleaseAgeExclude
+    # and remove the entry once the version is three days old. `pnpm audit
+    # --fix` adds these entries for the fixes it applies.
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    # Minor and patch releases share one pull request. Each major gets its
+    # own, so every breaking change is reviewed alone.
+    groups:
+      npm-minor-patch:
+        applies-to: version-updates
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+    # TypeScript 7 waits until typescript-eslint supports it; see the catalog
+    # in pnpm-workspace.yaml.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Three days is also Dependabot's default here. Setting it keeps a change
+    # to the default from shortening the wait.
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    # Every action update shares one pull request.
+    groups:
+      github-actions-all:
+        applies-to: version-updates
+        patterns: ['*']

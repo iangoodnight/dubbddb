@@ -43,11 +43,11 @@ allowBuilds:
 # attestation.
 trustPolicy: no-downgrade
 
-# New releases wait two days before they can be installed, the same cooldown
+# New releases wait three days before they can be installed, the same cooldown
 # Dependabot uses. When nothing old enough satisfies a range, resolution fails
 # instead of falling back to a younger release, and so does a package whose
 # registry metadata has no publish times to check.
-minimumReleaseAge: 2880
+minimumReleaseAge: 4320
 minimumReleaseAgeStrict: true
 minimumReleaseAgeIgnoreMissingTime: false
 
