@@ -47,3 +47,4 @@ supersedes it. Typo fixes, broken links, and status changes are fine.
 | ------------------------------------------------ | ----------------------------------------------------------- | -------- |
 | [0001](0001-postgres-with-a-graph-read-model.md) | Postgres is the system of record, and Neo4j is a read model | accepted |
 | [0002](0002-catalog-model.md)                    | A credit joins a person, a character, and a production      | accepted |
+| [0003](0003-graph-projection.md)                 | graphile-worker projects catalog writes into Neo4j          | accepted |
