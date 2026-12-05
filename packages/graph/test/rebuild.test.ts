@@ -141,7 +141,7 @@ async function apply(catalog: Catalog, step: Step): Promise<void> {
     case 'addCharacter': {
       const { id } = await database
         .insertInto('character')
-        .values({ name: catalog.name('Character'), name_language: 'en' })
+        .values({ name: catalog.name('Character'), nameLanguage: 'en' })
         .returning('id')
         .executeTakeFirstOrThrow();
       catalog.characters.push(id);
@@ -163,16 +163,16 @@ async function apply(catalog: Catalog, step: Step): Promise<void> {
         const credit = await transaction
           .insertInto('credit')
           .values({
-            character_id: character,
-            person_id: person,
-            production_id: production,
+            characterId: character,
+            personId: person,
+            productionId: production,
             role: step.role,
           })
           .returning('id')
           .executeTakeFirstOrThrow();
         await transaction
-          .insertInto('credit_source')
-          .values({ credit_id: credit.id, source_id: catalog.source })
+          .insertInto('creditSource')
+          .values({ creditId: credit.id, sourceId: catalog.source })
           .execute();
         return credit.id;
       });
@@ -182,7 +182,7 @@ async function apply(catalog: Catalog, step: Step): Promise<void> {
     case 'addPerson': {
       const { id } = await database
         .insertInto('person')
-        .values({ name: catalog.name('Person'), name_language: 'en' })
+        .values({ name: catalog.name('Person'), nameLanguage: 'en' })
         .returning('id')
         .executeTakeFirstOrThrow();
       catalog.people.push(id);
@@ -197,10 +197,10 @@ async function apply(catalog: Catalog, step: Step): Promise<void> {
       const { id } = await database
         .insertInto('production')
         .values({
-          is_original: isOriginal,
+          isOriginal,
           language: isOriginal ? 'ja' : 'en',
           name: catalog.name('Production'),
-          work_id: work.id,
+          workId: work.id,
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -214,7 +214,7 @@ async function apply(catalog: Catalog, step: Step): Promise<void> {
         .values({
           medium: 'anime',
           title: catalog.name('Work'),
-          title_language: 'en',
+          titleLanguage: 'en',
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -242,7 +242,7 @@ async function apply(catalog: Catalog, step: Step): Promise<void> {
       }
       await database
         .updateTable('credit')
-        .set({ production_id: production })
+        .set({ productionId: production })
         .where('id', '=', credit.id)
         .execute();
       credit.production = production;
@@ -292,7 +292,7 @@ async function drift(): Promise<void> {
     'match (node) with node order by node.id limit 1 detach delete node',
   );
   await graph.executeQuery(
-    "create (:Person {id: 'stray', name: 'Stray', name_language: 'en'})",
+    "create (:Person {id: 'stray', name: 'Stray', nameLanguage: 'en'})",
   );
 }
 
@@ -357,7 +357,7 @@ describe('rebuildGraph', () => {
   it('runs as a job in the graph queue', async () => {
     await database
       .insertInto('work')
-      .values({ medium: 'game', title: 'Queued Work', title_language: 'en' })
+      .values({ medium: 'game', title: 'Queued Work', titleLanguage: 'en' })
       .execute();
     await runJobs(context);
     await graph.executeQuery('match (node) detach delete node');

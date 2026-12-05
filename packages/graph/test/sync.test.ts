@@ -25,22 +25,22 @@ async function seed() {
   return database.transaction().execute(async (transaction) => {
     const work = await transaction
       .insertInto('work')
-      .values({ medium: 'anime', title: 'Example Saga', title_language: 'en' })
+      .values({ medium: 'anime', title: 'Example Saga', titleLanguage: 'en' })
       .returning('id')
       .executeTakeFirstOrThrow();
     const production = await transaction
       .insertInto('production')
-      .values({ language: 'en', name: 'English dub', work_id: work.id })
+      .values({ language: 'en', name: 'English dub', workId: work.id })
       .returning('id')
       .executeTakeFirstOrThrow();
     const person = await transaction
       .insertInto('person')
-      .values({ name: 'Ada Placeholder', name_language: 'en' })
+      .values({ name: 'Ada Placeholder', nameLanguage: 'en' })
       .returning('id')
       .executeTakeFirstOrThrow();
     const character = await transaction
       .insertInto('character')
-      .values({ name: 'Captain Example', name_language: 'en' })
+      .values({ name: 'Captain Example', nameLanguage: 'en' })
       .returning('id')
       .executeTakeFirstOrThrow();
     const source = await transaction
@@ -51,16 +51,16 @@ async function seed() {
     const credit = await transaction
       .insertInto('credit')
       .values({
-        character_id: character.id,
-        person_id: person.id,
-        production_id: production.id,
+        characterId: character.id,
+        personId: person.id,
+        productionId: production.id,
         role: 'main',
       })
       .returning('id')
       .executeTakeFirstOrThrow();
     await transaction
-      .insertInto('credit_source')
-      .values({ credit_id: credit.id, source_id: source.id })
+      .insertInto('creditSource')
+      .values({ creditId: credit.id, sourceId: source.id })
       .execute();
     return {
       character: character.id,
@@ -85,7 +85,7 @@ describe('the catalog triggers', () => {
     const transaction = await database.startTransaction().execute();
     await transaction
       .insertInto('person')
-      .values({ name: 'Ada Placeholder', name_language: 'en' })
+      .values({ name: 'Ada Placeholder', nameLanguage: 'en' })
       .execute();
     await transaction.rollback().execute();
     const { rows: after } = await jobs.execute(database);

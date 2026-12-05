@@ -55,7 +55,7 @@ describe('catalogFixtures', () => {
   it('includes a work with two dubs in the same language', () => {
     const dubLanguages = fixtures.works.map((work) =>
       work.productions
-        .filter((production) => production.is_original !== true)
+        .filter((production) => production.isOriginal !== true)
         .map((production) => production.language),
     );
     expect(

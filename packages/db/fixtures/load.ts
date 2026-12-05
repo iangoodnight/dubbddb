@@ -6,7 +6,7 @@ import type { CreditRole, PersonAliasKind, WorkMedium } from '../src/schema.ts';
 export interface FixtureCharacter {
   readonly key: string;
   readonly name: string;
-  readonly name_language: string;
+  readonly nameLanguage: string;
 }
 
 /**
@@ -23,7 +23,7 @@ export interface FixtureCounts {
 
 export interface FixtureCredit {
   readonly character: string;
-  readonly credited_as?: string;
+  readonly creditedAs?: string;
   readonly person: string;
   readonly production: string;
   readonly role: CreditRole;
@@ -41,7 +41,7 @@ export interface FixturePerson {
   }[];
   readonly key: string;
   readonly name: string;
-  readonly name_language: string;
+  readonly nameLanguage: string;
 }
 
 /**
@@ -66,13 +66,13 @@ export interface FixtureWork {
   readonly key: string;
   readonly medium: WorkMedium;
   readonly productions: readonly {
-    readonly is_original?: boolean;
+    readonly isOriginal?: boolean;
     readonly key: string;
     readonly language: string;
     readonly name: string;
   }[];
   readonly title: string;
-  readonly title_language: string;
+  readonly titleLanguage: string;
 }
 
 /**
@@ -124,7 +124,7 @@ export async function loadFixtures(
     for (const { key: production, ...version } of versions) {
       const row = await database
         .insertInto('production')
-        .values({ ...version, work_id: id })
+        .values({ ...version, workId: id })
         .returning('id')
         .executeTakeFirstOrThrow();
       productions.set(production, row.id);
@@ -141,8 +141,8 @@ export async function loadFixtures(
     people.set(key, id);
     if (aliases.length > 0) {
       await database
-        .insertInto('person_alias')
-        .values(aliases.map((alias) => ({ ...alias, person_id: id })))
+        .insertInto('personAlias')
+        .values(aliases.map((alias) => ({ ...alias, personId: id })))
         .execute();
     }
   }
@@ -171,23 +171,23 @@ export async function loadFixtures(
     const { id } = await database
       .insertInto('credit')
       .values({
-        character_id: characters.get(credit.character),
-        person_id: people.get(credit.person),
-        production_id: productions.get(credit.production),
+        characterId: characters.get(credit.character),
+        personId: people.get(credit.person),
+        productionId: productions.get(credit.production),
         role: credit.role,
-        ...(credit.credited_as !== undefined && {
-          credited_as: credit.credited_as,
+        ...(credit.creditedAs !== undefined && {
+          creditedAs: credit.creditedAs,
         }),
       })
       .returning('id')
       .executeTakeFirstOrThrow();
     await database
-      .insertInto('credit_source')
+      .insertInto('creditSource')
       .values(
         citations.map(({ source, ...citation }) => ({
           ...citation,
-          credit_id: id,
-          source_id: sources.get(source),
+          creditId: id,
+          sourceId: sources.get(source),
         })),
       )
       .execute();

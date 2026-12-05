@@ -20,9 +20,9 @@ async function insertCredit(
   const { id } = await transaction
     .insertInto('credit')
     .values({
-      character_id: ids.character,
-      person_id: ids.person,
-      production_id: ids.production,
+      characterId: ids.character,
+      personId: ids.person,
+      productionId: ids.production,
       role: 'main',
     })
     .returning('id')
@@ -36,22 +36,22 @@ Inserts one fictional work, dub, person, character, and source.
 async function seed(transaction: Kysely<Database>) {
   const work = await transaction
     .insertInto('work')
-    .values({ medium: 'anime', title: 'Example Saga', title_language: 'en' })
+    .values({ medium: 'anime', title: 'Example Saga', titleLanguage: 'en' })
     .returning('id')
     .executeTakeFirstOrThrow();
   const production = await transaction
     .insertInto('production')
-    .values({ language: 'en', name: 'English dub', work_id: work.id })
+    .values({ language: 'en', name: 'English dub', workId: work.id })
     .returning('id')
     .executeTakeFirstOrThrow();
   const person = await transaction
     .insertInto('person')
-    .values({ name: 'Ada Placeholder', name_language: 'en' })
+    .values({ name: 'Ada Placeholder', nameLanguage: 'en' })
     .returning('id')
     .executeTakeFirstOrThrow();
   const character = await transaction
     .insertInto('character')
-    .values({ name: 'Captain Example', name_language: 'en' })
+    .values({ name: 'Captain Example', nameLanguage: 'en' })
     .returning('id')
     .executeTakeFirstOrThrow();
   const source = await transaction
@@ -74,11 +74,11 @@ describe('credit', () => {
       const ids = await seed(transaction);
       const credit = await insertCredit(transaction, ids);
       await transaction
-        .insertInto('credit_source')
+        .insertInto('creditSource')
         .values({
-          credit_id: credit,
+          creditId: credit,
           detail: 'Episode 1',
-          source_id: ids.source,
+          sourceId: ids.source,
         })
         .execute();
       await expect(
@@ -101,14 +101,14 @@ describe('credit', () => {
       const ids = await seed(transaction);
       const credit = await insertCredit(transaction, ids);
       await transaction
-        .insertInto('credit_source')
-        .values({ credit_id: credit, source_id: ids.source })
+        .insertInto('creditSource')
+        .values({ creditId: credit, sourceId: ids.source })
         .execute();
       await checkDeferredConstraints(transaction);
       await expect(
         transaction
-          .deleteFrom('credit_source')
-          .where('credit_id', '=', credit)
+          .deleteFrom('creditSource')
+          .where('creditId', '=', credit)
           .execute(),
       ).rejects.toThrow(/would cite no source/);
     });
@@ -130,9 +130,9 @@ describe('production', () => {
     await rolledBack(database, async (transaction) => {
       const { work } = await seed(transaction);
       const original = {
-        is_original: true,
+        isOriginal: true,
         language: 'ja',
-        work_id: work,
+        workId: work,
       } as const;
       await transaction
         .insertInto('production')
@@ -156,7 +156,7 @@ describe('names and language tags', () => {
         await expect(
           transaction
             .insertInto('person')
-            .values({ name, name_language: 'en' })
+            .values({ name, nameLanguage: 'en' })
             .execute(),
         ).rejects.toThrow(/domain label/);
       });
@@ -169,8 +169,8 @@ describe('names and language tags', () => {
         transaction
           .insertInto('person')
           .values([
-            { name: 'Kōji Example', name_language: 'ja-Latn' },
-            { name: 'テスト', name_language: 'ja' },
+            { name: 'Kōji Example', nameLanguage: 'ja-Latn' },
+            { name: 'テスト', nameLanguage: 'ja' },
           ])
           .execute(),
       ).resolves.toHaveLength(1);
@@ -184,7 +184,7 @@ describe('names and language tags', () => {
         await expect(
           transaction
             .insertInto('person')
-            .values({ name: 'Ada Placeholder', name_language: tag })
+            .values({ name: 'Ada Placeholder', nameLanguage: tag })
             .execute(),
         ).rejects.toThrow(/domain language_tag/);
       });

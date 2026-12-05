@@ -1,20 +1,27 @@
-import { Kysely, PostgresDialect } from 'kysely';
+import { CamelCasePlugin, Kysely, PostgresDialect } from 'kysely';
 import { Pool } from 'pg';
 
 import type { DB } from './schema.ts';
 
 /**
 The catalog's tables and columns, generated from the migrated schema by
-`pnpm db:codegen`.
+`pnpm db:codegen`, with camelCase names.
 */
 export type Database = DB;
 
 /**
 Connects to Postgres through a connection pool. Call `destroy()` on the
 result to close the pool.
+
+Postgres names things in snake_case and TypeScript in camelCase (ADR 0008).
+Kysely's CamelCasePlugin converts the names in queries the builder makes, and
+the keys of every result row, so `name_language` reads as `nameLanguage`.
+Hand-written `sql` still uses Postgres's names, though its rows come back
+camelCased too.
 */
 export function createDatabase(connectionString: string): Kysely<Database> {
   return new Kysely<Database>({
     dialect: new PostgresDialect({ pool: new Pool({ connectionString }) }),
+    plugins: [new CamelCasePlugin()],
   });
 }

@@ -11,15 +11,15 @@ const endCredits = 'Episode 1, end credits';
 
 export const catalogFixtures = {
   characters: [
-    { key: 'kaito', name: 'Kaito Arashi', name_language: 'ja-Latn' },
-    { key: 'mira', name: 'Mira Solenne', name_language: 'en' },
-    { key: 'hale', name: 'Professor Hale', name_language: 'en' },
-    { key: 'vesper', name: 'Vesper', name_language: 'en' },
-    { key: 'tobias', name: 'Tobias Gearwright', name_language: 'en' },
-    { key: 'nell', name: 'Nell Cogsworth', name_language: 'en' },
-    { key: 'announcer', name: 'Harbor Announcer', name_language: 'en' },
-    { key: 'runner', name: 'Runner Seven', name_language: 'en' },
-    { key: 'lune', name: 'Lune', name_language: 'en' },
+    { key: 'kaito', name: 'Kaito Arashi', nameLanguage: 'ja-Latn' },
+    { key: 'mira', name: 'Mira Solenne', nameLanguage: 'en' },
+    { key: 'hale', name: 'Professor Hale', nameLanguage: 'en' },
+    { key: 'vesper', name: 'Vesper', nameLanguage: 'en' },
+    { key: 'tobias', name: 'Tobias Gearwright', nameLanguage: 'en' },
+    { key: 'nell', name: 'Nell Cogsworth', nameLanguage: 'en' },
+    { key: 'announcer', name: 'Harbor Announcer', nameLanguage: 'en' },
+    { key: 'runner', name: 'Runner Seven', nameLanguage: 'en' },
+    { key: 'lune', name: 'Lune', nameLanguage: 'en' },
   ],
   credits: [
     // Starfall Academy
@@ -112,7 +112,7 @@ export const catalogFixtures = {
     })),
     {
       character: 'lune',
-      credited_as: 'D. O. Ray',
+      creditedAs: 'D. O. Ray',
       person: 'desmond',
       production: 'moonlit-en',
       role: 'supporting',
@@ -120,28 +120,28 @@ export const catalogFixtures = {
     },
   ],
   people: [
-    { key: 'wren', name: 'Wren Calloway', name_language: 'en' },
-    { key: 'rowan', name: 'Rowan Thistlewood', name_language: 'en' },
-    { key: 'ellis', name: 'Ellis Marchbank', name_language: 'en' },
-    { key: 'juniper', name: 'Juniper Ashgrove', name_language: 'en' },
-    { key: 'tamsin', name: 'Tamsin Vale', name_language: 'en' },
+    { key: 'wren', name: 'Wren Calloway', nameLanguage: 'en' },
+    { key: 'rowan', name: 'Rowan Thistlewood', nameLanguage: 'en' },
+    { key: 'ellis', name: 'Ellis Marchbank', nameLanguage: 'en' },
+    { key: 'juniper', name: 'Juniper Ashgrove', nameLanguage: 'en' },
+    { key: 'tamsin', name: 'Tamsin Vale', nameLanguage: 'en' },
     {
       aliases: [{ kind: 'stage', language: 'en', name: 'D. O. Ray' }],
       key: 'desmond',
       name: 'Desmond Okoro',
-      name_language: 'en',
+      nameLanguage: 'en',
     },
     {
       aliases: [{ kind: 'native', language: 'ja', name: '月宮要' }],
       key: 'kaname',
       name: 'Kaname Tsukimiya',
-      name_language: 'ja-Latn',
+      nameLanguage: 'ja-Latn',
     },
     {
       aliases: [{ kind: 'native', language: 'ja', name: '天霧ひなた' }],
       key: 'hinata',
       name: 'Hinata Amagiri',
-      name_language: 'ja-Latn',
+      nameLanguage: 'ja-Latn',
     },
     {
       aliases: [
@@ -150,13 +150,13 @@ export const catalogFixtures = {
       ],
       key: 'sora',
       name: 'Sora Fujinami',
-      name_language: 'ja-Latn',
+      nameLanguage: 'ja-Latn',
     },
     {
       aliases: [{ kind: 'native', language: 'ja', name: '水地柚葉' }],
       key: 'yuzuha',
       name: 'Yuzuha Mizuchi',
-      name_language: 'ja-Latn',
+      nameLanguage: 'ja-Latn',
     },
   ],
   sources: [
@@ -188,7 +188,7 @@ export const catalogFixtures = {
       medium: 'anime',
       productions: [
         {
-          is_original: true,
+          isOriginal: true,
           key: 'starfall-ja',
           language: 'ja',
           name: 'Japanese original',
@@ -205,14 +205,14 @@ export const catalogFixtures = {
         },
       ],
       title: 'Starfall Academy',
-      title_language: 'en',
+      titleLanguage: 'en',
     },
     {
       key: 'eclipse',
       medium: 'anime',
       productions: [
         {
-          is_original: true,
+          isOriginal: true,
           key: 'eclipse-ja',
           language: 'ja',
           name: 'Japanese original',
@@ -224,14 +224,14 @@ export const catalogFixtures = {
         },
       ],
       title: 'Starfall Academy: Eclipse',
-      title_language: 'en',
+      titleLanguage: 'en',
     },
     {
       key: 'clockwork',
       medium: 'anime',
       productions: [
         {
-          is_original: true,
+          isOriginal: true,
           key: 'clockwork-ja',
           language: 'ja',
           name: 'Japanese original',
@@ -243,14 +243,14 @@ export const catalogFixtures = {
         },
       ],
       title: 'Clockwork Harbor',
-      title_language: 'en',
+      titleLanguage: 'en',
     },
     {
       key: 'moonlit',
       medium: 'game',
       productions: [
         {
-          is_original: true,
+          isOriginal: true,
           key: 'moonlit-ja',
           language: 'ja',
           name: 'Japanese original',
@@ -258,7 +258,7 @@ export const catalogFixtures = {
         { key: 'moonlit-en', language: 'en', name: 'English dub' },
       ],
       title: 'Moonlit Relay',
-      title_language: 'en',
+      titleLanguage: 'en',
     },
   ],
 } satisfies Fixtures;
