@@ -53,9 +53,12 @@ export const problemTypes = {
 } as const satisfies Record<ProblemCode, ProblemType>;
 
 /**
-The statuses problems are sent with: one for each problem type.
+The statuses problems are sent with, one for each problem type, in ascending
+order.
 */
-const problemStatuses = Object.values(problemTypes).map(({ status }) => status);
+const problemStatuses = Object.values(problemTypes)
+  .map(({ status }) => status)
+  .toSorted((left, right) => left - right);
 
 /**
 An error response: RFC 9457 problem details, sent as
@@ -63,13 +66,33 @@ An error response: RFC 9457 problem details, sent as
 `status` is the status of one of the problem types. `title` and `detail` are
 for developers; the web app shows its own message for the code instead.
 */
-export const problemSchema = z.object({
-  code: problemCodeSchema,
-  detail: z.string(),
-  instance: z.string().optional(),
-  status: z.literal(problemStatuses),
-  title: z.string(),
-  type: z.string(),
-});
+export const problemSchema = z
+  .object({
+    code: problemCodeSchema.meta({
+      description: 'The stable code that clients act on.',
+    }),
+    detail: z
+      .string()
+      .meta({ description: 'What went wrong this time, for a developer.' }),
+    instance: z.string().optional().meta({
+      description:
+        '`urn:uuid:` and the id of the request, which the logs carry as well.',
+    }),
+    status: z
+      .literal(problemStatuses)
+      .meta({ description: 'The HTTP status code.' }),
+    title: z.string().meta({
+      description: 'A summary of the problem type, the same every time.',
+    }),
+    type: z.string().meta({
+      description:
+        'The URI of the problem type, a path such as `/problems/not-found`.',
+    }),
+  })
+  .meta({
+    description:
+      'Problem details (RFC 9457), which every error carries. Clients act on `code`. `title` and `detail` are in English, for developers.',
+    id: 'Problem',
+  });
 
 export type Problem = z.infer<typeof problemSchema>;

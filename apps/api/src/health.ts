@@ -6,11 +6,15 @@ import {
   type HealthReport,
   healthReportSchema,
   HttpStatus,
+  problemSchema,
 } from '@dubbddb/contracts';
 import { sql } from 'kysely';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import type { App } from './app.ts';
+
+import { jsonMediaType, jsonResponse, problemResponse } from './openapi.ts';
+import { problemMediaType } from './problems.ts';
 
 /**
 What the health check reports on.
@@ -57,10 +61,26 @@ export function healthRoute(
       config: { cacheControl: 'no-store', rateLimit: false },
       logLevel: 'warn',
       schema: {
+        description:
+          "Reports the running build, and whether each database answers. Monitors poll it, so it isn't rate limited, and it's never cached.",
+        operationId: 'getHealth',
         response: {
-          [HttpStatus.OK]: healthReportSchema,
-          [HttpStatus.SERVICE_UNAVAILABLE]: healthReportSchema,
+          default: problemResponse,
+          [HttpStatus.OK]: jsonResponse(
+            'Both databases answer.',
+            healthReportSchema,
+          ),
+          [HttpStatus.SERVICE_UNAVAILABLE]: {
+            content: {
+              [jsonMediaType]: { schema: healthReportSchema },
+              [problemMediaType]: { schema: problemSchema },
+            },
+            description:
+              'A database is down, and the report says which. While the API sheds load, problem details instead.',
+          },
         },
+        summary: "Report the API's health",
+        tags: ['health'],
       },
     },
     async (request, reply) => {

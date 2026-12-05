@@ -24,6 +24,7 @@ import type { LogLevel } from './environment.ts';
 
 import { applyConventions } from './conventions.ts';
 import { healthRoute } from './health.ts';
+import { describeRoutes } from './openapi.ts';
 import { handleError, handlePressure } from './problems.ts';
 
 /**
@@ -79,7 +80,8 @@ Builds the API without listening, so tests can send it requests with
 `app.inject()`. Every route follows the conventions in
 docs/conventions/http-api.md, and every error, including an unknown route, is
 answered with problem details. Each request gets a UUID, which the logs and
-any problem's instance carry.
+any problem's instance carry. `app.swagger()` returns the OpenAPI document,
+whose version is `options.version`.
 */
 export async function buildApp(options: AppOptions): Promise<App> {
   const app = Fastify({
@@ -105,6 +107,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     pressureHandler: handlePressure,
   });
   await app.register(rateLimit, options.rateLimit ?? defaultRateLimit);
+  await describeRoutes(app, options.version);
   applyConventions(app);
   healthRoute(app, {
     answerWithin: options.healthCheckTimeout ?? defaultHealthCheckTimeout,

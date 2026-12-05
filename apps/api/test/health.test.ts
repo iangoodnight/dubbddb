@@ -1,9 +1,23 @@
-import { healthReportSchema, HttpStatus } from '@dubbddb/contracts';
+import {
+  healthReportSchema,
+  HttpStatus,
+  problemSchema,
+} from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
+import underPressure from '@fastify/under-pressure';
+import Fastify from 'fastify';
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
 import { type AppOptions, buildApp } from '../src/app.ts';
+import { healthRoute } from '../src/health.ts';
+import { handleError, handlePressure } from '../src/problems.ts';
 import { healthCheckTimeout } from './support.ts';
 
 const database = createDatabase(inject('databaseUrl'));
@@ -26,6 +40,11 @@ afterAll(async () => {
     unreachableGraph.close(),
   ]);
 });
+
+/**
+An external health check that has already failed.
+*/
+const failedCheck = Promise.resolve(false);
 
 const options: AppOptions = {
   corsOrigins: [],
@@ -80,5 +99,38 @@ describe('GET /health', () => {
       databases: { neo4j: 'down', postgres: 'up' },
       status: 'unavailable',
     });
+  });
+
+  it('answers with problem details while the API sheds load', async () => {
+    const app = Fastify({
+      genReqId: () => randomUUID(),
+    }).withTypeProvider<ZodTypeProvider>();
+    app.setValidatorCompiler(validatorCompiler);
+    app.setSerializerCompiler(serializerCompiler);
+    app.setErrorHandler(handleError);
+    await app.register(underPressure, {
+      // A failing external check puts the app under pressure at once.
+      healthCheck: async () => failedCheck,
+      healthCheckInterval: 60_000,
+      pressureHandler: handlePressure,
+    });
+    healthRoute(app, {
+      answerWithin: healthCheckTimeout,
+      database,
+      graph,
+      version: options.version,
+    });
+    try {
+      const response = await app.inject({ method: 'GET', url: '/health' });
+      expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
+      expect(response.headers['content-type']).toMatch(
+        /^application\/problem\+json/v,
+      );
+      expect(problemSchema.parse(response.json())).toMatchObject({
+        code: 'unavailable',
+      });
+    } finally {
+      await app.close();
+    }
   });
 });

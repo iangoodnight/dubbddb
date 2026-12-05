@@ -104,6 +104,10 @@ that the web app turns into a message.
 [HTTP API conventions](../conventions/http-api.md) lists the rules every route
 follows.
 
+`apps/api/openapi.json` describes every route in OpenAPI 3.1. After changing a
+route or a schema in `@dubbddb/contracts`, `pnpm api:openapi` regenerates it; a
+test fails until it's current. It needs neither database.
+
 ## Tests
 
 `pnpm test` starts throwaway Postgres and Neo4j containers through

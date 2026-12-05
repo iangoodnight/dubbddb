@@ -86,6 +86,26 @@ own message for each `code`. The problem types so far:
 `@dubbddb/contracts` holds the codes, with each one's status and title. A new
 kind of problem adds a code there and a row here.
 
+## The OpenAPI document
+
+`apps/api/openapi.json` describes the API in OpenAPI 3.1, for consumers and
+rendered docs. It's generated from the routes' Zod schemas, as
+[ADR 0004](../decisions/0004-shared-zod-contracts.md) decided, and committed, so
+a change to the API shows up in review. A test fails until `pnpm api:openapi`
+has regenerated it.
+
+- Every operation has an `operationId`, a `summary`, a `description`, and a tag
+  from the list in `apps/api/src/openapi.ts`.
+- Every response has a description. A route documents its responses as OpenAPI
+  response objects, with `jsonResponse()` for a JSON body.
+- A route lists the errors particular to it, such as a `404` for an id it
+  doesn't know. Its `default` response, `problemResponse`, covers the rest as
+  `application/problem+json`.
+- A schema that clients would refer to by name gets one with `.meta({ id })` in
+  `@dubbddb/contracts`, such as `Problem`, and its members get descriptions with
+  `.meta({ description })`.
+- The document's version is the API's, the version `GET /health` reports.
+
 ## Cross-origin requests
 
 Pages from the origins in `CORS_ORIGINS` may call the API. A preflight learns

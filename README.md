@@ -15,7 +15,8 @@ connected through the shows they share.
 TypeScript end to end, in a pnpm workspace:
 
 - **Web:** Vite and React, with Sigma.js drawing the graph.
-- **API:** Fastify, with request and response schemas shared as Zod schemas.
+- **API:** Fastify, with request and response schemas shared as Zod schemas, and
+  described in OpenAPI 3.1 in [`apps/api/openapi.json`](apps/api/openapi.json).
 - **Data:** Postgres is the system of record. Neo4j holds a read model of the
   credit graph that can be rebuilt from Postgres at any time.
 

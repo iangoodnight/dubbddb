@@ -1,0 +1,130 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "description": "The API behind dubbddb, a fan-curated database of anime dub voice actors, explored as a graph.",
+    "license": { "identifier": "MIT", "name": "MIT" },
+    "title": "dubbddb API",
+    "version": "0.0.0"
+  },
+  "components": {
+    "schemas": {
+      "HealthReport": {
+        "type": "object",
+        "properties": {
+          "commit": {
+            "description": "The commit the build came from. Absent when the build doesn't know it, as in development.",
+            "type": "string"
+          },
+          "databases": {
+            "type": "object",
+            "properties": {
+              "neo4j": { "type": "string", "enum": ["down", "up"] },
+              "postgres": { "type": "string", "enum": ["down", "up"] }
+            },
+            "required": ["neo4j", "postgres"],
+            "additionalProperties": false,
+            "description": "Whether each database answered in time."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ok", "unavailable"],
+            "description": "`ok` when both databases answer, and `unavailable` otherwise."
+          },
+          "version": {
+            "type": "string",
+            "description": "The version of the build."
+          }
+        },
+        "required": ["databases", "status", "version"],
+        "additionalProperties": false,
+        "description": "The running build, and whether each database answers."
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "internal_error",
+              "invalid_request",
+              "method_not_allowed",
+              "not_found",
+              "rate_limited",
+              "unavailable"
+            ],
+            "description": "The stable code that clients act on."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What went wrong this time, for a developer."
+          },
+          "instance": {
+            "description": "`urn:uuid:` and the id of the request, which the logs carry as well.",
+            "type": "string"
+          },
+          "status": {
+            "type": "number",
+            "enum": [400, 404, 405, 429, 500, 503],
+            "description": "The HTTP status code."
+          },
+          "title": {
+            "type": "string",
+            "description": "A summary of the problem type, the same every time."
+          },
+          "type": {
+            "type": "string",
+            "description": "The URI of the problem type, a path such as `/problems/not-found`."
+          }
+        },
+        "required": ["code", "detail", "status", "title", "type"],
+        "additionalProperties": false,
+        "description": "Problem details (RFC 9457), which every error carries. Clients act on `code`. `title` and `detail` are in English, for developers."
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Report the API's health",
+        "tags": ["health"],
+        "description": "Reports the running build, and whether each database answers. Monitors poll it, so it isn't rate limited, and it's never cached.",
+        "responses": {
+          "200": {
+            "description": "Both databases answer.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthReport" }
+              }
+            }
+          },
+          "503": {
+            "description": "A database is down, and the report says which. While the API sheds load, problem details instead.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthReport" }
+              },
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, described with problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Whether the API and its databases are up.",
+      "name": "health"
+    }
+  ]
+}
