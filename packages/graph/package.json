@@ -11,6 +11,7 @@
   "scripts": {
     "lint": "eslint --max-warnings 0 .",
     "migrate": "node --env-file-if-exists=../../.env scripts/migrate.ts",
+    "rebuild": "node --env-file-if-exists=../../.env scripts/rebuild.ts",
     "test": "vitest run",
     "typecheck": "tsc --project tsconfig.json",
     "worker": "node --env-file-if-exists=../../.env scripts/worker.ts"
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@dubbddb/testing": "workspace:*",
     "@types/node": "catalog:",
+    "fast-check": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }

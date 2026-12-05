@@ -4,22 +4,14 @@ import type { Driver } from 'neo4j-driver';
 
 import { isRecord } from '@goodnight-dev/predicate';
 
-import type { NodeLabel } from './schema.ts';
-
 import { cypher } from './cypher.ts';
-
-/**
-The catalog tables the graph carries, and the node label for each.
-*/
-export const graphEntities = {
-  character: 'Character',
-  credit: 'Credit',
-  person: 'Person',
-  production: 'Production',
-  work: 'Work',
-} as const satisfies Record<string, NodeLabel>;
-
-export type GraphEntity = keyof typeof graphEntities;
+import {
+  graphEntities,
+  type GraphEntity,
+  linkSpecs,
+  type ProjectedRow,
+  readRows,
+} from './projection.ts';
 
 /**
 What a sync job carries: a catalog table and a row's id, nothing more.
@@ -27,25 +19,6 @@ What a sync job carries: a catalog table and a row's id, nothing more.
 export interface GraphSyncJob {
   readonly entity: GraphEntity;
   readonly id: string;
-}
-
-/**
-A relationship from a node to the node of a row it references. The type names
-the reference: a credit is BY a person, AS a character, and IN a production,
-and a production is OF a work.
-*/
-interface Link {
-  readonly id: string;
-  readonly label: NodeLabel;
-  readonly type: 'AS' | 'BY' | 'IN' | 'OF';
-}
-
-/**
-A row's node: the properties it carries and the nodes it points to.
-*/
-interface Projection {
-  readonly links: readonly Link[];
-  readonly properties: Readonly<Record<string, boolean | null | string>>;
 }
 
 const uuidPattern =
@@ -77,18 +50,15 @@ order with other rows' jobs, ends in the same graph.
 export async function syncEntity(
   database: Kysely<Database>,
   graph: Driver,
-  job: GraphSyncJob,
+  { entity, id }: GraphSyncJob,
 ): Promise<void> {
-  const label = graphEntities[job.entity];
-  const projection = await readProjection(database, job);
-  await (projection === undefined
+  const [row] = await readRows(database, entity, { id });
+  await (row === undefined
     ? graph.executeQuery(
-        cypher`match (node:${label} {id: $id}) detach delete node`,
-        {
-          id: job.id,
-        },
+        cypher`match (node:${graphEntities[entity]} {id: $id}) detach delete node`,
+        { id },
       )
-    : writeNode(graph, label, job.id, projection));
+    : writeNode(graph, entity, row));
 }
 
 function isGraphEntity(value: string): value is GraphEntity {
@@ -96,106 +66,38 @@ function isGraphEntity(value: string): value is GraphEntity {
 }
 
 /**
-Reads a row's current projection, or `undefined` if the row is gone.
-*/
-async function readProjection(
-  database: Kysely<Database>,
-  { entity, id }: GraphSyncJob,
-): Promise<Projection | undefined> {
-  switch (entity) {
-    case 'character':
-    case 'person': {
-      const row = await database
-        .selectFrom(entity)
-        .select(['name', 'name_language'])
-        .where('id', '=', id)
-        .executeTakeFirst();
-      return row === undefined ? undefined : { links: [], properties: row };
-    }
-    case 'credit': {
-      const row = await database
-        .selectFrom('credit')
-        .select([
-          'character_id',
-          'credited_as',
-          'person_id',
-          'production_id',
-          'role',
-        ])
-        .where('id', '=', id)
-        .executeTakeFirst();
-      if (row === undefined) {
-        return undefined;
-      }
-      const { character_id, person_id, production_id, ...properties } = row;
-      return {
-        links: [
-          { id: person_id, label: 'Person', type: 'BY' },
-          { id: character_id, label: 'Character', type: 'AS' },
-          { id: production_id, label: 'Production', type: 'IN' },
-        ],
-        properties,
-      };
-    }
-    case 'production': {
-      const row = await database
-        .selectFrom('production')
-        .select(['is_original', 'language', 'name', 'work_id'])
-        .where('id', '=', id)
-        .executeTakeFirst();
-      if (row === undefined) {
-        return undefined;
-      }
-      const { work_id, ...properties } = row;
-      return {
-        links: [{ id: work_id, label: 'Work', type: 'OF' }],
-        properties,
-      };
-    }
-    case 'work': {
-      const row = await database
-        .selectFrom('work')
-        .select(['medium', 'title', 'title_language'])
-        .where('id', '=', id)
-        .executeTakeFirst();
-      return row === undefined ? undefined : { links: [], properties: row };
-    }
-  }
-}
-
-/**
-Writes a row's node and its outgoing relationships, replacing what the node
+Writes one row's node and its outgoing relationships, replacing what the node
 held before. A node a link points to may not have been synced yet, so the link
 creates it with just its id, and that row's own job fills it in.
 */
 async function writeNode(
   graph: Driver,
-  label: NodeLabel,
-  id: string,
-  { links, properties }: Projection,
+  entity: GraphEntity,
+  row: ProjectedRow,
 ): Promise<void> {
-  const relinks = links.map(({ label: target, type }, index) => {
-    const linkId = cypher`$links[${String(index)}].id`;
+  const relinks = linkSpecs[entity].map(({ label, type }, index) => {
+    const target = `target${String(index)}`;
+    const linkId = cypher`$links[${String(index)}]`;
     return cypher`
       with node
       call (node) {
-        match (node)-[stale:${type}]->(old:${target})
+        match (node)-[stale:${type}]->(old:${label})
         where old.id <> ${linkId}
         delete stale
       }
-      merge (target${String(index)}:${target} {id: ${linkId}})
-      merge (node)-[:${type}]->(target${String(index)})`;
+      merge (${target}:${label} {id: ${linkId}})
+      merge (node)-[:${type}]->(${target})`;
   });
   await graph.executeQuery(
     [
-      cypher`merge (node:${label} {id: $id})`,
+      cypher`merge (node:${graphEntities[entity]} {id: $id})`,
       'set node = $properties',
       ...relinks,
     ].join('\n'),
     {
-      id,
-      links: links.map((link) => ({ id: link.id })),
-      properties: { ...properties, id },
+      id: row.id,
+      links: row.links,
+      properties: { ...row.properties, id: row.id },
     },
   );
 }

@@ -72,14 +72,27 @@ row into Neo4j. `pnpm graph:worker` runs the worker that does the copying, and
 keeps running until you stop it; `pnpm graph:worker --once` works through the
 queue and exits. After loading the fixtures, run it once to fill the graph.
 
-`pnpm db:fixtures --reset` empties the tables with `TRUNCATE`, which queues no
-jobs, so Neo4j keeps the old nodes until the graph is rebuilt.
+The jobs share graphile-worker's `graph` queue, which runs one job at a time
+even when several workers are running. A job copies its row as it is when the
+job runs, so the graph ends up matching Postgres whatever order the jobs run in.
+
+## Rebuilding the graph
+
+`pnpm graph:rebuild` deletes everything in Neo4j and copies every row from
+Postgres again. Run it when the graph has drifted from Postgres, or after
+`pnpm db:fixtures --reset`, which empties the tables with `TRUNCATE` and so
+queues no jobs to delete the old nodes.
+
+The rebuild runs as a job in the `graph` queue, so it can't overlap a copy. The
+command works through the queue itself, unless a running `pnpm graph:worker`
+takes the job first; then it says the rebuild is queued, and the worker's log
+shows when it finishes.
 
 ## Tests
 
-`pnpm test` starts a throwaway Postgres container through Testcontainers, from
-the same image as the stack, and removes it afterward. The tests never touch the
-stack's data.
+`pnpm test` starts throwaway Postgres and Neo4j containers through
+Testcontainers, from the same images as the stack, and removes them afterward.
+The tests never touch the stack's data.
 
 ## Image updates
 
@@ -87,4 +100,4 @@ The images are pinned to exact versions and digests. Dependabot proposes updates
 every Monday, once a release is three days old. It skips new major versions of
 Postgres, which need a data migration and are upgraded on purpose. Neo4j holds
 only a read model, so after a Neo4j upgrade its data can be deleted and rebuilt
-from Postgres.
+from Postgres with `pnpm graph:rebuild`.

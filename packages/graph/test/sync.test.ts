@@ -1,47 +1,22 @@
 import type { EagerResult } from 'neo4j-driver';
 
 import { createDatabase } from '@dubbddb/db';
-import { Logger, runOnce } from 'graphile-worker';
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
 import { cypher } from '../src/cypher.ts';
 import { createGraph } from '../src/driver.ts';
-import { applySchema } from '../src/schema.ts';
 import { type GraphSyncJob, syncEntity } from '../src/sync.ts';
-import { graphTasks } from '../src/worker.ts';
+import { reset, runJobs, snapshot } from './support.ts';
 
 const databaseUrl = inject('databaseUrl');
 const database = createDatabase(databaseUrl);
 const graph = createGraph(inject('graphConnection'));
-const discard = (): undefined => undefined;
-const silent = new Logger(() => discard);
+const context = { database, databaseUrl, graph };
 
 afterAll(async () => {
   await Promise.all([database.destroy(), graph.close()]);
 });
-
-/**
-Runs every queued job, the way the worker would, then returns. A job that fails
-is retried later rather than reported, so this fails the test instead.
-*/
-async function runJobs(): Promise<void> {
-  await runOnce({
-    connectionString: databaseUrl,
-    logger: silent,
-    taskList: graphTasks(database, graph),
-  });
-  const { rows } = await sql<{
-    key: string;
-    last_error: string;
-  }>`
-    select key, last_error from graphile_worker.jobs
-    where last_error is not null
-  `.execute(database);
-  if (rows.length > 0) {
-    throw new Error(`Graph sync jobs failed: ${JSON.stringify(rows)}`);
-  }
-}
 
 /**
 Inserts one fictional credit with everything it references, and commits.
@@ -97,28 +72,8 @@ async function seed() {
   });
 }
 
-/**
-Every node and relationship in the graph, in a stable order.
-*/
-async function snapshot(): Promise<unknown[]> {
-  const { records } = await graph.executeQuery(
-    `match (node)
-      optional match (node)-[link]->(target)
-      return labels(node) as labels, properties(node) as properties,
-        type(link) as link, target.id as target
-      order by node.id, link, target`,
-  );
-  return records.map((record) => record.toObject());
-}
-
 beforeEach(async () => {
-  await sql`
-    truncate table credit_source, credit, source, person_alias, person,
-      "character", production, work
-  `.execute(database);
-  await runJobs();
-  await graph.executeQuery('match (node) detach delete node');
-  await applySchema(graph);
+  await reset(context);
 });
 
 describe('the catalog triggers', () => {
@@ -141,7 +96,7 @@ describe('the catalog triggers', () => {
 describe('the graph worker', () => {
   it('projects a credit with its person, character, production, and work', async () => {
     const ids = await seed();
-    await runJobs();
+    await runJobs(context);
     const { records } = await graph.executeQuery(
       cypher`match (credit:Credit {id: $id})-[:BY]->(person:Person),
           (credit)-[:AS]->(character:Character),
@@ -164,13 +119,13 @@ describe('the graph worker', () => {
 
   it('updates a node when its row changes', async () => {
     const { person } = await seed();
-    await runJobs();
+    await runJobs(context);
     await database
       .updateTable('person')
       .set({ name: 'Ada Example' })
       .where('id', '=', person)
       .execute();
-    await runJobs();
+    await runJobs(context);
     const { records } = await graph.executeQuery<EagerResult<{ name: string }>>(
       'match (person:Person {id: $id}) return person.name as name',
       { id: person },
@@ -182,9 +137,9 @@ describe('the graph worker', () => {
 
   it('deletes a node when its row is deleted, and leaves the others', async () => {
     const { credit } = await seed();
-    await runJobs();
+    await runJobs(context);
     await database.deleteFrom('credit').where('id', '=', credit).execute();
-    await runJobs();
+    await runJobs(context);
     const { records } = await graph.executeQuery<
       EagerResult<{ label: string }>
     >('match (node) return labels(node)[0] as label order by label');
@@ -200,8 +155,8 @@ describe('the graph worker', () => {
 describe('syncEntity', () => {
   it('ends in the same graph when jobs repeat or run out of order', async () => {
     const ids = await seed();
-    await runJobs();
-    const expected = await snapshot();
+    await runJobs(context);
+    const expected = await snapshot(graph);
 
     await graph.executeQuery('match (node) detach delete node');
     const jobs: GraphSyncJob[] = [
@@ -216,6 +171,6 @@ describe('syncEntity', () => {
     for (const job of jobs) {
       await syncEntity(database, graph, job);
     }
-    expect(await snapshot()).toStrictEqual(expected);
+    expect(await snapshot(graph)).toStrictEqual(expected);
   });
 });

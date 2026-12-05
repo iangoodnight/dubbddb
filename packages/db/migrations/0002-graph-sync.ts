@@ -14,7 +14,9 @@ const projectedTables = [
 ] as const;
 
 export async function up(database: Kysely<unknown>): Promise<void> {
-  // The job key collapses repeated edits of one row into one pending job.
+  // Every graph job goes in the `graph` queue, which graphile-worker runs one
+  // job at a time, even across workers, so a rebuild never interleaves with a
+  // sync. The job key collapses repeated edits of one row into one pending job.
   await sql`
     create function queue_graph_sync() returns trigger
     language plpgsql as $$
@@ -24,6 +26,7 @@ export async function up(database: Kysely<unknown>): Promise<void> {
       perform graphile_worker.add_job(
         'sync_graph',
         json_build_object('entity', tg_table_name, 'id', row_id),
+        queue_name => 'graph',
         job_key => tg_table_name || ':' || row_id
       );
       return null;
