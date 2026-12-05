@@ -23,6 +23,11 @@
         "$TURBO_ROOT$/tsconfig.base.json"
       ]
     },
+    // Redocly lints a package's committed OpenAPI document. Nothing else
+    // feeds it, so it needs no other task.
+    "lint:openapi": {
+      "inputs": ["openapi.json", "redocly.yaml"]
+    },
     "typecheck": {
       "dependsOn": ["transit"],
       "inputs": [

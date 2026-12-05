@@ -21,6 +21,8 @@ catalog:
   '@fastify/swagger': 9.9.5
   '@fastify/under-pressure': 9.2.2
   '@goodnight-dev/predicate': 0.5.0
+  # Lints the API's OpenAPI document. It ships bundled, with no dependencies.
+  '@redocly/cli': 2.87.0
   '@testcontainers/neo4j': 12.2.2
   '@testcontainers/postgresql': 12.2.2
   '@types/node': 26.6.11

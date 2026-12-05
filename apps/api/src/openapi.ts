@@ -9,6 +9,7 @@ import {
 
 import type { App } from './app.ts';
 
+import { defaultPort } from './environment.ts';
 import { problemMediaType } from './problems.ts';
 
 /**
@@ -50,13 +51,23 @@ export function jsonResponse<Schema extends z.ZodType>(
   return { content: { [jsonMediaType]: { schema } }, description };
 }
 
+const problemContent = { [problemMediaType]: { schema: problemSchema } };
+
 /**
 Problem details, for every error that a route doesn't list on its own. Each
-route documents it as its `default` response.
+route spreads them into its responses, after any error particular to it.
 */
-export const problemResponse = {
-  content: { [problemMediaType]: { schema: problemSchema } },
-  description: 'An error, described with problem details.',
+export const problemResponses = {
+  '4xx': {
+    content: problemContent,
+    description:
+      "The request can't be answered as sent. Problem details say why.",
+  },
+  '5xx': {
+    content: problemContent,
+    description:
+      'The API failed, or is shedding load. Problem details say which.',
+  },
 };
 
 /**
@@ -68,6 +79,10 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
   await app.register(swagger, {
     openapi: {
       info: {
+        contact: {
+          name: 'dubbddb',
+          url: 'https://github.com/iangoodnight/dubbddb/issues',
+        },
         description:
           'The API behind dubbddb, a fan-curated database of anime dub voice actors, explored as a graph.',
         license: { identifier: 'MIT', name: 'MIT' },
@@ -75,6 +90,15 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
         version,
       },
       openapi: '3.1.1',
+      // No operation needs credentials yet. One that does will name the scheme
+      // it needs.
+      security: [],
+      servers: [
+        {
+          description: 'The API on this machine, as `pnpm api:dev` runs it.',
+          url: `http://localhost:${String(defaultPort)}`,
+        },
+      ],
       tags,
     },
     transform: jsonSchemaTransform,

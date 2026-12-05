@@ -61,32 +61,47 @@ const problemStatuses = Object.values(problemTypes)
   .toSorted((left, right) => left - right);
 
 /**
+The problem type that the schema's examples show.
+*/
+const exampleType = problemTypes.not_found;
+
+/**
 An error response: RFC 9457 problem details, sent as
 `application/problem+json`, with the stable `code` member from ADR 0005.
 `status` is the status of one of the problem types. `title` and `detail` are
-for developers; the web app shows its own message for the code instead.
+for developers; the web app shows its own message for the code instead. The
+examples in the OpenAPI document describe one `not_found` problem.
 */
 export const problemSchema = z
   .object({
     code: problemCodeSchema.meta({
       description: 'The stable code that clients act on.',
+      examples: ['not_found'],
     }),
-    detail: z
+    detail: z.string().meta({
+      description: 'What went wrong this time, for a developer.',
+      examples: ['No route matches GET /v1/nowhere.'],
+    }),
+    instance: z
       .string()
-      .meta({ description: 'What went wrong this time, for a developer.' }),
-    instance: z.string().optional().meta({
-      description:
-        '`urn:uuid:` and the id of the request, which the logs carry as well.',
+      .optional()
+      .meta({
+        description:
+          '`urn:uuid:` and the id of the request, which the logs carry as well.',
+        examples: ['urn:uuid:5f1d3c2a-8b4e-4f6a-9c7d-2e1b0a9f8e7d'],
+      }),
+    status: z.literal(problemStatuses).meta({
+      description: 'The HTTP status code.',
+      examples: [exampleType.status],
     }),
-    status: z
-      .literal(problemStatuses)
-      .meta({ description: 'The HTTP status code.' }),
     title: z.string().meta({
       description: 'A summary of the problem type, the same every time.',
+      examples: [exampleType.title],
     }),
     type: z.string().meta({
       description:
         'The URI of the problem type, a path such as `/problems/not-found`.',
+      examples: ['/problems/not-found'],
     }),
   })
   .meta({

@@ -105,8 +105,9 @@ that the web app turns into a message.
 follows.
 
 `apps/api/openapi.json` describes every route in OpenAPI 3.1. After changing a
-route or a schema in `@dubbddb/contracts`, `pnpm api:openapi` regenerates it; a
-test fails until it's current. It needs neither database.
+route or a schema in `@dubbddb/contracts`, `pnpm api:openapi` regenerates it,
+without either database. A test fails until it's current, and `pnpm lint` checks
+it with Redocly CLI.
 
 ## Tests
 

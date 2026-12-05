@@ -1,0 +1,102 @@
+# Redocly CLI lints openapi.json with every built-in rule, as an error. A rule
+# configured below either needs options for this API or doesn't fit it, as its
+# comment says, and the custom rules check the conventions in
+# docs/conventions/http-api.md that no built-in rule covers.
+extends:
+  - all
+
+# Redocly CLI sends usage data unless this is off. The lint:openapi script also
+# turns off its update check, which only an environment variable controls.
+telemetry: off
+
+rules:
+  # Segments name collections, so they're plural, apart from the version prefix
+  # and the health check, which is one resource.
+  path-segment-plural:
+    severity: error
+    exceptions:
+      - health
+      - v1
+
+  # Bodies are JSON, errors are problem details, and PATCH takes JSON Merge
+  # Patch.
+  request-mime-type:
+    severity: error
+    allowedValues:
+      - application/json
+      - application/merge-patch+json
+  response-mime-type:
+    severity: error
+    allowedValues:
+      - application/json
+      - application/problem+json
+
+  # Off until the API is deployed. It rejects localhost, and the local server
+  # is the only one so far; the deployed URLs replace it.
+  no-server-example.com: off
+
+  # Off: it asks enums for a minLength too, though the enum already limits the
+  # value, and it tracks which properties are required in state that a nested
+  # object overwrites, so it misses some properties and can flag others.
+  required-string-property-missing-min-length: off
+
+  # Members of JSON bodies are camelCase (ADR 0008).
+  rule/property-name-casing:
+    subject:
+      type: SchemaProperties
+    assertions:
+      casing: camelCase
+    message: Name members of JSON bodies in camelCase (ADR 0008).
+    severity: error
+
+  # Schema names are PascalCase, like the TypeScript types that clients
+  # generate from them.
+  rule/schema-name-casing:
+    subject:
+      type: NamedSchemas
+    assertions:
+      casing: PascalCase
+    message: Name schemas in PascalCase.
+    severity: error
+
+  # operationIds are camelCase, like the functions that clients generate from
+  # them.
+  rule/operation-id-casing:
+    subject:
+      type: Operation
+      property: operationId
+    assertions:
+      casing: camelCase
+    message: Write operationIds in camelCase.
+    severity: error
+
+  # Every operation is listed under one of the document's tags.
+  rule/operation-tags:
+    subject:
+      type: Operation
+      property: tags
+    assertions:
+      defined: true
+      nonEmpty: true
+    message: List the operation under a tag.
+    severity: error
+
+  # Tag names are lowercase words with hyphens, like the paths.
+  rule/tag-name-casing:
+    subject:
+      type: Tag
+      property: name
+    assertions:
+      casing: kebab-case
+    message: Name tags in kebab-case.
+    severity: error
+
+  # Fastify describes a response as "Default Response" when the route doesn't.
+  rule/response-description:
+    subject:
+      type: Response
+      property: description
+    assertions:
+      notPattern: /^Default Response$/
+    message: Describe the response in the route's schema.
+    severity: error

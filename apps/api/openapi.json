@@ -1,6 +1,10 @@
 {
   "openapi": "3.1.1",
   "info": {
+    "contact": {
+      "name": "dubbddb",
+      "url": "https://github.com/iangoodnight/dubbddb/issues"
+    },
     "description": "The API behind dubbddb, a fan-curated database of anime dub voice actors, explored as a graph.",
     "license": { "identifier": "MIT", "name": "MIT" },
     "title": "dubbddb API",
@@ -13,13 +17,22 @@
         "properties": {
           "commit": {
             "description": "The commit the build came from. Absent when the build doesn't know it, as in development.",
+            "examples": ["4f9c2d7e1a3b5c6d8e0f2a4b6c8d0e1f3a5b7c9d"],
             "type": "string"
           },
           "databases": {
             "type": "object",
             "properties": {
-              "neo4j": { "type": "string", "enum": ["down", "up"] },
-              "postgres": { "type": "string", "enum": ["down", "up"] }
+              "neo4j": {
+                "type": "string",
+                "enum": ["down", "up"],
+                "examples": ["up"]
+              },
+              "postgres": {
+                "type": "string",
+                "enum": ["down", "up"],
+                "examples": ["up"]
+              }
             },
             "required": ["neo4j", "postgres"],
             "additionalProperties": false,
@@ -28,11 +41,13 @@
           "status": {
             "type": "string",
             "enum": ["ok", "unavailable"],
-            "description": "`ok` when both databases answer, and `unavailable` otherwise."
+            "description": "`ok` when both databases answer, and `unavailable` otherwise.",
+            "examples": ["ok"]
           },
           "version": {
             "type": "string",
-            "description": "The version of the build."
+            "description": "The version of the build.",
+            "examples": ["0.1.0"]
           }
         },
         "required": ["databases", "status", "version"],
@@ -52,28 +67,34 @@
               "rate_limited",
               "unavailable"
             ],
-            "description": "The stable code that clients act on."
+            "description": "The stable code that clients act on.",
+            "examples": ["not_found"]
           },
           "detail": {
             "type": "string",
-            "description": "What went wrong this time, for a developer."
+            "description": "What went wrong this time, for a developer.",
+            "examples": ["No route matches GET /v1/nowhere."]
           },
           "instance": {
             "description": "`urn:uuid:` and the id of the request, which the logs carry as well.",
+            "examples": ["urn:uuid:5f1d3c2a-8b4e-4f6a-9c7d-2e1b0a9f8e7d"],
             "type": "string"
           },
           "status": {
             "type": "number",
             "enum": [400, 404, 405, 429, 500, 503],
-            "description": "The HTTP status code."
+            "description": "The HTTP status code.",
+            "examples": [404]
           },
           "title": {
             "type": "string",
-            "description": "A summary of the problem type, the same every time."
+            "description": "A summary of the problem type, the same every time.",
+            "examples": ["Not found"]
           },
           "type": {
             "type": "string",
-            "description": "The URI of the problem type, a path such as `/problems/not-found`."
+            "description": "The URI of the problem type, a path such as `/problems/not-found`.",
+            "examples": ["/problems/not-found"]
           }
         },
         "required": ["code", "detail", "status", "title", "type"],
@@ -109,8 +130,16 @@
               }
             }
           },
-          "default": {
-            "description": "An error, described with problem details.",
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -121,6 +150,13 @@
       }
     }
   },
+  "servers": [
+    {
+      "description": "The API on this machine, as `pnpm api:dev` runs it.",
+      "url": "http://localhost:3000"
+    }
+  ],
+  "security": [],
   "tags": [
     {
       "description": "Whether the API and its databases are up.",

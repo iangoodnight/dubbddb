@@ -94,16 +94,26 @@ rendered docs. It's generated from the routes' Zod schemas, as
 a change to the API shows up in review. A test fails until `pnpm api:openapi`
 has regenerated it.
 
-- Every operation has an `operationId`, a `summary`, a `description`, and a tag
-  from the list in `apps/api/src/openapi.ts`.
+[Redocly CLI](https://redocly.com/docs/cli/) lints the document with every one
+of its built-in rules, plus custom rules for the conventions on this page.
+`apps/api/redocly.yaml` lists the few rules that are configured or off, and why.
+`pnpm lint` and `pnpm check` run it, and so does the pre-commit hook when the
+document changes.
+
+- Every operation has an `operationId` in camelCase, a `summary`, a
+  `description`, and one tag from the list in `apps/api/src/openapi.ts`.
 - Every response has a description. A route documents its responses as OpenAPI
   response objects, with `jsonResponse()` for a JSON body.
 - A route lists the errors particular to it, such as a `404` for an id it
-  doesn't know. Its `default` response, `problemResponse`, covers the rest as
-  `application/problem+json`.
-- A schema that clients would refer to by name gets one with `.meta({ id })` in
-  `@dubbddb/contracts`, such as `Problem`, and its members get descriptions with
-  `.meta({ description })`.
+  doesn't know, and spreads `problemResponses` into the rest: problem details
+  for any other `4XX` or `5XX`.
+- A schema that clients would refer to by name gets one in PascalCase with
+  `.meta({ id })` in `@dubbddb/contracts`, such as `Problem`. Members are
+  camelCase, and each scalar member gets a description and an example with
+  `.meta({ description, examples })`. Redocly checks each example against its
+  schema.
+- No operation needs credentials yet, which the document states with an empty
+  `security`. Its only server so far is the local one.
 - The document's version is the API's, the version `GET /health` reports.
 
 ## Cross-origin requests

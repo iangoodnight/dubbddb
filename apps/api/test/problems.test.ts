@@ -8,6 +8,7 @@ import { afterAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
 import { type App, type AppOptions, buildApp } from '../src/app.ts';
+import { problemResponses } from '../src/openapi.ts';
 import { handlePressure } from '../src/problems.ts';
 
 const database = createDatabase(inject('databaseUrl'));
@@ -92,6 +93,42 @@ describe('problem details', () => {
           code: 'invalid_request',
           type: '/problems/invalid-request',
         });
+      },
+    );
+  });
+
+  it('match the problem responses that routes document', async () => {
+    await withApp(
+      (app) => {
+        app.get(
+          '/v1/things/:id',
+          {
+            config: { cacheControl: 'no-store' },
+            schema: {
+              params: z.object({ id: z.uuid() }),
+              response: { ...problemResponses },
+            },
+          },
+          () => {
+            throw new Error('Something unexpected.');
+          },
+        );
+      },
+      async (app) => {
+        const invalid = await app.inject({
+          method: 'GET',
+          url: '/v1/things/not-a-uuid',
+        });
+        const failed = await app.inject({
+          method: 'GET',
+          url: `/v1/things/${randomUUID()}`,
+        });
+        expect(invalid.statusCode).toBe(HttpStatus.BAD_REQUEST);
+        expect(problemSchema.parse(invalid.json()).code).toBe(
+          'invalid_request',
+        );
+        expect(failed.statusCode).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
+        expect(problemSchema.parse(failed.json()).code).toBe('internal_error');
       },
     );
   });

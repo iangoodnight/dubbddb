@@ -13,7 +13,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { App } from './app.ts';
 
-import { jsonMediaType, jsonResponse, problemResponse } from './openapi.ts';
+import { jsonMediaType, jsonResponse, problemResponses } from './openapi.ts';
 import { problemMediaType } from './problems.ts';
 
 /**
@@ -65,7 +65,6 @@ export function healthRoute(
           "Reports the running build, and whether each database answers. Monitors poll it, so it isn't rate limited, and it's never cached.",
         operationId: 'getHealth',
         response: {
-          default: problemResponse,
           [HttpStatus.OK]: jsonResponse(
             'Both databases answer.',
             healthReportSchema,
@@ -78,6 +77,7 @@ export function healthRoute(
             description:
               'A database is down, and the report says which. While the API sheds load, problem details instead.',
           },
+          ...problemResponses,
         },
         summary: "Report the API's health",
         tags: ['health'],

@@ -37,8 +37,9 @@ proposes updates every Monday.
 ## Code style
 
 ESLint and Prettier settle most questions of style, at their strictest settings,
-and the pre-commit hook fixes what it can. A few conventions are worth knowing
-before the linter points them out:
+and Redocly CLI lints the API's OpenAPI document with every one of its rules.
+The pre-commit hook fixes what it can. A few conventions are worth knowing
+before the linters point them out:
 
 - **Names:** camelCase for variables, functions, and properties, and PascalCase
   for types. A module-level constant is camelCase too, unless it's an enum-like
