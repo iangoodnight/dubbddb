@@ -1,0 +1,38 @@
+{
+  "name": "@dubbddb/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The HTTP API: Fastify, serving the catalog from Postgres and the graph from Neo4j.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/server.ts",
+    "lint": "eslint --max-warnings 0 .",
+    "start": "node --env-file-if-exists=../../.env src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@dubbddb/contracts": "workspace:*",
+    "@dubbddb/db": "workspace:*",
+    "@dubbddb/graph": "workspace:*",
+    "@fastify/cors": "catalog:",
+    "@fastify/helmet": "catalog:",
+    "@fastify/rate-limit": "catalog:",
+    "@fastify/swagger": "catalog:",
+    "@fastify/under-pressure": "catalog:",
+    "close-with-grace": "catalog:",
+    "fastify": "catalog:",
+    "fastify-type-provider-zod": "catalog:",
+    "kysely": "catalog:",
+    "neo4j-driver": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@dubbddb/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "openapi-types": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

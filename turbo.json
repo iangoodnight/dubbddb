@@ -33,9 +33,11 @@
     },
     "test": {
       "dependsOn": ["transit"],
-      // Tests that use Testcontainers run the image the local stack pins.
+      // Tests that use Testcontainers run the image the local stack pins, and
+      // the API's tests check that .env.example satisfies it.
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.env.example",
         "$TURBO_ROOT$/infra/compose.yaml",
         "$TURBO_ROOT$/pnpm-workspace.yaml"
       ],

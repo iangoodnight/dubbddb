@@ -88,6 +88,20 @@ command works through the queue itself, unless a running `pnpm graph:worker`
 takes the job first; then it says the rebuild is queued, and the worker's log
 shows when it finishes.
 
+## The API
+
+`pnpm api:dev` runs the API at [http://localhost:3000](http://localhost:3000)
+against the stack, and restarts it when a file changes. `GET /health` reports
+whether it reaches both databases:
+
+```sh
+curl http://localhost:3000/health
+```
+
+It answers 200 with `"status": "ok"` when both databases answer, and 503
+otherwise. Every error comes back as problem details (RFC 9457), with a `code`
+that the web app turns into a message.
+
 ## Tests
 
 `pnpm test` starts throwaway Postgres and Neo4j containers through

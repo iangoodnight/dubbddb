@@ -1,0 +1,82 @@
+import { healthReportSchema } from '@dubbddb/contracts';
+import { createDatabase } from '@dubbddb/db';
+import { createGraph } from '@dubbddb/graph';
+import { afterAll, describe, expect, inject, it } from 'vitest';
+
+import { type AppOptions, buildApp } from '../src/app.ts';
+
+const database = createDatabase(inject('databaseUrl'));
+const graph = createGraph(inject('graphConnection'));
+// Nothing listens on port 9, so connecting to either fails.
+const unreachableDatabase = createDatabase(
+  'postgresql://nobody:nothing@127.0.0.1:9/nowhere',
+);
+const unreachableGraph = createGraph({
+  password: 'nothing',
+  url: 'bolt://127.0.0.1:9',
+  username: 'nobody',
+});
+
+afterAll(async () => {
+  await Promise.all([
+    database.destroy(),
+    graph.close(),
+    unreachableDatabase.destroy(),
+    unreachableGraph.close(),
+  ]);
+});
+
+const options: AppOptions = {
+  corsOrigins: [],
+  database,
+  graph,
+  version: '1.2.3',
+};
+
+/**
+Sends `GET /health` to an app built with `overrides`.
+*/
+async function checkHealth(overrides: Partial<AppOptions> = {}) {
+  const app = await buildApp({ ...options, ...overrides });
+  try {
+    return await app.inject({ method: 'GET', url: '/health' });
+  } finally {
+    await app.close();
+  }
+}
+
+describe('GET /health', () => {
+  it('reports ok when both databases answer', async () => {
+    const response = await checkHealth();
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(healthReportSchema.parse(response.json())).toStrictEqual({
+      databases: { neo4j: 'up', postgres: 'up' },
+      status: 'ok',
+      version: '1.2.3',
+    });
+  });
+
+  it('reports the commit when the build knows it', async () => {
+    const response = await checkHealth({ commit: 'abc1234' });
+    expect(response.json()).toMatchObject({ commit: 'abc1234' });
+  });
+
+  it('reports 503 when Postgres is down', async () => {
+    const response = await checkHealth({ database: unreachableDatabase });
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toMatchObject({
+      databases: { neo4j: 'up', postgres: 'down' },
+      status: 'unavailable',
+    });
+  });
+
+  it('reports 503 when Neo4j is down', async () => {
+    const response = await checkHealth({ graph: unreachableGraph });
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toMatchObject({
+      databases: { neo4j: 'down', postgres: 'up' },
+      status: 'unavailable',
+    });
+  });
+});

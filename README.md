@@ -31,11 +31,12 @@ to `pnpm-lock.yaml`, so [update pnpm](https://pnpm.io/installation) first.
 ```sh
 pnpm install   # dependencies, plus the git hooks
 pnpm check     # format check, lint, and type check
-pnpm test      # tests, which start their own Postgres in Docker
+pnpm test      # tests, which start their own Postgres and Neo4j in Docker
 ```
 
 Postgres and Neo4j run locally in Docker.
-[Local development](docs/recipes/local-development.md) shows how to start them.
+[Local development](docs/recipes/local-development.md) shows how to start them
+and run the API.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains how work moves from an issue to a
 merged pull request, and the commit format the git hooks check.

@@ -1,0 +1,53 @@
+import { problemSchema } from '@dubbddb/contracts';
+import { createDatabase } from '@dubbddb/db';
+import { createGraph } from '@dubbddb/graph';
+import { afterAll, describe, expect, inject, it } from 'vitest';
+
+import { buildApp } from '../src/app.ts';
+
+const database = createDatabase(inject('databaseUrl'));
+const graph = createGraph(inject('graphConnection'));
+const webOrigin = 'http://localhost:5173';
+const app = await buildApp({
+  corsOrigins: [webOrigin],
+  database,
+  graph,
+  version: '0.0.0',
+});
+
+afterAll(async () => {
+  await app.close();
+  await Promise.all([database.destroy(), graph.close()]);
+});
+
+describe('buildApp', () => {
+  it('lets pages from the web app read responses', async () => {
+    const response = await app.inject({
+      headers: { origin: webOrigin },
+      method: 'GET',
+      url: '/health',
+    });
+    expect(response.headers['access-control-allow-origin']).toBe(webOrigin);
+  });
+
+  it("doesn't let pages from other origins read responses", async () => {
+    const response = await app.inject({
+      headers: { origin: 'https://elsewhere.example' },
+      method: 'GET',
+      url: '/health',
+    });
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('sends security headers', async () => {
+    const response = await app.inject({ method: 'GET', url: '/health' });
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('gives each request a UUID', async () => {
+    const response = await app.inject({ method: 'GET', url: '/nowhere' });
+    expect(problemSchema.parse(response.json()).instance).toMatch(
+      /^urn:uuid:[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/v,
+    );
+  });
+});
