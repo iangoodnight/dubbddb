@@ -14,12 +14,14 @@ afterAll(async () => {
 
 describe('createDatabase', () => {
   it('connects to Postgres 18', async () => {
+    // server_version_num for Postgres 18.0.
+    const postgres18 = 180_000;
     const { rows } = await sql<{
       version: number;
     }>`select current_setting('server_version_num')::int as version`.execute(
       database,
     );
-    expect(rows[0]?.version).toBeGreaterThanOrEqual(180_000);
+    expect(rows[0]?.version).toBeGreaterThanOrEqual(postgres18);
   });
 
   it('names columns in camelCase', async () => {

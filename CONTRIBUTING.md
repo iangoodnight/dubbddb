@@ -17,9 +17,9 @@ every commit and push:
 - **commit-msg:** commitlint checks the message.
 - **pre-push:** `pnpm check` runs the format check, lint, and type check.
 
-`pnpm test` runs the tests. They start their own Postgres in Docker through
-Testcontainers, apart from the local stack, so Docker has to be running. CI runs
-them on every pull request.
+`pnpm test` runs the tests. They start their own Postgres and Neo4j in Docker
+through Testcontainers, apart from the local stack, so Docker has to be running.
+CI runs them on every pull request.
 
 `pnpm check` and `pnpm test` run through Turborepo, which caches each package's
 results in `.turbo/` and reruns a task only when its inputs change. Turborepo
@@ -33,6 +33,25 @@ manifests refer to it with `catalog:`. pnpm installs a release only once it is
 three days old, except for `@goodnight-dev` packages, and refuses a release
 whose trust level is lower than the package's earlier releases. Dependabot
 proposes updates every Monday.
+
+## Code style
+
+ESLint and Prettier settle most questions of style, at their strictest settings,
+and the pre-commit hook fixes what it can. A few conventions are worth knowing
+before the linter points them out:
+
+- **Names:** camelCase for variables, functions, and properties, and PascalCase
+  for types. A module-level constant is camelCase too, unless it's an enum-like
+  object such as `HttpStatus`, which is PascalCase with UPPER_CASE members.
+  Property names that mirror an outside format keep it, such as environment
+  variables, error codes, and HTTP headers. Postgres names its tables and
+  columns in snake_case, and Kysely converts
+  ([ADR 0008](docs/decisions/0008-name-casing.md)).
+- **Numbers:** every number gets a name, as a `const` or as the key of an object
+  literal. Only -1, 0, and 1 go without one. HTTP status codes come from
+  `HttpStatus` in `@dubbddb/contracts`.
+- **HTTP routes:** follow the
+  [HTTP API conventions](docs/conventions/http-api.md).
 
 ## Workflow
 

@@ -37,17 +37,18 @@ describe('parseEnvironment', () => {
   });
 
   it('reads a list of origins, a port, and a proxy setting', () => {
+    const port = 8443;
     const settings = parseEnvironment({
       ...required,
       CORS_ORIGINS: 'https://dubbddb.example, https://staging.dubbddb.example',
-      PORT: '8443',
+      PORT: String(port),
       TRUST_PROXY: 'true',
     });
     expect(settings.corsOrigins).toStrictEqual([
       'https://dubbddb.example',
       'https://staging.dubbddb.example',
     ]);
-    expect(settings.port).toBe(8443);
+    expect(settings.port).toBe(port);
     expect(settings.trustProxy).toBe(true);
   });
 

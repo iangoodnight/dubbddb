@@ -194,6 +194,7 @@ describe('names and language tags', () => {
 
 describe('rows', () => {
   it('get version 7 UUIDs as keys', async () => {
+    const uuidVersion = 7;
     await rolledBack(database, async (transaction) => {
       const { person } = await seed(transaction);
       const { rows } = await sql<{
@@ -201,20 +202,25 @@ describe('rows', () => {
       }>`select uuid_extract_version(${person}::uuid) as version`.execute(
         transaction,
       );
-      expect(rows[0]?.version).toBe(7);
+      expect(rows[0]?.version).toBe(uuidVersion);
     });
   });
 
   it('count each update in version', async () => {
     await rolledBack(database, async (transaction) => {
       const { person } = await seed(transaction);
+      const before = await transaction
+        .selectFrom('person')
+        .select('version')
+        .where('id', '=', person)
+        .executeTakeFirstOrThrow();
       const updated = await transaction
         .updateTable('person')
         .set({ name: 'Ada Example' })
         .where('id', '=', person)
         .returning(['version'])
         .executeTakeFirstOrThrow();
-      expect(updated.version).toBe(2);
+      expect(updated.version).toBe(before.version + 1);
     });
   });
 });

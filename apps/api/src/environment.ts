@@ -13,6 +13,16 @@ const logLevels = [
 export type LogLevel = (typeof logLevels)[number];
 
 /**
+The port the API listens on when PORT isn't set.
+*/
+const defaultPort = 3000;
+
+/**
+The highest TCP port.
+*/
+const highestPort = 65_535;
+
+/**
 The variables the API reads from its environment. `.env.example` sets them for
 the local stack.
 */
@@ -28,7 +38,7 @@ const environmentSchema = z
     NEO4J_PASSWORD: z.string().min(1),
     NEO4J_URI: z.url(),
     NEO4J_USERNAME: z.string().min(1),
-    PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+    PORT: z.coerce.number().int().min(1).max(highestPort).default(defaultPort),
     // Whether a proxy in front of the API, such as a load balancer, sets the
     // client's address in X-Forwarded-For.
     TRUST_PROXY: z.stringbool().default(false),
