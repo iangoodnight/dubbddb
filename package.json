@@ -22,6 +22,7 @@
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "graph:migrate": "pnpm --filter @dubbddb/graph migrate",
+    "graph:worker": "pnpm --filter @dubbddb/graph worker",
     "lint": "turbo run lint lint:root",
     "lint:fix": "eslint --max-warnings 0 --fix .",
     "lint:root": "eslint --max-warnings 0 --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' .",

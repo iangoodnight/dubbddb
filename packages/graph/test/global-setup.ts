@@ -1,11 +1,16 @@
 import type { TestProject } from 'vitest/node';
 
-import { startNeo4j } from '@dubbddb/testing';
+import { migrate } from '@dubbddb/db';
+import { startNeo4j, startPostgres } from '@dubbddb/testing';
 
 import type { GraphConnection } from '../src/driver.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {
+    /**
+    A migrated Postgres, with graphile-worker's schema installed.
+    */
+    databaseUrl: string;
     /**
     How to reach the Neo4j container the tests share.
     */
@@ -14,18 +19,22 @@ declare module 'vitest' {
 }
 
 /**
-Starts one Neo4j container for the whole test run, and stops it after.
+Starts one Postgres and one Neo4j container for the whole test run, migrates
+Postgres, and stops both afterward.
 */
 export default async function setup(
   project: TestProject,
 ): Promise<() => Promise<void>> {
-  const container = await startNeo4j();
+  const [postgres, neo4j] = await Promise.all([startPostgres(), startNeo4j()]);
+  const databaseUrl = postgres.getConnectionUri();
+  await migrate(databaseUrl);
+  project.provide('databaseUrl', databaseUrl);
   project.provide('graphConnection', {
-    password: container.getPassword(),
-    url: container.getBoltUri(),
-    username: container.getUsername(),
+    password: neo4j.getPassword(),
+    url: neo4j.getBoltUri(),
+    username: neo4j.getUsername(),
   });
   return async () => {
-    await container.stop();
+    await Promise.all([postgres.stop(), neo4j.stop()]);
   };
 }

@@ -12,9 +12,14 @@
     "lint": "eslint --max-warnings 0 .",
     "migrate": "node --env-file-if-exists=../../.env scripts/migrate.ts",
     "test": "vitest run",
-    "typecheck": "tsc --project tsconfig.json"
+    "typecheck": "tsc --project tsconfig.json",
+    "worker": "node --env-file-if-exists=../../.env scripts/worker.ts"
   },
   "dependencies": {
+    "@dubbddb/db": "workspace:*",
+    "@goodnight-dev/predicate": "catalog:",
+    "graphile-worker": "catalog:",
+    "kysely": "catalog:",
     "neo4j-driver": "catalog:"
   },
   "devDependencies": {

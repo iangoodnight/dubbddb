@@ -17,6 +17,7 @@
     "typecheck": "tsc --project tsconfig.json"
   },
   "dependencies": {
+    "graphile-worker": "catalog:",
     "kysely": "catalog:",
     "pg": "catalog:"
   },

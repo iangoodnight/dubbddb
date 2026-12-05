@@ -5,3 +5,11 @@ export {
   nodeLabels,
   schemaStatements,
 } from './schema.ts';
+export {
+  graphEntities,
+  type GraphEntity,
+  type GraphSyncJob,
+  parseGraphSyncJob,
+  syncEntity,
+} from './sync.ts';
+export { graphTasks } from './worker.ts';

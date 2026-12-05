@@ -7,7 +7,7 @@ import { sql } from 'kysely';
 import { catalogFixtures } from '../fixtures/catalog.ts';
 import { loadFixtures } from '../fixtures/load.ts';
 import { createDatabase } from '../src/database.ts';
-import { migrateToLatest } from '../src/migrator.ts';
+import { migrate } from '../src/migrator.ts';
 
 const localHosts = new Set(['127.0.0.1', '[::1]', 'localhost']);
 const connectionString = process.env['DATABASE_URL'];
@@ -23,9 +23,9 @@ if (connectionString === undefined || connectionString === '') {
     'DATABASE_URL is not set. Copy .env.example to .env, or set it in the environment.',
   );
 } else if (localHosts.has(new URL(connectionString).hostname)) {
+  await migrate(connectionString);
   const database = createDatabase(connectionString);
   try {
-    await migrateToLatest(database);
     // Every other catalog table hangs off one of these four.
     const { rows } = await sql<{ is_empty: boolean }>`
       select not (

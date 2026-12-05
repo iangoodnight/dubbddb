@@ -5,19 +5,13 @@ import { startPostgres } from '@dubbddb/testing';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { createDatabase } from '../src/database.ts';
-import { migrateToLatest } from '../src/migrator.ts';
+import { migrate } from '../src/migrator.ts';
 import { generateSchemaTypes, schemaTypesPath } from './schema-types.ts';
 
 const container = await startPostgres();
 try {
   const url = container.getConnectionUri();
-  const database = createDatabase(url);
-  try {
-    await migrateToLatest(database);
-  } finally {
-    await database.destroy();
-  }
+  await migrate(url);
   await writeFile(schemaTypesPath, await generateSchemaTypes(url));
   process.stdout.write(
     `Wrote ${path.relative(process.cwd(), schemaTypesPath)}.\n`,

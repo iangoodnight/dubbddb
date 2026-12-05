@@ -65,6 +65,16 @@ database on this machine, and only into an empty catalog;
 `pnpm db:fixtures --reset` replaces what's there. No real person appears in the
 fixtures or the tests.
 
+## The graph worker
+
+Every write to the catalog queues a job, in the same transaction, to copy that
+row into Neo4j. `pnpm graph:worker` runs the worker that does the copying, and
+keeps running until you stop it; `pnpm graph:worker --once` works through the
+queue and exits. After loading the fixtures, run it once to fill the graph.
+
+`pnpm db:fixtures --reset` empties the tables with `TRUNCATE`, which queues no
+jobs, so Neo4j keeps the old nodes until the graph is rebuilt.
+
 ## Tests
 
 `pnpm test` starts a throwaway Postgres container through Testcontainers, from

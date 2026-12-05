@@ -25,6 +25,7 @@ catalog:
   eslint-plugin-pnpm: 1.9.1
   eslint-plugin-regexp: 3.3.3
   eslint-plugin-unicorn: 80.0.0
+  graphile-worker: 0.18.0
   # ESLint loads eslint.config.ts through jiti.
   jiti: 2.7.0
   kysely: 0.29.9
@@ -94,3 +95,12 @@ saveExact: true
 
 # Scripts refuse to run against an out-of-date node_modules.
 verifyDepsBeforeRun: error
+
+# graphile-config, a beta dependency of graphile-worker, lists @types/node 22 as
+# a runtime dependency. Every @types/node 22 release pins undici-types 6.21.0,
+# which its maintainer published without the provenance of earlier 6.x
+# releases, so the trust policy rejects it. Pointing graphile-config at the
+# workspace's own @types/node avoids that release instead of exempting it.
+# Types never reach the runtime.
+overrides:
+  'graphile-config>@types/node': 'catalog:'
