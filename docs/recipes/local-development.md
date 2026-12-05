@@ -52,6 +52,10 @@ which `.env.example` points at the local stack.
 [`packages/db/migrations`](../../packages/db/migrations/README.md) explains how
 to write one, and `pnpm db:codegen` regenerates the Kysely types afterward.
 
+`pnpm graph:migrate` applies the graph's schema to the stack's Neo4j: a
+uniqueness constraint on the id of each kind of node. Every statement in it is
+idempotent, so it can run any number of times.
+
 ## Fixtures
 
 `pnpm db:fixtures` applies pending migrations and loads a small, fictional
@@ -61,11 +65,34 @@ database on this machine, and only into an empty catalog;
 `pnpm db:fixtures --reset` replaces what's there. No real person appears in the
 fixtures or the tests.
 
+## The graph worker
+
+Every write to the catalog queues a job, in the same transaction, to copy that
+row into Neo4j. `pnpm graph:worker` runs the worker that does the copying, and
+keeps running until you stop it; `pnpm graph:worker --once` works through the
+queue and exits. After loading the fixtures, run it once to fill the graph.
+
+The jobs share graphile-worker's `graph` queue, which runs one job at a time
+even when several workers are running. A job copies its row as it is when the
+job runs, so the graph ends up matching Postgres whatever order the jobs run in.
+
+## Rebuilding the graph
+
+`pnpm graph:rebuild` deletes everything in Neo4j and copies every row from
+Postgres again. Run it when the graph has drifted from Postgres, or after
+`pnpm db:fixtures --reset`, which empties the tables with `TRUNCATE` and so
+queues no jobs to delete the old nodes.
+
+The rebuild runs as a job in the `graph` queue, so it can't overlap a copy. The
+command works through the queue itself, unless a running `pnpm graph:worker`
+takes the job first; then it says the rebuild is queued, and the worker's log
+shows when it finishes.
+
 ## Tests
 
-`pnpm test` starts a throwaway Postgres container through Testcontainers, from
-the same image as the stack, and removes it afterward. The tests never touch the
-stack's data.
+`pnpm test` starts throwaway Postgres and Neo4j containers through
+Testcontainers, from the same images as the stack, and removes them afterward.
+The tests never touch the stack's data.
 
 ## Image updates
 
@@ -73,4 +100,4 @@ The images are pinned to exact versions and digests. Dependabot proposes updates
 every Monday, once a release is three days old. It skips new major versions of
 Postgres, which need a data migration and are upgraded on purpose. Neo4j holds
 only a read model, so after a Neo4j upgrade its data can be deleted and rebuilt
-from Postgres.
+from Postgres with `pnpm graph:rebuild`.

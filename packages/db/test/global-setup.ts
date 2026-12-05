@@ -1,8 +1,8 @@
 import type { TestProject } from 'vitest/node';
 
-import { createDatabase } from '../src/database.ts';
-import { migrateToLatest } from '../src/migrator.ts';
-import { startPostgres } from './postgres.ts';
+import { startPostgres } from '@dubbddb/testing';
+
+import { migrate } from '../src/migrator.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -23,12 +23,7 @@ export default async function setup(
 ): Promise<() => Promise<void>> {
   const container = await startPostgres();
   const url = container.getConnectionUri();
-  const database = createDatabase(url);
-  try {
-    await migrateToLatest(database);
-  } finally {
-    await database.destroy();
-  }
+  await migrate(url);
   project.provide('databaseUrl', url);
   return async () => {
     await container.stop();

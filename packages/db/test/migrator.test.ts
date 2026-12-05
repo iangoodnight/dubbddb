@@ -3,11 +3,7 @@ import { readdir } from 'node:fs/promises';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
 import { createDatabase } from '../src/database.ts';
-import {
-  createMigrator,
-  migrateToLatest,
-  migrationFolder,
-} from '../src/migrator.ts';
+import { createMigrator, migrate, migrationFolder } from '../src/migrator.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 
@@ -24,7 +20,7 @@ describe('createDatabase', () => {
   });
 });
 
-describe('migrateToLatest', () => {
+describe('migrate', () => {
   it('has applied every migration in the folder', async () => {
     const files = await readdir(migrationFolder);
     const migrations = await createMigrator(database).getMigrations();
@@ -39,6 +35,6 @@ describe('migrateToLatest', () => {
   });
 
   it('does nothing once the database is up to date', async () => {
-    await expect(migrateToLatest(database)).resolves.toStrictEqual([]);
+    await expect(migrate(inject('databaseUrl'))).resolves.toStrictEqual([]);
   });
 });

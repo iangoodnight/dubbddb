@@ -95,6 +95,10 @@ export default defineConfig(
       ],
       'object-shorthand': 'error',
       'prefer-template': 'error',
+
+      // Neo4j is a name, not an abbreviation. Without this exception the rule
+      // reads its "j" as short for "index" in file and identifier names.
+      'unicorn/name-replacements': ['error', { ignore: [/neo4j/iv] }],
     },
   },
   {

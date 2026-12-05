@@ -17,17 +17,17 @@
     "typecheck": "tsc --project tsconfig.json"
   },
   "dependencies": {
+    "graphile-worker": "catalog:",
     "kysely": "catalog:",
     "pg": "catalog:"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "catalog:",
+    "@dubbddb/testing": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "kysely-codegen": "catalog:",
     "prettier": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
-    "yaml": "catalog:"
+    "vitest": "catalog:"
   }
 }

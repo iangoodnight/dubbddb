@@ -19,8 +19,8 @@ const codegenCli = fileURLToPath(
 
 /**
 Generates the Kysely types for the database at `url` with kysely-codegen,
-formatted like the rest of the repository. Kysely's own migration tables are
-left out.
+formatted like the rest of the repository. Kysely's migration tables and
+graphile-worker's job tables are left out.
 */
 export async function generateSchemaTypes(url: string): Promise<string> {
   const directory = await mkdtemp(path.join(tmpdir(), 'dubbddb-codegen-'));
@@ -33,7 +33,7 @@ export async function generateSchemaTypes(url: string): Promise<string> {
       '--url',
       url,
       '--exclude-pattern',
-      'kysely_*',
+      '{graphile_worker.*,kysely_*}',
       '--out-file',
       outFile,
     ]);
