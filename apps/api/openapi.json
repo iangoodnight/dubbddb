@@ -54,6 +54,66 @@
         "additionalProperties": false,
         "description": "The running build, and whether each database answers."
       },
+      "PersonAlias": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["native", "romanized", "stage", "other"],
+            "description": "What kind of name it is: in the native script, romanized, a stage name, or another name.",
+            "examples": ["native"]
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$",
+            "description": "The BCP 47 tag of its language and script.",
+            "examples": ["ja"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "The name.",
+            "examples": ["藤波空"]
+          }
+        },
+        "required": ["kind", "language", "name"],
+        "additionalProperties": false,
+        "description": "Another name for a person."
+      },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "aliases": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PersonAlias" },
+            "description": "Other names for the person: native-script names first, then romanized, stage, and other names."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The person's id.",
+            "examples": ["0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "The name the catalog lists the person under.",
+            "examples": ["Sora Fujinami"]
+          },
+          "nameLanguage": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$",
+            "description": "The BCP 47 tag of the language and script of `name`.",
+            "examples": ["ja-Latn"]
+          }
+        },
+        "required": ["aliases", "id", "name", "nameLanguage"],
+        "additionalProperties": false,
+        "description": "Someone who voices characters, with their other names."
+      },
       "Problem": {
         "type": "object",
         "properties": {
@@ -148,6 +208,62 @@
           }
         }
       }
+    },
+    "/v1/people/{id}": {
+      "get": {
+        "operationId": "getPerson",
+        "summary": "Get a person",
+        "tags": ["people"],
+        "description": "Reads a person from the catalog, with their other names: in their native script, romanized, and stage names.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "example": "0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "The person's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The person.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Person" }
+              }
+            }
+          },
+          "404": {
+            "description": "The catalog has no person with the id.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "servers": [
@@ -161,6 +277,7 @@
     {
       "description": "Whether the API and its databases are up.",
       "name": "health"
-    }
+    },
+    { "description": "People who voice characters.", "name": "people" }
   ]
 }

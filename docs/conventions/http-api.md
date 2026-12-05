@@ -77,7 +77,7 @@ own message for each `code`. The problem types so far:
 | `code`               | Status | When                                                                  |
 | -------------------- | ------ | --------------------------------------------------------------------- |
 | `invalid_request`    | 400    | The request fails its schema, or is malformed in another way          |
-| `not_found`          | 404    | No route matches the path                                             |
+| `not_found`          | 404    | No route matches the path, or nothing has the id in it                |
 | `method_not_allowed` | 405    | The path doesn't answer the method. `Allow` lists the ones it does.   |
 | `rate_limited`       | 429    | The client has used its rate limit. `Retry-After` says when to retry. |
 | `internal_error`     | 500    | Something unexpected failed. Its message stays in the logs.           |

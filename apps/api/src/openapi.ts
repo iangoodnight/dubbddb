@@ -23,6 +23,7 @@ one.
 */
 const tags = [
   { description: 'Whether the API and its databases are up.', name: 'health' },
+  { description: 'People who voice characters.', name: 'people' },
 ];
 
 /**
@@ -54,20 +55,27 @@ export function jsonResponse<Schema extends z.ZodType>(
 const problemContent = { [problemMediaType]: { schema: problemSchema } };
 
 /**
+An error particular to a route, such as a 404 for an id it doesn't know, which
+the route describes as problem details.
+*/
+export function problemResponse(description: string): {
+  content: typeof problemContent;
+  description: string;
+} {
+  return { content: problemContent, description };
+}
+
+/**
 Problem details, for every error that a route doesn't list on its own. Each
 route spreads them into its responses, after any error particular to it.
 */
 export const problemResponses = {
-  '4xx': {
-    content: problemContent,
-    description:
-      "The request can't be answered as sent. Problem details say why.",
-  },
-  '5xx': {
-    content: problemContent,
-    description:
-      'The API failed, or is shedding load. Problem details say which.',
-  },
+  '4xx': problemResponse(
+    "The request can't be answered as sent. Problem details say why.",
+  ),
+  '5xx': problemResponse(
+    'The API failed, or is shedding load. Problem details say which.',
+  ),
 };
 
 /**

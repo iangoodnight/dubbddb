@@ -25,6 +25,7 @@ import type { LogLevel } from './environment.ts';
 import { applyConventions } from './conventions.ts';
 import { healthRoute } from './health.ts';
 import { describeRoutes } from './openapi.ts';
+import { peopleRoutes } from './people.ts';
 import { handleError, handlePressure } from './problems.ts';
 
 /**
@@ -116,5 +117,6 @@ export async function buildApp(options: AppOptions): Promise<App> {
     graph: options.graph,
     version: options.version,
   });
+  peopleRoutes(app, { database: options.database });
   return app;
 }

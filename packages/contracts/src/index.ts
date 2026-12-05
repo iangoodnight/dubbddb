@@ -7,6 +7,7 @@ export {
   isServerError,
   isSuccessful,
 } from './http-status.ts';
+export { type Person, personSchema } from './person.ts';
 export {
   type Problem,
   type ProblemCode,
