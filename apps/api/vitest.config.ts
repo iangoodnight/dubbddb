@@ -7,5 +7,8 @@ export default defineConfig({
     globalSetup: ['test/global-setup.ts'],
     hookTimeout: 180_000,
     include: ['test/**/*.test.ts'],
+    // Tests wait on real databases, which answer slowly while other packages'
+    // tests start their own.
+    testTimeout: 30_000,
   },
 });

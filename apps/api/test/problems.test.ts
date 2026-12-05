@@ -1,4 +1,4 @@
-import { problemSchema } from '@dubbddb/contracts';
+import { HttpStatus, problemSchema } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 import underPressure from '@fastify/under-pressure';
@@ -54,7 +54,7 @@ describe('problem details', () => {
         method: 'GET',
         url: '/v1/nowhere?token=secret',
       });
-      expect(response.statusCode).toBe(404);
+      expect(response.statusCode).toBe(HttpStatus.NOT_FOUND);
       expect(response.headers['content-type']).toMatch(
         /^application\/problem\+json/v,
       );
@@ -63,7 +63,7 @@ describe('problem details', () => {
       expect(problem).toStrictEqual({
         code: 'not_found',
         detail: 'No route matches GET /v1/nowhere.',
-        status: 404,
+        status: HttpStatus.NOT_FOUND,
         title: 'Not found',
         type: '/problems/not-found',
       });
@@ -75,7 +75,10 @@ describe('problem details', () => {
       (app) => {
         app.get(
           '/v1/things/:id',
-          { schema: { params: z.object({ id: z.uuid() }) } },
+          {
+            config: { cacheControl: 'no-store' },
+            schema: { params: z.object({ id: z.uuid() }) },
+          },
           () => ({}),
         );
       },
@@ -84,7 +87,7 @@ describe('problem details', () => {
           method: 'GET',
           url: '/v1/things/not-a-uuid',
         });
-        expect(response.statusCode).toBe(400);
+        expect(response.statusCode).toBe(HttpStatus.BAD_REQUEST);
         expect(problemSchema.parse(response.json())).toMatchObject({
           code: 'invalid_request',
           type: '/problems/invalid-request',
@@ -96,13 +99,13 @@ describe('problem details', () => {
   it('keep the message of an unexpected error out of the response', async () => {
     await withApp(
       (app) => {
-        app.get('/v1/broken', () => {
+        app.get('/v1/broken', { config: { cacheControl: 'no-store' } }, () => {
           throw new Error('postgresql://user:password@db.internal');
         });
       },
       async (app) => {
         const response = await app.inject({ method: 'GET', url: '/v1/broken' });
-        expect(response.statusCode).toBe(500);
+        expect(response.statusCode).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
         expect(response.body).not.toContain('password');
         expect(problemSchema.parse(response.json())).toMatchObject({
           code: 'internal_error',
@@ -114,13 +117,17 @@ describe('problem details', () => {
   it('answer a client over its rate limit', async () => {
     await withApp(
       (app) => {
-        app.get('/v1/counted', () => ({}));
+        app.get(
+          '/v1/counted',
+          { config: { cacheControl: 'no-store' } },
+          () => ({}),
+        );
       },
       async (app) => {
         const first = await app.inject({ method: 'GET', url: '/v1/counted' });
         const second = await app.inject({ method: 'GET', url: '/v1/counted' });
-        expect(first.statusCode).toBe(200);
-        expect(second.statusCode).toBe(429);
+        expect(first.statusCode).toBe(HttpStatus.OK);
+        expect(second.statusCode).toBe(HttpStatus.TOO_MANY_REQUESTS);
         expect(second.headers['retry-after']).toBeDefined();
         expect(problemSchema.parse(second.json())).toMatchObject({
           code: 'rate_limited',
@@ -141,7 +148,7 @@ describe('problem details', () => {
     app.get('/v1/busy', () => ({}));
     try {
       const response = await app.inject({ method: 'GET', url: '/v1/busy' });
-      expect(response.statusCode).toBe(503);
+      expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
       expect(response.headers['content-type']).toMatch(
         /^application\/problem\+json/v,
       );

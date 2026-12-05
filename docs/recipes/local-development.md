@@ -101,6 +101,8 @@ curl http://localhost:3000/health
 It answers 200 with `"status": "ok"` when both databases answer, and 503
 otherwise. Every error comes back as problem details (RFC 9457), with a `code`
 that the web app turns into a message.
+[HTTP API conventions](../conventions/http-api.md) lists the rules every route
+follows.
 
 ## Tests
 

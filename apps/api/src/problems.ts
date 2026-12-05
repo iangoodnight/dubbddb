@@ -1,6 +1,8 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 
 import {
+  HttpStatus,
+  isClientError,
   type Problem,
   type ProblemCode,
   problemTypes,
@@ -30,14 +32,10 @@ export function handleError(
   if (hasZodFastifySchemaValidationErrors(error)) {
     return sendProblem(request, reply, 'invalid_request', error.message);
   }
-  if (error.statusCode === 429) {
+  if (error.statusCode === HttpStatus.TOO_MANY_REQUESTS) {
     return sendProblem(request, reply, 'rate_limited', error.message);
   }
-  if (
-    error.statusCode !== undefined &&
-    error.statusCode >= 400 &&
-    error.statusCode < 500
-  ) {
+  if (error.statusCode !== undefined && isClientError(error.statusCode)) {
     return sendProblem(request, reply, 'invalid_request', error.message);
   }
   request.log.error({ err: error }, 'The request failed unexpectedly.');
@@ -46,21 +44,6 @@ export function handleError(
     reply,
     'internal_error',
     'The API failed unexpectedly. Its logs record this instance.',
-  );
-}
-
-/**
-Answers a request that no route matches.
-*/
-export function handleNotFound(
-  request: FastifyRequest,
-  reply: FastifyReply,
-): FastifyReply {
-  return sendProblem(
-    request,
-    reply,
-    'not_found',
-    `No route matches ${request.method} ${pathOf(request.url)}.`,
   );
 }
 
@@ -108,12 +91,4 @@ export function sendProblem(
     type: problemType(code),
   };
   return reply.code(status).type(problemMediaType).send(problem);
-}
-
-/**
-The path of a request URL, without its query.
-*/
-function pathOf(url: string): string {
-  const queryStart = url.indexOf('?');
-  return queryStart === -1 ? url : url.slice(0, queryStart);
 }

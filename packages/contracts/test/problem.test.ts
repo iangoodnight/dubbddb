@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { HttpStatus } from '../src/http-status.ts';
 import {
   type Problem,
   problemCodes,
@@ -10,7 +11,7 @@ import {
 const notFound: Problem = {
   code: 'not_found',
   detail: 'Nothing is at /v1/nowhere.',
-  status: 404,
+  status: HttpStatus.NOT_FOUND,
   title: 'Not found',
   type: 'about:blank',
 };
@@ -32,10 +33,10 @@ describe('problemSchema', () => {
     );
   });
 
-  it('rejects a status that is not an error', () => {
-    expect(problemSchema.safeParse({ ...notFound, status: 200 }).success).toBe(
-      false,
-    );
+  it('rejects a status that no problem type has', () => {
+    expect(
+      problemSchema.safeParse({ ...notFound, status: HttpStatus.OK }).success,
+    ).toBe(false);
   });
 
   it('requires a detail', () => {

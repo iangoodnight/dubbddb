@@ -1,9 +1,10 @@
-import { healthReportSchema } from '@dubbddb/contracts';
+import { healthReportSchema, HttpStatus } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
 import { type AppOptions, buildApp } from '../src/app.ts';
+import { healthCheckTimeout } from './support.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
@@ -30,6 +31,7 @@ const options: AppOptions = {
   corsOrigins: [],
   database,
   graph,
+  healthCheckTimeout,
   version: '1.2.3',
 };
 
@@ -48,7 +50,7 @@ async function checkHealth(overrides: Partial<AppOptions> = {}) {
 describe('GET /health', () => {
   it('reports ok when both databases answer', async () => {
     const response = await checkHealth();
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(HttpStatus.OK);
     expect(response.headers['cache-control']).toBe('no-store');
     expect(healthReportSchema.parse(response.json())).toStrictEqual({
       databases: { neo4j: 'up', postgres: 'up' },
@@ -64,7 +66,7 @@ describe('GET /health', () => {
 
   it('reports 503 when Postgres is down', async () => {
     const response = await checkHealth({ database: unreachableDatabase });
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
     expect(response.json()).toMatchObject({
       databases: { neo4j: 'up', postgres: 'down' },
       status: 'unavailable',
@@ -73,7 +75,7 @@ describe('GET /health', () => {
 
   it('reports 503 when Neo4j is down', async () => {
     const response = await checkHealth({ graph: unreachableGraph });
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
     expect(response.json()).toMatchObject({
       databases: { neo4j: 'down', postgres: 'up' },
       status: 'unavailable',

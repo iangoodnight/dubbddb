@@ -22,8 +22,9 @@ import { randomUUID } from 'node:crypto';
 
 import type { LogLevel } from './environment.ts';
 
+import { applyConventions } from './conventions.ts';
 import { healthRoute } from './health.ts';
-import { handleError, handleNotFound, handlePressure } from './problems.ts';
+import { handleError, handlePressure } from './problems.ts';
 
 /**
 The Fastify app, typed for Zod schemas.
@@ -49,6 +50,10 @@ export interface AppOptions {
   readonly database: Kysely<Database>;
   readonly graph: Driver;
   /**
+  How long each database has to answer `GET /health`, in milliseconds.
+  */
+  readonly healthCheckTimeout?: number;
+  /**
   Logs nothing when left out, as in tests.
   */
   readonly logLevel?: LogLevel;
@@ -64,10 +69,17 @@ export interface AppOptions {
 const defaultRateLimit = { max: 300, timeWindow: 60_000 };
 
 /**
+How long each database has to answer `GET /health` unless `buildApp` is told
+otherwise, in milliseconds.
+*/
+const defaultHealthCheckTimeout = 2000;
+
+/**
 Builds the API without listening, so tests can send it requests with
-`app.inject()`. Every error, including an unknown route, is answered with
-problem details. Each request gets a UUID, which the logs and any problem's
-instance carry.
+`app.inject()`. Every route follows the conventions in
+docs/conventions/http-api.md, and every error, including an unknown route, is
+answered with problem details. Each request gets a UUID, which the logs and
+any problem's instance carry.
 */
 export async function buildApp(options: AppOptions): Promise<App> {
   const app = Fastify({
@@ -79,11 +91,12 @@ export async function buildApp(options: AppOptions): Promise<App> {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.setErrorHandler(handleError);
-  app.setNotFoundHandler(handleNotFound);
-  // CORS headers go on first, so a browser can read even a rejection.
+  // CORS headers go on first, so a browser can read even a rejection. The
+  // conventions answer OPTIONS, preflights included, from the route table.
   await app.register(cors, {
-    methods: ['GET', 'HEAD'],
+    exposedHeaders: ['ETag', 'Retry-After'],
     origin: [...options.corsOrigins],
+    preflight: false,
   });
   await app.register(helmet);
   await app.register(underPressure, {
@@ -92,7 +105,9 @@ export async function buildApp(options: AppOptions): Promise<App> {
     pressureHandler: handlePressure,
   });
   await app.register(rateLimit, options.rateLimit ?? defaultRateLimit);
+  applyConventions(app);
   healthRoute(app, {
+    answerWithin: options.healthCheckTimeout ?? defaultHealthCheckTimeout,
     commit: options.commit,
     database: options.database,
     graph: options.graph,
