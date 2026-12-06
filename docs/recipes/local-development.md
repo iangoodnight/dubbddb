@@ -118,6 +118,12 @@ production. The API's `CORS_ORIGINS` allows this address, so the dev server
 stops with an error when another program holds the port, rather than move to one
 the API would refuse.
 
+The pages read the catalog from the API at `VITE_API_URL`, which `.env.example`
+sets to the address `pnpm api:dev` listens at. A `.env` copied before the web
+app existed needs that line too. With the stack, the fixtures, and the API
+running, a person's page is at `/people/<id>`, with an id from the `person`
+table.
+
 The router plugin rewrites `apps/web/src/routeTree.gen.ts` whenever a file under
 `apps/web/src/routes` changes. Commit it with the routes: the type check reads
 it, and it lists every route.

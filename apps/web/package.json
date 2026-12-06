@@ -16,6 +16,7 @@
     "typecheck": "tsc --project tsconfig.json && tsc --project scripts/tsconfig.json"
   },
   "dependencies": {
+    "@dubbddb/contracts": "workspace:*",
     "@goodnight-dev/react-hooks": "catalog:",
     "@radix-ui/themes": "catalog:",
     "@tanstack/query-core": "catalog:",
@@ -24,7 +25,8 @@
     "@tanstack/react-router-ssr-query": "catalog:",
     "@tanstack/react-start": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@babel/core": "catalog:",
@@ -41,6 +43,7 @@
     "@vitest/coverage-v8": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
     "jsdom": "catalog:",
+    "msw": "catalog:",
     "rolldown": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

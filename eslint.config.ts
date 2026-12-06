@@ -176,6 +176,34 @@ export default defineConfig(
           types: ['function'],
         },
       ],
+      // TanStack Router's notFound() and redirect() are made to be thrown.
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        {
+          allow: [
+            {
+              from: 'package',
+              name: ['NotFoundError', 'Redirect'],
+              package: '@tanstack/router-core',
+            },
+          ],
+        },
+      ],
+      // Route options keep the order that TanStack Router's own rule sets,
+      // which its types need, rather than the alphabet's.
+      'perfectionist/sort-objects': [
+        'error',
+        {
+          type: 'unsorted',
+          useConfigurationIf: {
+            callingFunctionNamePattern: '^create(?:File|Root)Route',
+          },
+        },
+        { type: 'natural' },
+      ],
+      // Iterator helpers such as toArray() are ES2025, beyond the browsers the
+      // web app's build targets (ES2024), so a spread stays.
+      'unicorn/prefer-iterator-to-array': 'off',
       // HTML names the encoding utf-8, as in <meta charset="utf-8">.
       'unicorn/text-encoding-identifier-case': ['error', { withDash: true }],
     },

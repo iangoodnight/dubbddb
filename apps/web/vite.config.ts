@@ -10,6 +10,8 @@ export default defineConfig({
     // such as the RegExp v flag in the shared contracts.
     target: 'es2024',
   },
+  // The repository's .env, which the API and the local stack read too.
+  envDir: '../..',
   plugins: [
     // Compiles the messages as project.inlang/paraglide.config.ts says.
     paraglideVitePlugin({ project: './project.inlang' }),
