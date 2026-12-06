@@ -11,11 +11,13 @@ telemetry: off
 
 rules:
   # Segments name collections, so they're plural, apart from the version prefix
-  # and the health check, which is one resource.
+  # and the resources that there's one of: the health check, and a person's
+  # neighborhood.
   path-segment-plural:
     severity: error
     exceptions:
       - health
+      - neighborhood
       - v1
 
   # Bodies are JSON, errors are problem details, and PATCH takes JSON Merge

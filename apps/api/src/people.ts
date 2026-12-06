@@ -1,7 +1,14 @@
 import type { Database } from '@dubbddb/db';
 import type { Kysely } from 'kysely';
+import type { Driver } from 'neo4j-driver';
 
-import { HttpStatus, type Person, personSchema } from '@dubbddb/contracts';
+import {
+  HttpStatus,
+  neighborhoodSchema,
+  type Person,
+  personSchema,
+} from '@dubbddb/contracts';
+import { readNeighborhood } from '@dubbddb/graph';
 import { z } from 'zod';
 
 import type { App } from './app.ts';
@@ -10,14 +17,14 @@ import { jsonResponse, problemResponse, problemResponses } from './openapi.ts';
 import { sendProblem } from './problems.ts';
 
 /**
-How long a client or a CDN may reuse a read of the catalog before it
-revalidates with the ETag, in seconds.
+How long a client or a CDN may reuse a read of the catalog or the graph before
+it revalidates with the ETag, in seconds.
 */
 const catalogMaxAge = 300;
 
 /**
-The Cache-Control of a successful read of the catalog. Reads never depend on
-the session, so a CDN may store them.
+The Cache-Control of a successful read of the catalog or the graph. Reads never
+depend on the session, so a CDN may store them.
 */
 const catalogCacheControl = `public, max-age=${String(catalogMaxAge)}`;
 
@@ -26,15 +33,20 @@ What the people routes read from.
 */
 export interface PeopleOptions {
   readonly database: Kysely<Database>;
+  readonly graph: Driver;
 }
 
 const personParameters = z.object({ id: personSchema.shape.id });
 
 /**
 Adds `GET /v1/people/{id}`, which reads a person from the catalog, with their
-aliases.
+aliases, and `GET /v1/people/{id}/neighborhood`, which reads the part of the
+graph around them.
 */
-export function peopleRoutes(app: App, { database }: PeopleOptions): void {
+export function peopleRoutes(
+  app: App,
+  { database, graph }: PeopleOptions,
+): void {
   app.get(
     '/v1/people/:id',
     {
@@ -65,6 +77,43 @@ export function peopleRoutes(app: App, { database }: PeopleOptions): void {
           reply,
           'not_found',
           `The catalog has no person with the id ${id}.`,
+        )
+      );
+    },
+  );
+  app.get(
+    '/v1/people/:id/neighborhood',
+    {
+      config: { cacheControl: catalogCacheControl },
+      schema: {
+        description:
+          'Reads the part of the graph around a person: the characters they voiced, every credit for those characters, and the people, productions, and works that the credits name. The body is a graphology serialized graph, which `Graph.from()` reads. A person reaches the graph a few seconds after they reach the catalog.',
+        operationId: 'getPersonNeighborhood',
+        params: personParameters,
+        response: {
+          [HttpStatus.NOT_FOUND]: problemResponse(
+            "The graph has no person with the id, or doesn't have them yet.",
+          ),
+          [HttpStatus.OK]: jsonResponse(
+            'The neighborhood.',
+            neighborhoodSchema,
+          ),
+          ...problemResponses,
+        },
+        summary: "Get a person's neighborhood",
+        tags: ['people'],
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const neighborhood = await readNeighborhood(graph, id);
+      return (
+        neighborhood ??
+        sendProblem(
+          request,
+          reply,
+          'not_found',
+          `The graph has no person with the id ${id}.`,
         )
       );
     },

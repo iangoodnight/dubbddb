@@ -110,6 +110,257 @@
         "required": ["aliases", "id", "name", "nameLanguage"],
         "description": "Someone who voices characters, with their other names."
       },
+      "PersonAttributes": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "person",
+            "description": "What the node is.",
+            "examples": ["person"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "The name the catalog lists the person under.",
+            "examples": ["Sora Fujinami"]
+          },
+          "nameLanguage": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$",
+            "description": "The BCP 47 tag of the language and script of `name`.",
+            "examples": ["ja-Latn"]
+          }
+        },
+        "required": ["kind", "name", "nameLanguage"],
+        "description": "A node for someone who voices characters."
+      },
+      "CharacterAttributes": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "character",
+            "description": "What the node is.",
+            "examples": ["character"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "The name the catalog lists the character under.",
+            "examples": ["Kaito Arashi"]
+          },
+          "nameLanguage": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$",
+            "description": "The BCP 47 tag of the language and script of `name`.",
+            "examples": ["ja-Latn"]
+          }
+        },
+        "required": ["kind", "name", "nameLanguage"],
+        "description": "A node for a character that people voice."
+      },
+      "CreditAttributes": {
+        "type": "object",
+        "properties": {
+          "creditedAs": {
+            "description": "The name the production's credits give the person, when it isn't the one the catalog lists them under.",
+            "examples": ["D. O. Ray"],
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "kind": {
+            "type": "string",
+            "const": "credit",
+            "description": "What the node is.",
+            "examples": ["credit"]
+          },
+          "role": {
+            "type": "string",
+            "enum": ["main", "supporting", "background"],
+            "description": "How big the part is: a main, supporting, or background role.",
+            "examples": ["main"]
+          }
+        },
+        "required": ["kind", "role"],
+        "description": "A node for one person voicing one character in one production. Its edges lead to all three."
+      },
+      "ProductionAttributes": {
+        "type": "object",
+        "properties": {
+          "isOriginal": {
+            "type": "boolean",
+            "description": "Whether it's the original production rather than a dub.",
+            "examples": [false]
+          },
+          "kind": {
+            "type": "string",
+            "const": "production",
+            "description": "What the node is.",
+            "examples": ["production"]
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$",
+            "description": "The BCP 47 tag of the language it was recorded in.",
+            "examples": ["en"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "The name that tells it apart from the work's other productions.",
+            "examples": ["Brightline English dub"]
+          }
+        },
+        "required": ["isOriginal", "kind", "language", "name"],
+        "description": "A node for a production of a work: its original version, or a dub. Its edge leads to the work."
+      },
+      "WorkAttributes": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "work",
+            "description": "What the node is.",
+            "examples": ["work"]
+          },
+          "medium": {
+            "type": "string",
+            "enum": ["anime", "game", "live_action", "western_animation"],
+            "description": "What kind of work it is.",
+            "examples": ["anime"]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "The title the catalog lists the work under.",
+            "examples": ["Starfall Academy"]
+          },
+          "titleLanguage": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\\d{3}))?$",
+            "description": "The BCP 47 tag of the language and script of `title`.",
+            "examples": ["en"]
+          }
+        },
+        "required": ["kind", "medium", "title", "titleLanguage"],
+        "description": "A node for a work, such as a series, a film, or a game."
+      },
+      "NeighborhoodNode": {
+        "type": "object",
+        "properties": {
+          "attributes": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/PersonAttributes" },
+              { "$ref": "#/components/schemas/CharacterAttributes" },
+              { "$ref": "#/components/schemas/CreditAttributes" },
+              { "$ref": "#/components/schemas/ProductionAttributes" },
+              { "$ref": "#/components/schemas/WorkAttributes" }
+            ],
+            "description": "What the node is, in `kind`, and what the catalog says about it."
+          },
+          "key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The id of the person, character, credit, production, or work. It's the same id that other routes use.",
+            "examples": ["0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d"]
+          }
+        },
+        "required": ["attributes", "key"],
+        "description": "A node: a person, a character, a credit, a production, or a work."
+      },
+      "NeighborhoodEdge": {
+        "type": "object",
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["as", "by", "in", "of"],
+                "description": "What the edge says: a credit is by a person, as a character, and in a production, and a production is of a work.",
+                "examples": ["by"]
+              }
+            },
+            "required": ["kind"],
+            "description": "What the edge says."
+          },
+          "key": {
+            "type": "string",
+            "description": "Unique within the graph, and the same each time the graph is read.",
+            "examples": ["0194d3a2-7a10-7b4c-8d2e-3f4a5b6c7d8e:by"]
+          },
+          "source": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The id of the credit or production that the edge leaves.",
+            "examples": ["0194d3a2-7a10-7b4c-8d2e-3f4a5b6c7d8e"]
+          },
+          "target": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The id of the node that the edge points to.",
+            "examples": ["0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d"]
+          }
+        },
+        "required": ["attributes", "key", "source", "target"],
+        "description": "An edge from a credit to the person, character, or production it names, or from a production to its work."
+      },
+      "Neighborhood": {
+        "type": "object",
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "properties": {},
+            "description": "The graph's own attributes. It has none yet."
+          },
+          "edges": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NeighborhoodEdge" },
+            "description": "The edges, in key order."
+          },
+          "nodes": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NeighborhoodNode" },
+            "description": "The nodes, in key order."
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "allowSelfLoops": {
+                "type": "boolean",
+                "const": false,
+                "description": "No edge leads from a node back to itself.",
+                "examples": [false]
+              },
+              "multi": {
+                "type": "boolean",
+                "const": false,
+                "description": "No two edges lead from the same node to the same other node.",
+                "examples": [false]
+              },
+              "type": {
+                "type": "string",
+                "const": "directed",
+                "description": "Each edge leads one way: from a credit to what it names, or from a production to its work.",
+                "examples": ["directed"]
+              }
+            },
+            "required": ["allowSelfLoops", "multi", "type"],
+            "description": "The options that graphology builds the graph with."
+          }
+        },
+        "required": ["attributes", "edges", "nodes", "options"],
+        "description": "The part of the graph around a person, as a graphology serialized graph: the characters they voiced, every credit for those characters, and the people, productions, and works that the credits name. Nodes and edges come in key order."
+      },
       "Problem": {
         "type": "object",
         "properties": {
@@ -235,6 +486,62 @@
           },
           "404": {
             "description": "The catalog has no person with the id.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/people/{id}/neighborhood": {
+      "get": {
+        "operationId": "getPersonNeighborhood",
+        "summary": "Get a person's neighborhood",
+        "tags": ["people"],
+        "description": "Reads the part of the graph around a person: the characters they voiced, every credit for those characters, and the people, productions, and works that the credits name. The body is a graphology serialized graph, which `Graph.from()` reads. A person reaches the graph a few seconds after they reach the catalog.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "example": "0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "The person's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The neighborhood.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Neighborhood" }
+              }
+            }
+          },
+          "404": {
+            "description": "The graph has no person with the id, or doesn't have them yet.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }

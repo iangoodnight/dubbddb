@@ -156,6 +156,12 @@ export default defineConfig(
         'error',
         { fn: 'it', withinDescribe: 'it' },
       ],
+      // A test has to assert something. expectTypeOf() asserts when the tests
+      // are type-checked rather than when they run.
+      'vitest/expect-expect': [
+        'error',
+        { assertFunctionNames: ['assert', 'expect', 'expectTypeOf'] },
+      ],
       'vitest/no-disabled-tests': 'error',
       'vitest/no-focused-tests': 'error',
     },

@@ -1,5 +1,6 @@
 export { cypher } from './cypher.ts';
 export { createGraph, type GraphConnection } from './driver.ts';
+export { readNeighborhood } from './neighborhood.ts';
 export {
   graphEntities,
   type GraphEntity,

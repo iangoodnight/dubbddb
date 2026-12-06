@@ -515,6 +515,9 @@ importers:
 
   packages/graph:
     dependencies:
+      '@dubbddb/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@dubbddb/db':
         specifier: workspace:*
         version: link:../db
@@ -530,6 +533,9 @@ importers:
       neo4j-driver:
         specifier: 'catalog:'
         version: 6.3.2
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@dubbddb/testing':
         specifier: workspace:*

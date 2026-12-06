@@ -117,6 +117,6 @@ export async function buildApp(options: AppOptions): Promise<App> {
     graph: options.graph,
     version: options.version,
   });
-  peopleRoutes(app, { database: options.database });
+  peopleRoutes(app, { database: options.database, graph: options.graph });
   return app;
 }

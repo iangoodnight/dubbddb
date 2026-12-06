@@ -15,6 +15,8 @@ work.
 - Resources live under `/v1`. `/health`, which monitors poll, sits outside it.
 - Paths are nouns, collections are plural, and paths stay shallow:
   `/v1/people/{id}`, not a chain of parents.
+- Something that each resource has one of is a singular noun under it, such as
+  `/v1/people/{id}/neighborhood`.
 - Path segments are lowercase, with hyphens between words.
 - Ids are the catalog's UUIDs.
 
