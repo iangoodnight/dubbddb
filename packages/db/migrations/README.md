@@ -17,3 +17,12 @@ deletes, or renames a migration that is already on `main`.
 After adding one, run `pnpm db:codegen`. It migrates a throwaway Postgres and
 regenerates `src/schema.ts`, the Kysely types, from the result. A test fails
 until the committed types match the migrations.
+
+Staging and production apply each new migration to a database that already holds
+rows, and `test/upgrade.test.ts` does the same. It migrates a fresh database to
+the migration before the newest, copies in the development fixtures, in the
+tables and columns that migration has, and then runs `migrate`. The test fails
+when the newest migration fails on those rows, changes a value, adds or removes
+a row, or stops a write to an existing row from queueing its graph sync. A
+migration that changes existing rows on purpose updates the test to expect the
+change.
