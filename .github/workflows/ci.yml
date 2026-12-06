@@ -60,3 +60,39 @@ jobs:
       # runner's Docker daemon.
       - name: Run the tests
         run: pnpm test
+
+  # A database never runs a migration it has applied again, so a change to a
+  # merged migration would only reach databases built after it. A merged
+  # migration never changes (packages/db/migrations/README.md), and this job
+  # fails a pull request that changes one.
+  migrations:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history, to find the commit the pull request branched
+          # from.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Compares the pull request with the commit it branched from. Adding a
+      # migration is fine; modifying one, deleting one, or renaming one away
+      # isn't.
+      - name: Keep merged migrations as they are
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(git diff --no-renames --name-only --diff-filter=DMT \
+            "$BASE_SHA...$HEAD_SHA" -- 'packages/db/migrations/*.ts')
+          if [ -n "$changed" ]; then
+            while read -r file; do
+              echo "::error file=$file::$file is merged, and a merged migration never changes. Write a new migration that corrects it instead."
+            done <<< "$changed"
+            exit 1
+          fi

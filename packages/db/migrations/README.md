@@ -10,7 +10,9 @@ use camelCase, and Kysely converts between the two
 ([ADR 0008](../../../docs/decisions/0008-name-casing.md)).
 
 Migrations only move forward. There are no `down` functions, and a merged
-migration never changes: a later migration corrects it.
+migration never changes: a later migration corrects it. CI holds every pull
+request to that. Its `migrations` job fails when the pull request modifies,
+deletes, or renames a migration that is already on `main`.
 
 After adding one, run `pnpm db:codegen`. It migrates a throwaway Postgres and
 regenerates `src/schema.ts`, the Kysely types, from the result. A test fails
