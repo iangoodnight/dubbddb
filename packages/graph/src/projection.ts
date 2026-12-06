@@ -70,7 +70,7 @@ export async function readRows(
     case 'person': {
       const query = database
         .selectFrom(entity)
-        .select(['id', 'name', 'name_language'])
+        .select(['id', 'name', 'nameLanguage'])
         .orderBy('id');
       const rows = await (
         'id' in selection
@@ -88,10 +88,10 @@ export async function readRows(
         .selectFrom('credit')
         .select([
           'id',
-          'character_id',
-          'credited_as',
-          'person_id',
-          'production_id',
+          'characterId',
+          'creditedAs',
+          'personId',
+          'productionId',
           'role',
         ])
         .orderBy('id');
@@ -101,9 +101,9 @@ export async function readRows(
           : query.where('id', '>', selection.after).limit(selection.limit)
       ).execute();
       return rows.map(
-        ({ character_id, id, person_id, production_id, ...properties }) => ({
+        ({ characterId, id, personId, productionId, ...properties }) => ({
           id,
-          links: [person_id, character_id, production_id],
+          links: [personId, characterId, productionId],
           properties,
         }),
       );
@@ -111,23 +111,23 @@ export async function readRows(
     case 'production': {
       const query = database
         .selectFrom('production')
-        .select(['id', 'is_original', 'language', 'name', 'work_id'])
+        .select(['id', 'isOriginal', 'language', 'name', 'workId'])
         .orderBy('id');
       const rows = await (
         'id' in selection
           ? query.where('id', '=', selection.id)
           : query.where('id', '>', selection.after).limit(selection.limit)
       ).execute();
-      return rows.map(({ id, work_id, ...properties }) => ({
+      return rows.map(({ id, workId, ...properties }) => ({
         id,
-        links: [work_id],
+        links: [workId],
         properties,
       }));
     }
     case 'work': {
       const query = database
         .selectFrom('work')
-        .select(['id', 'medium', 'title', 'title_language'])
+        .select(['id', 'medium', 'title', 'titleLanguage'])
         .orderBy('id');
       const rows = await (
         'id' in selection

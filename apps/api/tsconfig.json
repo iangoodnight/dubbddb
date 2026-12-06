@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The app runs directly on Node 26, with no build step. It reads its
+    // version from package.json.
+    "lib": ["es2025"],
+    "module": "nodenext",
+    "resolveJsonModule": true,
+    "target": "es2025",
+    "types": ["node"]
+  },
+  "include": ["scripts", "src", "test", "vitest.config.ts"]
+}

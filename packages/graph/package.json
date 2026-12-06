@@ -17,11 +17,13 @@
     "worker": "node --env-file-if-exists=../../.env scripts/worker.ts"
   },
   "dependencies": {
+    "@dubbddb/contracts": "workspace:*",
     "@dubbddb/db": "workspace:*",
     "@goodnight-dev/predicate": "catalog:",
     "graphile-worker": "catalog:",
     "kysely": "catalog:",
-    "neo4j-driver": "catalog:"
+    "neo4j-driver": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@dubbddb/testing": "workspace:*",

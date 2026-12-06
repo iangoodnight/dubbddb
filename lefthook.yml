@@ -30,6 +30,11 @@ pre-commit:
         - pnpm-lock.yaml
       run: pnpm exec prettier --write {staged_files}
       stage_fixed: true
+    # Redocly can't fix anything, so it only checks the OpenAPI document once
+    # the jobs above have formatted it.
+    - name: openapi
+      glob: 'apps/api/{openapi.json,redocly.yaml}'
+      run: pnpm --filter @dubbddb/api run lint:openapi
 
 pre-push:
   jobs:

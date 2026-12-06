@@ -5,6 +5,10 @@ each one runs once. Name a migration `NNNN-what-it-does.ts`, numbered after the
 last one. It exports an `up` function that takes a `Kysely<unknown>` and writes
 its changes in SQL, with Kysely's `sql` template tag.
 
+Name tables and columns in snake_case. The generated types and the query builder
+use camelCase, and Kysely converts between the two
+([ADR 0008](../../../docs/decisions/0008-name-casing.md)).
+
 Migrations only move forward. There are no `down` functions, and a merged
 migration never changes: a later migration corrects it.
 

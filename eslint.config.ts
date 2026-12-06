@@ -55,8 +55,53 @@ export default defineConfig(
       '@typescript-eslint/default-param-last': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
       '@typescript-eslint/method-signature-style': 'error',
+      // camelCase by default and PascalCase for types. A module-level
+      // constant may be PascalCase too, for an enum-like object such as
+      // HttpStatus, whose members are UPPER_CASE. Other property names follow
+      // what they mirror: environment variables, error codes, worker task
+      // names, and quoted HTTP headers.
+      '@typescript-eslint/naming-convention': [
+        'error',
+        { format: ['camelCase'], selector: 'default' },
+        { format: ['PascalCase'], selector: 'typeLike' },
+        {
+          format: ['camelCase', 'PascalCase'],
+          modifiers: ['const', 'global'],
+          selector: 'variable',
+        },
+        {
+          format: ['camelCase'],
+          leadingUnderscore: 'allow',
+          selector: 'parameter',
+        },
+        { format: ['camelCase', 'PascalCase'], selector: 'import' },
+        {
+          format: ['camelCase', 'UPPER_CASE', 'snake_case'],
+          selector: [
+            'objectLiteralMethod',
+            'objectLiteralProperty',
+            'typeProperty',
+          ],
+        },
+        {
+          // An empty list skips the format check, for names that need quotes.
+          format: [],
+          modifiers: ['requiresQuotes'],
+          selector: [
+            'objectLiteralMethod',
+            'objectLiteralProperty',
+            'typeProperty',
+          ],
+        },
+      ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-loop-func': 'error',
+      // A number gets a name: a const, or the key of an object literal. Only
+      // -1, 0, and 1 go without, since `.at(-1)` is the last element.
+      '@typescript-eslint/no-magic-numbers': [
+        'error',
+        { enforceConst: true, ignore: [-1, 0, 1] },
+      ],
       '@typescript-eslint/no-shadow': 'error',
       '@typescript-eslint/no-unnecessary-qualifier': 'error',
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
@@ -110,6 +155,12 @@ export default defineConfig(
       'vitest/consistent-test-it': [
         'error',
         { fn: 'it', withinDescribe: 'it' },
+      ],
+      // A test has to assert something. expectTypeOf() asserts when the tests
+      // are type-checked rather than when they run.
+      'vitest/expect-expect': [
+        'error',
+        { assertFunctionNames: ['assert', 'expect', 'expectTypeOf'] },
       ],
       'vitest/no-disabled-tests': 'error',
       'vitest/no-focused-tests': 'error',

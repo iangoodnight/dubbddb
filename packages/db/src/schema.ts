@@ -19,38 +19,38 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export type WorkMedium = 'anime' | 'game' | 'live_action' | 'western_animation';
 
 export interface Character {
-  created_at: Generated<Timestamp>;
+  createdAt: Generated<Timestamp>;
   id: Generated<string>;
   name: string;
-  name_language: string;
-  updated_at: Generated<Timestamp>;
+  nameLanguage: string;
+  updatedAt: Generated<Timestamp>;
   version: Generated<number>;
 }
 
 export interface Credit {
-  character_id: string;
-  created_at: Generated<Timestamp>;
-  credited_as: string | null;
+  characterId: string;
+  createdAt: Generated<Timestamp>;
+  creditedAs: string | null;
   id: Generated<string>;
-  person_id: string;
-  production_id: string;
+  personId: string;
+  productionId: string;
   role: CreditRole;
-  updated_at: Generated<Timestamp>;
+  updatedAt: Generated<Timestamp>;
   version: Generated<number>;
 }
 
 export interface CreditSource {
-  credit_id: string;
+  creditId: string;
   detail: string | null;
-  source_id: string;
+  sourceId: string;
 }
 
 export interface Person {
-  created_at: Generated<Timestamp>;
+  createdAt: Generated<Timestamp>;
   id: Generated<string>;
   name: string;
-  name_language: string;
-  updated_at: Generated<Timestamp>;
+  nameLanguage: string;
+  updatedAt: Generated<Timestamp>;
   version: Generated<number>;
 }
 
@@ -59,45 +59,45 @@ export interface PersonAlias {
   kind: PersonAliasKind;
   language: string;
   name: string;
-  person_id: string;
+  personId: string;
 }
 
 export interface Production {
-  created_at: Generated<Timestamp>;
+  createdAt: Generated<Timestamp>;
   id: Generated<string>;
-  is_original: Generated<boolean>;
+  isOriginal: Generated<boolean>;
   language: string;
   name: string;
-  updated_at: Generated<Timestamp>;
+  updatedAt: Generated<Timestamp>;
   version: Generated<number>;
-  work_id: string;
+  workId: string;
 }
 
 export interface Source {
-  created_at: Generated<Timestamp>;
+  createdAt: Generated<Timestamp>;
   id: Generated<string>;
   title: string;
-  updated_at: Generated<Timestamp>;
+  updatedAt: Generated<Timestamp>;
   url: string | null;
   version: Generated<number>;
 }
 
 export interface Work {
-  created_at: Generated<Timestamp>;
+  createdAt: Generated<Timestamp>;
   id: Generated<string>;
   medium: WorkMedium;
   title: string;
-  title_language: string;
-  updated_at: Generated<Timestamp>;
+  titleLanguage: string;
+  updatedAt: Generated<Timestamp>;
   version: Generated<number>;
 }
 
 export interface DB {
   character: Character;
   credit: Credit;
-  credit_source: CreditSource;
+  creditSource: CreditSource;
   person: Person;
-  person_alias: PersonAlias;
+  personAlias: PersonAlias;
   production: Production;
   source: Source;
   work: Work;

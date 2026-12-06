@@ -41,14 +41,14 @@ if (missing.length > 0) {
       )
     `.execute(database);
     await runGraphJobs({ connectionString, database, graph });
-    const { rows } = await sql<{ is_pending: boolean }>`
+    const { rows } = await sql<{ pending: boolean }>`
       select exists (
         select from graphile_worker.jobs
         where task_identifier = 'rebuild_graph'
-      ) as is_pending
+      ) as pending
     `.execute(database);
     process.stdout.write(
-      rows[0]?.is_pending === true
+      rows[0]?.pending === true
         ? 'Queued a rebuild. The graph worker that holds the queue will run it.\n'
         : 'Rebuilt the graph.\n',
     );

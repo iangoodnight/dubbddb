@@ -1,0 +1,291 @@
+import type { z } from 'zod';
+
+import { problemSchema } from '@dubbddb/contracts';
+import swagger from '@fastify/swagger';
+import {
+  jsonSchemaTransform,
+  jsonSchemaTransformObject,
+} from 'fastify-type-provider-zod';
+
+import type { App } from './app.ts';
+
+import { defaultPort } from './environment.ts';
+import { problemMediaType } from './problems.ts';
+
+/**
+The media type of every body except problem details.
+*/
+export const jsonMediaType = 'application/json';
+
+/**
+The groups that the document lists operations under. Every operation names
+one.
+*/
+const tags = [
+  { description: 'Whether the API and its databases are up.', name: 'health' },
+  { description: 'People who voice characters.', name: 'people' },
+];
+
+/**
+An OpenAPI document, as far as `withoutUnusedSchemas` and `withOpenResponses`
+read it.
+*/
+interface DocumentWithSchemas {
+  readonly components?: {
+    readonly schemas?: Readonly<Record<string, unknown>>;
+  };
+  readonly paths?: unknown;
+}
+
+const schemaReferencePrefix = '#/components/schemas/';
+
+/**
+A response whose body matches `schema`, as an OpenAPI response object, so the
+document says what the response means.
+*/
+export function jsonResponse<Schema extends z.ZodType>(
+  description: string,
+  schema: Schema,
+): {
+  content: { [jsonMediaType]: { schema: Schema } };
+  description: string;
+} {
+  return { content: { [jsonMediaType]: { schema } }, description };
+}
+
+const problemContent = { [problemMediaType]: { schema: problemSchema } };
+
+/**
+An error particular to a route, such as a 404 for an id it doesn't know, which
+the route describes as problem details.
+*/
+export function problemResponse(description: string): {
+  content: typeof problemContent;
+  description: string;
+} {
+  return { content: problemContent, description };
+}
+
+/**
+Problem details, for every error that a route doesn't list on its own. Each
+route spreads them into its responses, after any error particular to it.
+*/
+export const problemResponses = {
+  '4xx': problemResponse(
+    "The request can't be answered as sent. Problem details say why.",
+  ),
+  '5xx': problemResponse(
+    'The API failed, or is shedding load. Problem details say which.',
+  ),
+};
+
+/**
+Registers @fastify/swagger, which describes every route added after it in an
+OpenAPI 3.1 document built from the routes' Zod schemas. The document keeps
+only the component schemas that operations use, and leaves the schemas of
+responses open to new members. `app.swagger()` returns the document, and
+`pnpm api:openapi` writes it to `openapi.json`.
+*/
+export async function describeRoutes(app: App, version: string): Promise<void> {
+  await app.register(swagger, {
+    openapi: {
+      info: {
+        contact: {
+          name: 'dubbddb',
+          url: 'https://github.com/iangoodnight/dubbddb/issues',
+        },
+        description:
+          'The API behind dubbddb, a fan-curated database of anime dub voice actors, explored as a graph.',
+        license: { identifier: 'MIT', name: 'MIT' },
+        title: 'dubbddb API',
+        version,
+      },
+      openapi: '3.1.1',
+      // No operation needs credentials yet. One that does will name the scheme
+      // it needs.
+      security: [],
+      servers: [
+        {
+          description: 'The API on this machine, as `pnpm api:dev` runs it.',
+          url: `http://localhost:${String(defaultPort)}`,
+        },
+      ],
+      tags,
+    },
+    transform: jsonSchemaTransform,
+    transformObject: (document) =>
+      withOpenResponses(
+        withoutUnusedSchemas(jsonSchemaTransformObject(document)),
+      ),
+  });
+}
+
+/**
+Whether `value` is an object other than an array.
+*/
+function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+`value` with `update` applied to each of its members, or `value` as it is when
+it isn't an object.
+*/
+function mapMembers(
+  value: unknown,
+  update: (member: unknown) => unknown,
+): unknown {
+  return isObject(value)
+    ? Object.fromEntries(
+        Object.entries(value).map(([key, member]) => [key, update(member)]),
+      )
+    : value;
+}
+
+/**
+The values of `value`'s members, or none when it isn't an object.
+*/
+function membersOf(value: unknown): unknown[] {
+  return isObject(value) ? Object.values(value) : [];
+}
+
+/**
+`value` with every object schema in it, at any depth, open to members it
+doesn't list: without `additionalProperties: false`.
+*/
+function openObjectSchemas(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => openObjectSchemas(item));
+  }
+  if (!isObject(value)) {
+    return value;
+  }
+  const isClosed =
+    value['type'] === 'object' && value['additionalProperties'] === false;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !isClosed || key !== 'additionalProperties')
+      .map(([key, member]) => [key, openObjectSchemas(member)]),
+  );
+}
+
+/**
+`operation` with the schemas of its responses open to new members, or
+`operation` as it is when it isn't an operation.
+*/
+function operationWithOpenResponses(operation: unknown): unknown {
+  return isObject(operation) && operation['responses'] !== undefined
+    ? { ...operation, responses: openObjectSchemas(operation['responses']) }
+    : operation;
+}
+
+/**
+The responses of every operation in `paths`.
+*/
+function responsesIn(paths: unknown): unknown[] {
+  return membersOf(paths)
+    .flatMap((pathItem) => membersOf(pathItem))
+    .filter((operation) => isObject(operation))
+    .map((operation) => operation['responses']);
+}
+
+/**
+The names of the component schemas that `value` refers to, at any depth.
+*/
+function* schemaReferences(value: unknown): Generator<string> {
+  if (typeof value !== 'object' || value === null) {
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    if (
+      key === '$ref' &&
+      typeof child === 'string' &&
+      child.startsWith(schemaReferencePrefix)
+    ) {
+      yield child.slice(schemaReferencePrefix.length);
+    } else {
+      yield* schemaReferences(child);
+    }
+  }
+}
+
+/**
+The names of the component schemas that `value` uses, directly or through
+other component schemas.
+*/
+function usedSchemas(
+  value: unknown,
+  schemas: Readonly<Record<string, unknown>>,
+): ReadonlySet<string> {
+  const used = new Set<string>();
+  const visit = (part: unknown): void => {
+    for (const name of schemaReferences(part)) {
+      if (used.has(name)) {
+        continue;
+      }
+      used.add(name);
+      visit(schemas[name]);
+    }
+  };
+  visit(value);
+  return used;
+}
+
+/**
+`document` with the schemas of its responses open to new members. The type
+provider writes them in Zod's output mode, which closes every object with
+`additionalProperties: false`, since parsing drops the members a schema
+doesn't list. A client that took that at its word would reject a response
+with a member added later, which the compatibility rules in
+docs/conventions/http-api.md allow. The schemas of requests stay as they are.
+*/
+function withOpenResponses<Document extends DocumentWithSchemas>(
+  document: Document,
+): Document {
+  const paths = mapMembers(document.paths, (pathItem) =>
+    mapMembers(pathItem, operationWithOpenResponses),
+  );
+  const schemas = document.components?.schemas;
+  if (schemas === undefined) {
+    return { ...document, paths };
+  }
+  const used = usedSchemas(responsesIn(document.paths), schemas);
+  return {
+    ...document,
+    components: {
+      ...document.components,
+      schemas: Object.fromEntries(
+        Object.entries(schemas).map(([name, schema]) => [
+          name,
+          used.has(name) ? openObjectSchemas(schema) : schema,
+        ]),
+      ),
+    },
+    paths,
+  };
+}
+
+/**
+`document` with only the component schemas that its operations use, directly
+or through other schemas. The type provider adds two for each named schema,
+one for requests with an `Input` suffix and one for responses, and most
+schemas only ever appear in one of the two.
+*/
+function withoutUnusedSchemas<Document extends DocumentWithSchemas>(
+  document: Document,
+): Document {
+  const schemas = document.components?.schemas;
+  if (schemas === undefined) {
+    return document;
+  }
+  const used = usedSchemas(document.paths, schemas);
+  return {
+    ...document,
+    components: {
+      ...document.components,
+      schemas: Object.fromEntries(
+        Object.entries(schemas).filter(([name]) => used.has(name)),
+      ),
+    },
+  };
+}

@@ -1,0 +1,55 @@
+// Runs the API with the settings in its environment: it connects to both
+// databases and serves HTTP until it gets SIGINT or SIGTERM, then finishes the
+// requests in flight and closes its connections. Run it with `pnpm api:dev`
+// from the repository root, which reads `.env` and restarts on changes.
+import { createDatabase } from '@dubbddb/db';
+import { createGraph } from '@dubbddb/graph';
+import closeWithGrace from 'close-with-grace';
+
+import packageJson from '../package.json' with { type: 'json' };
+import { buildApp } from './app.ts';
+import { parseEnvironment, type Settings } from './environment.ts';
+
+/**
+How long the API waits for requests in flight before it exits anyway.
+*/
+const closeWithin = 10_000;
+
+async function start(settings: Settings): Promise<void> {
+  const database = createDatabase(settings.databaseUrl);
+  const graph = createGraph(settings.graph);
+  const app = await buildApp({
+    commit: settings.commit,
+    corsOrigins: settings.corsOrigins,
+    database,
+    graph,
+    logLevel: settings.logLevel,
+    trustProxy: settings.trustProxy,
+    version: packageJson.version,
+  });
+  const close = async (): Promise<void> => {
+    await app.close();
+    await Promise.all([database.destroy(), graph.close()]);
+  };
+  try {
+    await app.listen({ host: settings.host, port: settings.port });
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  closeWithGrace({ delay: closeWithin, logger: app.log }, async ({ err }) => {
+    if (err !== undefined) {
+      app.log.error({ err }, 'Closing after an uncaught error.');
+    }
+    await close();
+  });
+}
+
+try {
+  await start(parseEnvironment(process.env));
+} catch (error) {
+  process.stderr.write(
+    `${error instanceof Error ? error.message : String(error)}\n`,
+  );
+  process.exitCode = 1;
+}

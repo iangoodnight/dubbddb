@@ -1,5 +1,6 @@
-# Workspace packages. Apps will live under apps/ once the first one exists.
+# Workspace packages: deployable apps, and the packages they share.
 packages:
+  - apps/*
   - packages/*
 
 # One version of each dependency for the whole workspace. Manifests refer to
@@ -12,12 +13,22 @@ catalog:
   '@eslint/js': 10.0.1
   '@eslint/json': 2.1.1
   '@eslint/markdown': 9.0.0
+  '@fastify/cors': 11.4.3
+  '@fastify/helmet': 13.2.0
+  '@fastify/rate-limit': 11.3.0
+  # fastify-type-provider-zod lists @fastify/swagger and openapi-types as peer
+  # dependencies.
+  '@fastify/swagger': 9.9.5
+  '@fastify/under-pressure': 9.2.2
   '@goodnight-dev/predicate': 0.5.0
+  # Lints the API's OpenAPI document. It ships bundled, with no dependencies.
+  '@redocly/cli': 2.87.0
   '@testcontainers/neo4j': 12.2.2
   '@testcontainers/postgresql': 12.2.2
   '@types/node': 26.6.11
   '@types/pg': 8.23.1
   '@vitest/eslint-plugin': 1.6.28
+  close-with-grace: 2.5.0
   eslint: 10.16.0
   eslint-config-prettier: 10.1.9
   eslint-plugin-package-json: 1.14.0
@@ -26,6 +37,8 @@ catalog:
   eslint-plugin-regexp: 3.3.3
   eslint-plugin-unicorn: 80.0.0
   fast-check: 4.11.0
+  fastify: 5.12.8
+  fastify-type-provider-zod: 7.0.0
   graphile-worker: 0.18.0
   # ESLint loads eslint.config.ts through jiti.
   jiti: 2.7.0
@@ -33,6 +46,7 @@ catalog:
   kysely-codegen: 0.20.0
   lefthook: 2.2.4
   neo4j-driver: 6.3.2
+  openapi-types: 12.1.3
   pg: 8.23.1
   prettier: 3.10.1
   turbo: 2.11.13
@@ -44,6 +58,7 @@ catalog:
   vite: 8.4.0
   vitest: 5.1.2
   yaml: 2.9.1
+  zod: 4.6.7
 
 # pnpm already fails the install on dependency build scripts nobody has
 # reviewed, and already blocks git and tarball sources in transitive

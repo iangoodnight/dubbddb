@@ -1,5 +1,10 @@
 import { RuleConfigSeverity, type UserConfig } from '@commitlint/types';
 
+/**
+The longest header, the length git and GitHub show on one line.
+*/
+const headerMaxLength = 72;
+
 export default {
   extends: ['@commitlint/config-conventional'],
   // Shown when a message fails; CONTRIBUTING.md explains the commit format.
@@ -10,8 +15,7 @@ export default {
     // commit through.
     'body-leading-blank': [RuleConfigSeverity.Error, 'always'],
     'footer-leading-blank': [RuleConfigSeverity.Error, 'always'],
-    // The length git and GitHub show on one line.
-    'header-max-length': [RuleConfigSeverity.Error, 'always', 72],
+    'header-max-length': [RuleConfigSeverity.Error, 'always', headerMaxLength],
     // Every commit names its issue. The convention is a `Refs: #<issue>`
     // trailer, and the rule accepts any `#<issue>` reference. Merges, reverts,
     // and fixups are exempt through commitlint's default ignores.

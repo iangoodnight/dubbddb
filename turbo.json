@@ -23,6 +23,11 @@
         "$TURBO_ROOT$/tsconfig.base.json"
       ]
     },
+    // Redocly lints a package's committed OpenAPI document. Nothing else
+    // feeds it, so it needs no other task.
+    "lint:openapi": {
+      "inputs": ["openapi.json", "redocly.yaml"]
+    },
     "typecheck": {
       "dependsOn": ["transit"],
       "inputs": [
@@ -33,11 +38,16 @@
     },
     "test": {
       "dependsOn": ["transit"],
-      // Tests that use Testcontainers run the image the local stack pins.
+      // Tests that use Testcontainers run the image the local stack pins, the
+      // API's tests check that .env.example satisfies it, and the tests that
+      // compare a generated file with its committed copy format it with the
+      // root Prettier config.
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.env.example",
         "$TURBO_ROOT$/infra/compose.yaml",
-        "$TURBO_ROOT$/pnpm-workspace.yaml"
+        "$TURBO_ROOT$/pnpm-workspace.yaml",
+        "$TURBO_ROOT$/prettier.config.ts"
       ],
       // Testcontainers finds Docker through these when they're set.
       "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*"]

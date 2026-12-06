@@ -1,0 +1,122 @@
+import type { Database } from '@dubbddb/db';
+import type { Kysely } from 'kysely';
+import type { Driver } from 'neo4j-driver';
+
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import underPressure from '@fastify/under-pressure';
+import Fastify, {
+  type FastifyBaseLogger,
+  type FastifyInstance,
+  type RawReplyDefaultExpression,
+  type RawRequestDefaultExpression,
+  type RawServerDefault,
+} from 'fastify';
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import { randomUUID } from 'node:crypto';
+
+import type { LogLevel } from './environment.ts';
+
+import { applyConventions } from './conventions.ts';
+import { healthRoute } from './health.ts';
+import { describeRoutes } from './openapi.ts';
+import { peopleRoutes } from './people.ts';
+import { handleError, handlePressure } from './problems.ts';
+
+/**
+The Fastify app, typed for Zod schemas.
+*/
+export type App = FastifyInstance<
+  RawServerDefault,
+  RawRequestDefaultExpression,
+  RawReplyDefaultExpression,
+  FastifyBaseLogger,
+  ZodTypeProvider
+>;
+
+/**
+What `buildApp` needs. The caller owns both database clients and closes them
+after the app.
+*/
+export interface AppOptions {
+  readonly commit?: string | undefined;
+  /**
+  Origins whose pages may call the API.
+  */
+  readonly corsOrigins: readonly string[];
+  readonly database: Kysely<Database>;
+  readonly graph: Driver;
+  /**
+  How long each database has to answer `GET /health`, in milliseconds.
+  */
+  readonly healthCheckTimeout?: number;
+  /**
+  Logs nothing when left out, as in tests.
+  */
+  readonly logLevel?: LogLevel;
+  /**
+  How many requests a client may make in each window of `timeWindow`
+  milliseconds.
+  */
+  readonly rateLimit?: { readonly max: number; readonly timeWindow: number };
+  readonly trustProxy?: boolean;
+  readonly version: string;
+}
+
+const defaultRateLimit = { max: 300, timeWindow: 60_000 };
+
+/**
+How long each database has to answer `GET /health` unless `buildApp` is told
+otherwise, in milliseconds.
+*/
+const defaultHealthCheckTimeout = 2000;
+
+/**
+Builds the API without listening, so tests can send it requests with
+`app.inject()`. Every route follows the conventions in
+docs/conventions/http-api.md, and every error, including an unknown route, is
+answered with problem details. Each request gets a UUID, which the logs and
+any problem's instance carry. `app.swagger()` returns the OpenAPI document,
+whose version is `options.version`.
+*/
+export async function buildApp(options: AppOptions): Promise<App> {
+  const app = Fastify({
+    genReqId: () => randomUUID(),
+    logger:
+      options.logLevel === undefined ? false : { level: options.logLevel },
+    trustProxy: options.trustProxy ?? false,
+  }).withTypeProvider<ZodTypeProvider>();
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+  app.setErrorHandler(handleError);
+  // CORS headers go on first, so a browser can read even a rejection. The
+  // conventions answer OPTIONS, preflights included, from the route table.
+  await app.register(cors, {
+    exposedHeaders: ['ETag', 'Retry-After'],
+    origin: [...options.corsOrigins],
+    preflight: false,
+  });
+  await app.register(helmet);
+  await app.register(underPressure, {
+    maxEventLoopDelay: 1000,
+    maxEventLoopUtilization: 0.98,
+    pressureHandler: handlePressure,
+  });
+  await app.register(rateLimit, options.rateLimit ?? defaultRateLimit);
+  await describeRoutes(app, options.version);
+  applyConventions(app);
+  healthRoute(app, {
+    answerWithin: options.healthCheckTimeout ?? defaultHealthCheckTimeout,
+    commit: options.commit,
+    database: options.database,
+    graph: options.graph,
+    version: options.version,
+  });
+  peopleRoutes(app, { database: options.database, graph: options.graph });
+  return app;
+}

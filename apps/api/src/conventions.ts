@@ -1,0 +1,247 @@
+import type { FastifyReply, FastifyRequest } from 'fastify';
+
+import { HttpStatus, isSuccessful } from '@dubbddb/contracts';
+
+import type { App } from './app.ts';
+
+import { sendProblem } from './problems.ts';
+
+declare module 'fastify' {
+  interface FastifyContextConfig {
+    /**
+    The Cache-Control of the route's successful responses. Every GET route
+    sets one, as docs/conventions/http-api.md describes.
+    */
+    cacheControl?: string;
+  }
+
+  interface FastifyInstance {
+    /**
+    Each route's path pattern, with every method it answers, including HEAD
+    and OPTIONS.
+    */
+    routeTable: () => ReadonlyMap<string, readonly string[]>;
+  }
+}
+
+/**
+The order methods are listed in, in Allow and in preflight answers.
+*/
+const methodOrder = [
+  'GET',
+  'HEAD',
+  'POST',
+  'PUT',
+  'PATCH',
+  'DELETE',
+  'OPTIONS',
+] as const;
+
+/**
+The request headers a page from another origin may send.
+*/
+const allowedRequestHeaders = 'Content-Type, If-Match, If-None-Match';
+
+/**
+How long a browser may reuse a preflight answer, in seconds.
+*/
+const preflightMaxAge = 600;
+
+interface Route {
+  readonly methods: Set<string>;
+  readonly pattern: URLPattern;
+}
+
+/**
+Applies the conventions in docs/conventions/http-api.md that every route
+shares, from the routes registered after it:
+
+- A path's other methods get 405, and OPTIONS gets 204, both with Allow. HEAD
+  comes with every GET route from Fastify.
+- Every successful GET or HEAD gets a strong ETag, hashed from the body, and a
+  request whose If-None-Match matches it gets 304.
+- A successful read gets its route's Cache-Control, and anything else gets
+  `no-store`. A GET route without one is refused when it's added.
+*/
+export function applyConventions(app: App): void {
+  const routes = new Map<string, Route>();
+
+  app.addHook('onRoute', (route) => {
+    // HEAD comes with GET, and OPTIONS is answered below for every path.
+    const methods = [route.method]
+      .flat()
+      .filter((method) => method !== 'HEAD' && method !== 'OPTIONS');
+    if (methods.length === 0) {
+      return;
+    }
+    if (methods.includes('GET') && route.config?.cacheControl === undefined) {
+      throw new Error(
+        `GET ${route.url} needs a cacheControl in its config (docs/conventions/http-api.md).`,
+      );
+    }
+    const known = routes.get(route.url) ?? {
+      methods: new Set<string>(),
+      pattern: new URLPattern({ pathname: route.url }),
+    };
+    for (const method of methods) {
+      known.methods.add(method);
+    }
+    routes.set(route.url, known);
+  });
+
+  /**
+  Every method that some route answers for `path`, in `methodOrder`, or none
+  when no route matches it.
+  */
+  function allowedMethods(path: string): string[] {
+    const methods = new Set<string>();
+    for (const route of routes.values()) {
+      if (route.pattern.test({ pathname: path })) {
+        for (const method of route.methods) {
+          methods.add(method);
+        }
+      }
+    }
+    return withImpliedMethods(methods);
+  }
+
+  app.decorate(
+    'routeTable',
+    () =>
+      new Map(
+        [...routes].map(([url, route]) => [
+          url,
+          withImpliedMethods(route.methods),
+        ]),
+      ),
+  );
+
+  // Requests that no route answers end here, including every OPTIONS
+  // request: the CORS plugin's catch-all OPTIONS route passes them on.
+  app.setNotFoundHandler((request, reply) => {
+    const path = pathOf(request.url);
+    const allowed = allowedMethods(path);
+    if (allowed.length === 0) {
+      return sendProblem(
+        request,
+        reply,
+        'not_found',
+        `No route matches ${request.method} ${path}.`,
+      );
+    }
+    void reply.header('allow', allowed.join(', '));
+    return request.method === 'OPTIONS'
+      ? answerOptions(request, reply, allowed)
+      : sendProblem(
+          request,
+          reply,
+          'method_not_allowed',
+          `${path} answers ${allowed.join(', ')}, not ${request.method}.`,
+        );
+  });
+
+  app.addHook('onSend', async (request, reply, payload) => {
+    const isRead = request.method === 'GET' || request.method === 'HEAD';
+    const isSuccess = isSuccessful(reply.statusCode);
+    if (!reply.hasHeader('cache-control')) {
+      const routePolicy =
+        isRead && isSuccess
+          ? request.routeOptions.config.cacheControl
+          : undefined;
+      void reply.header('cache-control', routePolicy ?? 'no-store');
+    }
+    if (
+      isRead &&
+      reply.statusCode === HttpStatus.OK &&
+      (typeof payload === 'string' || Buffer.isBuffer(payload))
+    ) {
+      const tag = await hashOf(payload);
+      void reply.header('etag', `"${tag}"`);
+      if (isNotModified(request.headers['if-none-match'], tag)) {
+        // A 304 keeps the 200's validators and caching headers. Node sends no
+        // body with it, and the Content-Length Fastify sets is the 200's, as
+        // RFC 9110 allows.
+        void reply.code(HttpStatus.NOT_MODIFIED).removeHeader('content-type');
+      }
+    }
+    return payload;
+  });
+}
+
+/**
+Answers OPTIONS for a path that some route answers. A browser's preflight also
+learns which methods and request headers a cross-origin page may use, when the
+CORS plugin has allowed the page's origin.
+*/
+function answerOptions(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  allowed: readonly string[],
+): FastifyReply {
+  const isPreflight =
+    request.headers.origin !== undefined &&
+    request.headers['access-control-request-method'] !== undefined;
+  if (isPreflight && reply.hasHeader('access-control-allow-origin')) {
+    void reply
+      .header('access-control-allow-methods', allowed.join(', '))
+      .header('access-control-allow-headers', allowedRequestHeaders)
+      .header('access-control-max-age', String(preflightMaxAge));
+  }
+  return reply.code(HttpStatus.NO_CONTENT).send();
+}
+
+/**
+The SHA-256 of a body, in base64url. WebCrypto hashes off the event loop, so a
+large body doesn't hold up other requests.
+*/
+async function hashOf(payload: Buffer | string): Promise<string> {
+  const bytes =
+    typeof payload === 'string'
+      ? new TextEncoder().encode(payload)
+      : new Uint8Array(payload);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Buffer.from(digest).toString('base64url');
+}
+
+/**
+Whether an If-None-Match header names the opaque tag `tag`, so the client's
+copy is current. RFC 9110 compares weakly here, so `W/"x"` matches `"x"`, and
+`*` matches any current representation.
+*/
+function isNotModified(header: string | undefined, tag: string): boolean {
+  if (header === undefined) {
+    return false;
+  }
+  if (header.trim() === '*') {
+    return true;
+  }
+  for (const [, candidate] of header.matchAll(/(?:W\/)?"([^"]*)"/gv)) {
+    if (candidate === tag) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+The path of a request URL, without its query.
+*/
+function pathOf(url: string): string {
+  const queryStart = url.indexOf('?');
+  return queryStart === -1 ? url : url.slice(0, queryStart);
+}
+
+/**
+`methods` in `methodOrder`, with HEAD wherever GET is, and OPTIONS, which
+every path answers. None when `methods` is empty.
+*/
+function withImpliedMethods(methods: ReadonlySet<string>): string[] {
+  return methods.size === 0
+    ? []
+    : methodOrder.filter(
+        (method) =>
+          methods.has(method) ||
+          method === 'OPTIONS' ||
+          (method === 'HEAD' && methods.has('GET')),
+      );
+}

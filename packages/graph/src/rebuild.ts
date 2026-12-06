@@ -25,6 +25,11 @@ const rebuildOrder = [
 ] as const satisfies readonly GraphEntity[];
 
 /**
+How many rows each read and write takes, unless the caller says otherwise.
+*/
+const defaultBatchSize = 500;
+
+/**
 Sorts before every UUID, so the first page starts at the beginning.
 */
 const beforeFirstId = '00000000-0000-0000-0000-000000000000';
@@ -37,7 +42,7 @@ rows of each table it copied.
 export async function rebuildGraph(
   database: Kysely<Database>,
   graph: Driver,
-  batchSize = 500,
+  batchSize = defaultBatchSize,
 ): Promise<Record<GraphEntity, number>> {
   await clearGraph(graph, batchSize);
   await applySchema(graph);

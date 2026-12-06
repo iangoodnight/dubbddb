@@ -35,11 +35,13 @@ export const migrationFolder = path.join(
 );
 
 /**
-A Kysely migrator for the migrations in `migrationFolder`.
+A Kysely migrator for the migrations in `migrationFolder`. Migrations are SQL
+and use Postgres's own names, so the migrator runs without the camelCase
+plugin that `createDatabase` adds.
 */
 export function createMigrator(database: Kysely<Database>): Migrator {
   return new Migrator({
-    db: database,
+    db: database.withoutPlugins(),
     provider: new FileMigrationProvider({ fs, migrationFolder, path }),
   });
 }

@@ -88,6 +88,27 @@ command works through the queue itself, unless a running `pnpm graph:worker`
 takes the job first; then it says the rebuild is queued, and the worker's log
 shows when it finishes.
 
+## The API
+
+`pnpm api:dev` runs the API at [http://localhost:3000](http://localhost:3000)
+against the stack, and restarts it when a file changes. `GET /health` reports
+whether it reaches both databases:
+
+```sh
+curl http://localhost:3000/health
+```
+
+It answers 200 with `"status": "ok"` when both databases answer, and 503
+otherwise. Every error comes back as problem details (RFC 9457), with a `code`
+that the web app turns into a message.
+[HTTP API conventions](../conventions/http-api.md) lists the rules every route
+follows.
+
+`apps/api/openapi.json` describes every route in OpenAPI 3.1. After changing a
+route or a schema in `@dubbddb/contracts`, `pnpm api:openapi` regenerates it,
+without either database. A test fails until it's current, and `pnpm lint` checks
+it with Redocly CLI.
+
 ## Tests
 
 `pnpm test` starts throwaway Postgres and Neo4j containers through

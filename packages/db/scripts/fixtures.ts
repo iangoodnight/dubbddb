@@ -27,15 +27,15 @@ if (connectionString === undefined || connectionString === '') {
   const database = createDatabase(connectionString);
   try {
     // Every other catalog table hangs off one of these four.
-    const { rows } = await sql<{ is_empty: boolean }>`
+    const { rows } = await sql<{ empty: boolean }>`
       select not (
         exists (select from work)
         or exists (select from person)
         or exists (select from "character")
         or exists (select from source)
-      ) as is_empty
+      ) as empty
     `.execute(database);
-    if (isReset || rows[0]?.is_empty === true) {
+    if (isReset || rows[0]?.empty === true) {
       const counts = await database
         .transaction()
         .execute(async (transaction) => {

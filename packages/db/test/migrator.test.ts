@@ -4,6 +4,7 @@ import { afterAll, describe, expect, inject, it } from 'vitest';
 
 import { createDatabase } from '../src/database.ts';
 import { createMigrator, migrate, migrationFolder } from '../src/migrator.ts';
+import { rolledBack } from './transactions.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 
@@ -13,10 +14,25 @@ afterAll(async () => {
 
 describe('createDatabase', () => {
   it('connects to Postgres 18', async () => {
+    // server_version_num for Postgres 18.0.
+    const postgres18 = 180_000;
     const { rows } = await sql<{
-      server_version_num: string;
-    }>`show server_version_num`.execute(database);
-    expect(Number(rows[0]?.server_version_num)).toBeGreaterThanOrEqual(180_000);
+      version: number;
+    }>`select current_setting('server_version_num')::int as version`.execute(
+      database,
+    );
+    expect(rows[0]?.version).toBeGreaterThanOrEqual(postgres18);
+  });
+
+  it('names columns in camelCase', async () => {
+    await rolledBack(database, async (transaction) => {
+      const person = await transaction
+        .insertInto('person')
+        .values({ name: 'Ada Placeholder', nameLanguage: 'en' })
+        .returning(['nameLanguage'])
+        .executeTakeFirstOrThrow();
+      expect(person).toStrictEqual({ nameLanguage: 'en' });
+    });
   });
 });
 
