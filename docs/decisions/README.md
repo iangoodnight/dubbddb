@@ -53,3 +53,4 @@ supersedes it. Typo fixes, broken links, and status changes are fine.
 | [0006](0006-internationalization.md)             | The web app is internationalized from the start, with Paraglide JS             | accepted |
 | [0007](0007-branches-and-releases.md)            | One trunk, merge commits, and releases triggered by tags                       | accepted |
 | [0008](0008-name-casing.md)                      | Postgres names are snake_case, and TypeScript names are camelCase              | accepted |
+| [0009](0009-server-rendered-web-app.md)          | The web app renders its pages on the server, with TanStack Start               | accepted |
