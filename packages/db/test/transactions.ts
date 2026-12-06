@@ -13,15 +13,15 @@ export async function checkDeferredConstraints(
 
 /**
 Runs `body` in a transaction on `database` and rolls it back, so a test leaves
-no rows behind.
+no rows behind. Returns what `body` returns.
 */
-export async function rolledBack(
+export async function rolledBack<Result>(
   database: Kysely<Database>,
-  body: (transaction: Kysely<Database>) => Promise<void>,
-): Promise<void> {
+  body: (transaction: Kysely<Database>) => Promise<Result>,
+): Promise<Result> {
   const transaction = await database.startTransaction().execute();
   try {
-    await body(transaction);
+    return await body(transaction);
   } finally {
     await transaction.rollback().execute();
   }
