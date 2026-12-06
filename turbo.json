@@ -49,6 +49,9 @@
         "$TURBO_ROOT$/pnpm-workspace.yaml",
         "$TURBO_ROOT$/prettier.config.ts"
       ],
+      // Each package writes its coverage report here, and a cache hit
+      // restores it.
+      "outputs": ["coverage/**"],
       // Testcontainers finds Docker through these when they're set.
       "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*"]
     },

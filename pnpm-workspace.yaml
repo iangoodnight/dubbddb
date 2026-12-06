@@ -27,6 +27,9 @@ catalog:
   '@testcontainers/postgresql': 12.2.2
   '@types/node': 26.6.11
   '@types/pg': 8.23.1
+  # Vitest's coverage provider is released with Vitest, and the two versions
+  # match.
+  '@vitest/coverage-v8': 5.1.2
   '@vitest/eslint-plugin': 1.6.28
   close-with-grace: 2.5.0
   eslint: 10.16.0
