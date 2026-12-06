@@ -21,6 +21,17 @@ every commit and push:
 through Testcontainers, apart from the local stack, so Docker has to be running.
 CI runs them on every pull request.
 
+`pnpm test` also measures coverage: how much of each package's `src` its tests
+run, apart from generated files and entry points such as the API's `server.ts`.
+Each package prints the files that its tests don't fully cover, and writes an
+HTML report to its `coverage/` folder. Its `vitest.config.ts` sets thresholds
+for statements, branches, functions, and lines, and the tests fail when coverage
+falls below any of them. When your tests cover more, raise the thresholds to the
+new figures, rounded down to a whole percent, in the same pull request. Lower
+one only when removing tested code brings a figure down, and say so in the
+commit message. Running a single test file with `pnpm exec vitest run` skips
+coverage, since part of a package's tests can't meet its thresholds.
+
 `pnpm check` and `pnpm test` run through Turborepo, which caches each package's
 results in `.turbo/` and reruns a task only when its inputs change. Turborepo
 sends anonymous usage data unless you run `pnpm exec turbo telemetry disable` or

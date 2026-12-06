@@ -2,6 +2,22 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    coverage: {
+      // The package's own code: tests and scripts aren't measured. Neither is
+      // migrate.ts, which only runs the migrator from the command line, nor the
+      // types that kysely-codegen writes.
+      exclude: ['src/migrate.ts', 'src/schema.ts'],
+      include: ['src/**'],
+      reporter: [['text', { skipFull: true }], 'html'],
+      // What the tests covered when coverage started, rounded down to a whole
+      // percent, so it can't slip. Raise them as the tests cover more.
+      thresholds: {
+        branches: 28,
+        functions: 83,
+        lines: 80,
+        statements: 81,
+      },
+    },
     // One Postgres container serves the whole run. The first start can take a
     // while, because Docker pulls the image.
     globalSetup: ['test/global-setup.ts'],
