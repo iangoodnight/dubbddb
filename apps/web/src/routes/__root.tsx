@@ -10,6 +10,8 @@ import {
 
 import { appearanceScript, useSystemAppearance } from '../appearance.ts';
 import { NotFound } from '../not-found.tsx';
+import { m } from '../paraglide/messages.js';
+import { getLocale, getTextDirection } from '../paraglide/runtime.js';
 import stylesheet from '../styles.css?url';
 
 /**
@@ -26,7 +28,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     meta: [
       { charSet: 'utf-8' },
       { content: 'width=device-width, initial-scale=1', name: 'viewport' },
-      { title: 'dubbddb' },
+      { title: m.siteName() },
     ],
     scripts: [{ children: appearanceScript }],
   }),
@@ -35,14 +37,14 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 /**
-The HTML document around every page.
+The HTML document around every page, in the reader's locale.
 */
 function RootDocument({ children }: { readonly children: ReactNode }) {
   useSystemAppearance();
   return (
     // The appearance script sets a class on this element before React
     // hydrates it, so its classes differ from the server's on purpose.
-    <html lang="en" suppressHydrationWarning>
+    <html dir={getTextDirection()} lang={getLocale()} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

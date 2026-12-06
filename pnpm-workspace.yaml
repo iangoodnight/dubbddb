@@ -27,6 +27,8 @@ catalog:
   '@fastify/under-pressure': 9.2.2
   '@goodnight-dev/predicate': 0.5.0
   '@goodnight-dev/react-hooks': 0.18.0
+  '@inlang/paraglide-js': 3.2.2
+  '@inlang/plugin-message-format': 4.6.3
   '@radix-ui/themes': 3.3.0
   # Lints the API's OpenAPI document. It ships bundled, with no dependencies.
   '@redocly/cli': 2.87.0
@@ -60,6 +62,7 @@ catalog:
   close-with-grace: 2.5.0
   eslint: 10.16.0
   eslint-config-prettier: 10.1.9
+  eslint-plugin-i18next: 6.1.5
   # The eslint-community fork of eslint-plugin-jsx-a11y, whose own releases
   # don't support ESLint 10 yet.
   eslint-plugin-jsx-a11y-x: 0.2.1

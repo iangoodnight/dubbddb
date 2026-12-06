@@ -3,10 +3,12 @@ import eslintReact from '@eslint-react/eslint-plugin';
 import eslint from '@eslint/js';
 import json from '@eslint/json';
 import markdown from '@eslint/markdown';
+import paraglide from '@inlang/paraglide-js/eslint';
 import query from '@tanstack/eslint-plugin-query';
 import router from '@tanstack/eslint-plugin-router';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
+import i18next from 'eslint-plugin-i18next';
 import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
@@ -179,6 +181,42 @@ export default defineConfig(
     },
   },
   {
+    // Messages are called by name, so a missing message is a type error and
+    // the bundler can drop the ones nothing calls.
+    files: ['apps/web/**/*.{ts,tsx}'],
+    plugins: { paraglide },
+    rules: {
+      'paraglide/no-dynamic-message-access': 'error',
+    },
+  },
+  {
+    // UI text comes from messages (ADR 0006): text in JSX, and the attributes
+    // that a person reads or hears, such as alt text and labels.
+    files: ['apps/web/src/**/*.tsx'],
+    plugins: { i18next },
+    rules: {
+      'i18next/no-literal-string': [
+        'error',
+        {
+          'jsx-attributes': {
+            include: [
+              'alt',
+              'aria-description',
+              'aria-label',
+              'aria-placeholder',
+              'aria-roledescription',
+              'aria-valuetext',
+              'label',
+              'placeholder',
+              'title',
+            ],
+          },
+          mode: 'jsx-only',
+        },
+      ],
+    },
+  },
+  {
     // Vitest's recommended rules, plus rules that keep a focused or skipped
     // test from passing CI unnoticed.
     extends: [vitest.configs.recommended],
@@ -207,8 +245,18 @@ export default defineConfig(
   },
   {
     // tsconfig and turbo.json files allow comments.
-    files: ['**/tsconfig.json', '**/tsconfig.*.json', 'turbo.json'],
+    files: ['**/tsconfig.json', '**/tsconfig.*.json', '**/turbo.json'],
     language: 'json/jsonc',
+  },
+  {
+    // inlang names each message file for its locale, as in en-XA.json.
+    files: ['apps/web/messages/*.json'],
+    rules: {
+      'unicorn/filename-case': [
+        'error',
+        { case: 'kebabCase', ignore: [/^[a-z]{2,3}(?:-[A-Z]{2})?\.json$/v] },
+      ],
+    },
   },
   packageJson.configs.recommended,
   packageJson.configs.stylistic,

@@ -8,9 +8,11 @@ export default defineConfig({
   plugins: [react()],
   test: {
     coverage: {
-      // The router plugin writes the route tree, and the components it lists
-      // are measured on their own.
-      exclude: ['src/routeTree.gen.ts'],
+      // Generated code isn't measured: Paraglide compiles the messages, and the
+      // router plugin writes the route tree, whose components are measured on
+      // their own. Neither is server.ts, which only hands each request to
+      // Start inside Paraglide's middleware.
+      exclude: ['src/paraglide/**', 'src/routeTree.gen.ts', 'src/server.ts'],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
       // What the tests covered when coverage started, rounded down to a whole
@@ -18,9 +20,9 @@ export default defineConfig({
       // only as part of a whole page, which these tests don't render.
       thresholds: {
         branches: 100,
-        functions: 77,
-        lines: 85,
-        statements: 85,
+        functions: 88,
+        lines: 91,
+        statements: 92,
       },
     },
     environment: 'jsdom',

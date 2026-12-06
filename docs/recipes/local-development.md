@@ -124,6 +124,24 @@ it, and it lists every route.
 
 `pnpm build` builds the web app for the server and the browser, as CI does.
 
+### Messages
+
+Every string the web app shows a reader lives in `apps/web/messages/en.json`
+([ADR 0006](../decisions/0006-internationalization.md)), and components call it
+by name, as in `m.siteName()`. Paraglide compiles the messages into
+`apps/web/src/paraglide`, which git ignores: `pnpm install`, the dev server, the
+build, and the checks all compile them first.
+
+After changing `en.json`, run `pnpm web:pseudo-locale`. It writes `en-XA.json`,
+the pseudo-locale, in which every letter is accented and every vowel doubled. A
+test fails until it matches `en.json`. The tests run in the pseudo-locale, so
+text written into a component fails them. To see a page in it, set the locale
+cookie in the browser's console and reload:
+
+```js
+document.cookie = 'PARAGLIDE_LOCALE=en-XA; path=/';
+```
+
 ## Tests
 
 `pnpm test` starts throwaway Postgres and Neo4j containers through

@@ -37,7 +37,8 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck typecheck:root",
     "typecheck:root": "tsc --project tsconfig.json",
-    "web:dev": "pnpm --filter @dubbddb/web run dev"
+    "web:dev": "pnpm --filter @dubbddb/web run dev",
+    "web:pseudo-locale": "pnpm --filter @dubbddb/web run pseudo-locale"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",
@@ -48,12 +49,14 @@
     "@eslint/js": "catalog:",
     "@eslint/json": "catalog:",
     "@eslint/markdown": "catalog:",
+    "@inlang/paraglide-js": "catalog:",
     "@tanstack/eslint-plugin-query": "catalog:",
     "@tanstack/eslint-plugin-router": "catalog:",
     "@types/node": "catalog:",
     "@vitest/eslint-plugin": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "catalog:",
+    "eslint-plugin-i18next": "catalog:",
     "eslint-plugin-jsx-a11y-x": "catalog:",
     "eslint-plugin-package-json": "catalog:",
     "eslint-plugin-perfectionist": "catalog:",

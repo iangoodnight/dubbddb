@@ -1,3 +1,4 @@
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import babel from '@rolldown/plugin-babel';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
@@ -10,6 +11,8 @@ export default defineConfig({
     target: 'es2024',
   },
   plugins: [
+    // Compiles the messages as project.inlang/paraglide.config.ts says.
+    paraglideVitePlugin({ project: './project.inlang' }),
     tanstackStart({
       router: {
         // The generated route tree names each route's file in its imports, as

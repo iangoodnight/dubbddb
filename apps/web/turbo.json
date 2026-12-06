@@ -1,0 +1,26 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // Paraglide compiles the messages into src/paraglide, which git ignores.
+    // The lint, the type check, and the tests read the compiled modules, so
+    // they wait for it.
+    "messages": {
+      "inputs": [
+        "messages/**",
+        "project.inlang/**",
+        "!project.inlang/cache/**"
+      ],
+      "outputs": ["src/paraglide/**"]
+    },
+    "lint": {
+      "dependsOn": ["messages", "transit"]
+    },
+    "test": {
+      "dependsOn": ["messages", "transit"]
+    },
+    "typecheck": {
+      "dependsOn": ["messages", "transit"]
+    }
+  }
+}

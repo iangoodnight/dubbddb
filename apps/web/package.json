@@ -9,8 +9,11 @@
     "build": "vite build",
     "dev": "vite dev",
     "lint": "eslint --max-warnings 0 .",
+    "messages": "paraglide-js compile --silent",
+    "prepare": "paraglide-js compile --silent",
+    "pseudo-locale": "node scripts/pseudo-locale.ts",
     "test": "vitest run --coverage",
-    "typecheck": "tsc --project tsconfig.json"
+    "typecheck": "tsc --project tsconfig.json && tsc --project scripts/tsconfig.json"
   },
   "dependencies": {
     "@goodnight-dev/react-hooks": "catalog:",
@@ -25,10 +28,13 @@
   },
   "devDependencies": {
     "@babel/core": "catalog:",
+    "@inlang/paraglide-js": "catalog:",
+    "@inlang/plugin-message-format": "catalog:",
     "@rolldown/plugin-babel": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",

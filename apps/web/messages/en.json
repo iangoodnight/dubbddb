@@ -1,0 +1,8 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "notFoundDescription": "There’s nothing at this address.",
+  "notFoundHomeLink": "Go to the home page",
+  "notFoundTitle": "Page not found",
+  "siteDescription": "A fan-curated database of anime dub voice actors, explored as a graph.",
+  "siteName": "dubbddb"
+}

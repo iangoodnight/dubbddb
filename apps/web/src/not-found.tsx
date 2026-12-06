@@ -1,6 +1,8 @@
 import { Container, Heading, Link, Text } from '@radix-ui/themes';
 import { Link as RouterLink } from '@tanstack/react-router';
 
+import { m } from './paraglide/messages.js';
+
 /**
 The page for an address that matches no route. The server sends it with a 404
 status.
@@ -10,14 +12,14 @@ export function NotFound(): React.JSX.Element {
     <Container asChild px="4" py="9" size="2">
       <main>
         <Heading as="h1" size="8">
-          Page not found
+          {m.notFoundTitle()}
         </Heading>
         <Text as="p" color="gray" mt="3" size="4">
-          There’s nothing at this address.
+          {m.notFoundDescription()}
         </Text>
         <Text as="p" mt="3" size="4">
           <Link asChild>
-            <RouterLink to="/">Go to the home page</RouterLink>
+            <RouterLink to="/">{m.notFoundHomeLink()}</RouterLink>
           </Link>
         </Text>
       </main>

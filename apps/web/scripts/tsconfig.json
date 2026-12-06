@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    // The scripts run directly on Node 26.
+    "lib": ["es2025"],
+    "module": "nodenext",
+    "resolveJsonModule": true,
+    "target": "es2025",
+    "types": ["node"]
+  },
+  "include": ["."]
+}
