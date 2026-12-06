@@ -18,14 +18,14 @@ pre-commit:
   piped: true
   jobs:
     - name: lint
-      glob: '**/*.{json,md,ts,yaml}'
+      glob: '**/*.{json,md,ts,tsx,yaml}'
       exclude:
         - pnpm-lock.yaml
       run:
         pnpm exec eslint --max-warnings 0 --no-warn-ignored --fix {staged_files}
       stage_fixed: true
     - name: format
-      glob: '**/*.{json,md,ts,yaml,yml}'
+      glob: '**/*.{css,json,md,ts,tsx,yaml,yml}'
       exclude:
         - pnpm-lock.yaml
       run: pnpm exec prettier --write {staged_files}

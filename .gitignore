@@ -5,6 +5,8 @@ node_modules/
 # Build output and caches
 dist/
 .turbo/
+# TanStack Router's scratch files from generating the route tree
+.tanstack/
 *.tsbuildinfo
 .eslintcache
 coverage/

@@ -109,6 +109,21 @@ route or a schema in `@dubbddb/contracts`, `pnpm api:openapi` regenerates it,
 without either database. A test fails until it's current, and `pnpm lint` checks
 it with Redocly CLI.
 
+## The web app
+
+`pnpm web:dev` runs the web app at
+[http://localhost:5173](http://localhost:5173) and updates the page in the
+browser as files change. Each page renders on the server first, as it will in
+production. The API's `CORS_ORIGINS` allows this address, so the dev server
+stops with an error when another program holds the port, rather than move to one
+the API would refuse.
+
+The router plugin rewrites `apps/web/src/routeTree.gen.ts` whenever a file under
+`apps/web/src/routes` changes. Commit it with the routes: the type check reads
+it, and it lists every route.
+
+`pnpm build` builds the web app for the server and the browser, as CI does.
+
 ## Tests
 
 `pnpm test` starts throwaway Postgres and Neo4j containers through

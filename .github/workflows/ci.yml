@@ -56,6 +56,10 @@ jobs:
       - name: Check formatting, lint, and types
         run: pnpm check
 
+      # Builds the web app for the server and the browser, as a deploy would.
+      - name: Build
+        run: pnpm build
+
       # The tests start their own Postgres with Testcontainers, using the
       # runner's Docker daemon.
       - name: Run the tests

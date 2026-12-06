@@ -1,24 +1,65 @@
 import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import eslintReact from '@eslint-react/eslint-plugin';
 import eslint from '@eslint/js';
 import json from '@eslint/json';
 import markdown from '@eslint/markdown';
+import query from '@tanstack/eslint-plugin-query';
+import router from '@tanstack/eslint-plugin-router';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
+import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
 import { configs as pnpm } from 'eslint-plugin-pnpm';
+import reactHooks from 'eslint-plugin-react-hooks';
 import regexp from 'eslint-plugin-regexp';
 import unicorn from 'eslint-plugin-unicorn';
 import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config';
 import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
+// camelCase by default and PascalCase for types. A module-level constant may be
+// PascalCase too, for an enum-like object such as HttpStatus, whose members are
+// UPPER_CASE. Other property names follow what they mirror: environment
+// variables, error codes, worker task names, and quoted HTTP headers.
+const namingConvention = [
+  { format: ['camelCase'], selector: 'default' },
+  { format: ['PascalCase'], selector: 'typeLike' },
+  {
+    format: ['camelCase', 'PascalCase'],
+    modifiers: ['const', 'global'],
+    selector: 'variable',
+  },
+  {
+    format: ['camelCase'],
+    leadingUnderscore: 'allow',
+    selector: 'parameter',
+  },
+  { format: ['camelCase', 'PascalCase'], selector: 'import' },
+  {
+    format: ['camelCase', 'UPPER_CASE', 'snake_case'],
+    selector: ['objectLiteralMethod', 'objectLiteralProperty', 'typeProperty'],
+  },
+  {
+    // An empty list skips the format check, for names that need quotes.
+    format: [],
+    modifiers: ['requiresQuotes'],
+    selector: ['objectLiteralMethod', 'objectLiteralProperty', 'typeProperty'],
+  },
+];
+
 export default defineConfig(
   // Anything git ignores, ESLint ignores too.
   includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
-  // kysely-codegen writes this file. Instead of linting it, a test checks that
-  // it matches the migrated schema, and TypeScript still checks it in full.
-  globalIgnores(['packages/db/src/schema.ts']),
+  globalIgnores([
+    // kysely-codegen writes this file. Instead of linting it, a test checks
+    // that it matches the migrated schema, and TypeScript still checks it in
+    // full.
+    'packages/db/src/schema.ts',
+    // TanStack Router writes the route tree as the routes change, and the
+    // route files it lists are linted on their own.
+    'apps/web/src/routeTree.gen.ts',
+  ]),
   {
     // A disable comment or inline config that no longer does anything fails
     // the lint instead of lingering.
@@ -37,7 +78,7 @@ export default defineConfig(
       regexp.configs.recommended,
       eslintComments.recommended,
     ],
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -55,45 +96,7 @@ export default defineConfig(
       '@typescript-eslint/default-param-last': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
       '@typescript-eslint/method-signature-style': 'error',
-      // camelCase by default and PascalCase for types. A module-level
-      // constant may be PascalCase too, for an enum-like object such as
-      // HttpStatus, whose members are UPPER_CASE. Other property names follow
-      // what they mirror: environment variables, error codes, worker task
-      // names, and quoted HTTP headers.
-      '@typescript-eslint/naming-convention': [
-        'error',
-        { format: ['camelCase'], selector: 'default' },
-        { format: ['PascalCase'], selector: 'typeLike' },
-        {
-          format: ['camelCase', 'PascalCase'],
-          modifiers: ['const', 'global'],
-          selector: 'variable',
-        },
-        {
-          format: ['camelCase'],
-          leadingUnderscore: 'allow',
-          selector: 'parameter',
-        },
-        { format: ['camelCase', 'PascalCase'], selector: 'import' },
-        {
-          format: ['camelCase', 'UPPER_CASE', 'snake_case'],
-          selector: [
-            'objectLiteralMethod',
-            'objectLiteralProperty',
-            'typeProperty',
-          ],
-        },
-        {
-          // An empty list skips the format check, for names that need quotes.
-          format: [],
-          modifiers: ['requiresQuotes'],
-          selector: [
-            'objectLiteralMethod',
-            'objectLiteralProperty',
-            'typeProperty',
-          ],
-        },
-      ],
+      '@typescript-eslint/naming-convention': ['error', ...namingConvention],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-loop-func': 'error',
       // A number gets a name: a const, or the key of an object literal. Only
@@ -147,10 +150,39 @@ export default defineConfig(
     },
   },
   {
+    // The web app's React code: React's own rules, the rules of hooks with the
+    // React Compiler's checks, accessibility in JSX, and TanStack Query's and
+    // Router's rules.
+    extends: [
+      eslintReact.configs['strict-type-checked'],
+      reactHooks.configs.flat['recommended-latest'],
+      jsxA11y.configs.strict,
+      query.configs['flat/recommended-strict'],
+      router.configs['flat/recommended'],
+    ],
+    files: ['apps/web/**/*.{ts,tsx}'],
+    rules: {
+      // Components are functions named in PascalCase, and JSX needs the same
+      // of a variable that holds one.
+      '@typescript-eslint/naming-convention': [
+        'error',
+        ...namingConvention,
+        { format: ['camelCase', 'PascalCase'], selector: 'function' },
+        {
+          format: ['camelCase', 'PascalCase'],
+          selector: 'variable',
+          types: ['function'],
+        },
+      ],
+      // HTML names the encoding utf-8, as in <meta charset="utf-8">.
+      'unicorn/text-encoding-identifier-case': ['error', { withDash: true }],
+    },
+  },
+  {
     // Vitest's recommended rules, plus rules that keep a focused or skipped
     // test from passing CI unnoticed.
     extends: [vitest.configs.recommended],
-    files: ['**/*.test.ts'],
+    files: ['**/*.test.{ts,tsx}'],
     rules: {
       'vitest/consistent-test-it': [
         'error',
@@ -207,6 +239,6 @@ export default defineConfig(
   {
     // Formatting belongs to Prettier, so turn off every rule it covers.
     extends: [prettier],
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
   },
 );

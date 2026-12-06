@@ -37,7 +37,7 @@ pnpm test      # tests, which start their own Postgres and Neo4j in Docker
 
 Postgres and Neo4j run locally in Docker.
 [Local development](docs/recipes/local-development.md) shows how to start them
-and run the API.
+and run the API and the web app.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains how work moves from an issue to a
 merged pull request, and the commit format the git hooks check.
