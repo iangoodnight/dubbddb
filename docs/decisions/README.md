@@ -54,3 +54,4 @@ supersedes it. Typo fixes, broken links, and status changes are fine.
 | [0007](0007-branches-and-releases.md)            | One trunk, merge commits, and releases triggered by tags                       | accepted |
 | [0008](0008-name-casing.md)                      | Postgres names are snake_case, and TypeScript names are camelCase              | accepted |
 | [0009](0009-server-rendered-web-app.md)          | The web app renders its pages on the server, with TanStack Start               | accepted |
+| [0010](0010-radix-themes.md)                     | The web app's components come from Radix Themes                                | accepted |
