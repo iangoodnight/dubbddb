@@ -35,7 +35,6 @@
               }
             },
             "required": ["neo4j", "postgres"],
-            "additionalProperties": false,
             "description": "Whether each database answered in time."
           },
           "status": {
@@ -51,7 +50,6 @@
           }
         },
         "required": ["databases", "status", "version"],
-        "additionalProperties": false,
         "description": "The running build, and whether each database answers."
       },
       "PersonAlias": {
@@ -78,7 +76,6 @@
           }
         },
         "required": ["kind", "language", "name"],
-        "additionalProperties": false,
         "description": "Another name for a person."
       },
       "Person": {
@@ -111,7 +108,6 @@
           }
         },
         "required": ["aliases", "id", "name", "nameLanguage"],
-        "additionalProperties": false,
         "description": "Someone who voices characters, with their other names."
       },
       "Problem": {
@@ -158,7 +154,6 @@
           }
         },
         "required": ["code", "detail", "status", "title", "type"],
-        "additionalProperties": false,
         "description": "Problem details (RFC 9457), which every error carries. Clients act on `code`. `title` and `detail` are in English, for developers."
       }
     }

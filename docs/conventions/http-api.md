@@ -104,14 +104,19 @@ document changes.
   `description`, and one tag from the list in `apps/api/src/openapi.ts`.
 - Every response has a description. A route documents its responses as OpenAPI
   response objects, with `jsonResponse()` for a JSON body.
-- A route lists the errors particular to it, such as a `404` for an id it
-  doesn't know, and spreads `problemResponses` into the rest: problem details
-  for any other `4XX` or `5XX`.
+- A route lists the errors particular to it with `problemResponse()`, such as a
+  `404` for an id it doesn't know, and spreads `problemResponses` into the rest:
+  problem details for any other `4XX` or `5XX`.
 - A schema that clients would refer to by name gets one in PascalCase with
   `.meta({ id })` in `@dubbddb/contracts`, such as `Problem`. Members are
   camelCase, and each scalar member gets a description and an example with
   `.meta({ description, examples })`. Redocly checks each example against its
   schema.
+- Response schemas are open to new members. Zod closes every object in a
+  response's schema with `additionalProperties: false`, and the document leaves
+  that out, so a client generated from it accepts the members that
+  [compatible changes](#compatibility) add. Request schemas stay as strict as
+  their Zod schemas.
 - No operation needs credentials yet, which the document states with an empty
   `security`. Its only server so far is the local one.
 - The document's version is the API's, the version `GET /health` reports.
@@ -134,3 +139,45 @@ the path's methods and the request headers `Content-Type`, `If-Match`, and
 Every request gets a random UUID. Its log lines carry it, and so does any
 problem's `instance`, so a reported error leads to its logs. The API never takes
 an id from a request header.
+
+## Compatibility
+
+Within `/v1`, the API only grows, so a client written against it keeps working.
+These changes may ship at any time:
+
+- New routes, and new methods on existing paths.
+- New members in a response body, problem details included, and new response
+  headers.
+- New values in an enum that the API sends, and new problem codes.
+- Requests that accept more: a new optional parameter or member whose absence
+  keeps the old behavior, or a looser limit.
+- New wording in `title` and `detail`, and a new order of an object's members.
+
+Anything else breaks clients:
+
+- Removing or renaming a route, a parameter, a member, a response header, an
+  enum value, or a problem code.
+- Changing a member's type, format, or meaning, or leaving out a member that
+  responses always carried.
+- Requests that accept less: a new required parameter or member, or a tighter
+  limit.
+- A different status or problem code for the same outcome.
+
+From the public launch (1.0.0), a breaking change waits for `/v2`, or goes
+through the deprecation policy that
+[#15](https://github.com/iangoodnight/dubbddb/issues/15) will set. Until then,
+the web app is the only client, and a breaking change may ship within `/v1`
+along with the web app's side of it.
+
+A client keeps working across compatible changes if it:
+
+- Ignores members it doesn't know. The OpenAPI document's response schemas allow
+  them, and RFC 9457 already asks this of problem details.
+- Handles an enum value it doesn't know, such as a new kind of alias, rather
+  than failing.
+- Falls back on the status for a problem code it doesn't know: a `4XX` says the
+  request is at fault, and a `5XX` that the API is.
+- Never parses `title` or `detail`.
+
+The web app follows these rules too, since a page loaded before a deploy keeps
+calling the API after it.
