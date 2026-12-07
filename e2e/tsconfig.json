@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // The tests and their setup run on Node 26, and read the web app's
+    // messages as JSON.
+    "lib": ["es2025", "dom"],
+    "module": "nodenext",
+    "resolveJsonModule": true,
+    "target": "es2025",
+    "types": ["node"]
+  },
+  "include": ["."]
+}

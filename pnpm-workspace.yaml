@@ -1,6 +1,7 @@
 # Workspace packages: deployable apps, and the packages they share.
 packages:
   - apps/*
+  - e2e
   - packages/*
 
 # One version of each dependency for the whole workspace. Manifests refer to
@@ -29,6 +30,8 @@ catalog:
   '@goodnight-dev/react-hooks': 0.18.0
   '@inlang/paraglide-js': 3.2.2
   '@inlang/plugin-message-format': 4.6.3
+  # Drives the installed Google Chrome, so it downloads no browsers.
+  '@playwright/test': 1.65.2
   '@radix-ui/themes': 3.3.0
   # The person page's graph: Sigma draws it with WebGL, and ForceAtlas2 lays it
   # out in a web worker.
@@ -72,6 +75,7 @@ catalog:
   eslint-plugin-jsx-a11y-x: 0.2.1
   eslint-plugin-package-json: 1.14.0
   eslint-plugin-perfectionist: 5.14.0
+  eslint-plugin-playwright: 2.12.2
   eslint-plugin-pnpm: 1.9.1
   eslint-plugin-react-hooks: 7.1.1
   eslint-plugin-regexp: 3.3.3

@@ -12,6 +12,7 @@ import i18next from 'eslint-plugin-i18next';
 import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
+import playwright from 'eslint-plugin-playwright';
 import { configs as pnpm } from 'eslint-plugin-pnpm';
 import reactHooks from 'eslint-plugin-react-hooks';
 import regexp from 'eslint-plugin-regexp';
@@ -254,6 +255,11 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    // Playwright's recommended rules for the end-to-end tests.
+    extends: [playwright.configs['flat/recommended']],
+    files: ['e2e/tests/**/*.spec.ts'],
   },
   {
     // Vitest's recommended rules, plus rules that keep a focused or skipped

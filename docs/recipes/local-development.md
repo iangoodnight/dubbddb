@@ -154,6 +154,14 @@ document.cookie = 'PARAGLIDE_LOCALE=en-XA; path=/';
 Testcontainers, from the same images as the stack, and removes them afterward.
 The tests never touch the stack's data.
 
+`pnpm e2e` runs the Playwright smoke tests in `e2e`, in the installed Google
+Chrome. It starts throwaway containers as well, loads the fixtures, builds the
+graph, starts the API, and builds and serves the web app as it runs in
+production, each on a free port. Every test runs in English and again in the
+pseudo-locale, and fails if the page logs an error. A failed test keeps a trace
+in `e2e/test-results`, which
+`pnpm --filter @dubbddb/e2e exec playwright show-trace` replays.
+
 ## Image updates
 
 The images are pinned to exact versions and digests. Dependabot proposes updates

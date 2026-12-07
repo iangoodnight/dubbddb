@@ -24,7 +24,11 @@ interface RouterContext {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
-    links: [{ href: stylesheet, rel: 'stylesheet' }],
+    links: [
+      { href: stylesheet, rel: 'stylesheet' },
+      // Three linked nodes in the graph's colors.
+      { href: '/favicon.svg', rel: 'icon', type: 'image/svg+xml' },
+    ],
     meta: [
       { charSet: 'utf-8' },
       { content: 'width=device-width, initial-scale=1', name: 'viewport' },
