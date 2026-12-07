@@ -34,7 +34,8 @@ export async function reset(context: TestContext): Promise<void> {
 
 /**
 Runs every queued job, the way the worker would, then returns. A job that fails
-is retried later rather than reported, so this fails the test instead.
+is retried later rather than reported, and no other worker runs in the tests to
+take a job left queued, so either one fails the test instead.
 */
 export async function runJobs({
   database,
@@ -47,12 +48,14 @@ export async function runJobs({
     graph,
     logger: silent,
   });
-  const { rows } = await sql<{ error: string; key: string }>`
+  const { rows } = await sql<{ error: null | string; key: null | string }>`
     select key, last_error as error from graphile_worker.jobs
-    where last_error is not null
+    where last_error is not null or run_at <= now()
   `.execute(database);
   if (rows.length > 0) {
-    throw new Error(`Graph jobs failed: ${JSON.stringify(rows)}`);
+    throw new Error(
+      `Graph jobs failed or were left queued: ${JSON.stringify(rows)}`,
+    );
   }
 }
 
