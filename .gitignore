@@ -36,6 +36,7 @@ blob-report/
 .DS_Store
 Thumbs.db
 
-# Local working notes and tool settings
-.planning/
+# Local working folders: agent worktrees and settings, notes, drafts
 .claude/
+.planning/
+.tmp/

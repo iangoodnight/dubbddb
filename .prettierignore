@@ -4,3 +4,8 @@ pnpm-lock.yaml
 # TanStack Router writes the route tree in its own style, and rewrites it as
 # the routes change.
 apps/web/src/app/routeTree.gen.ts
+
+# Local working folders (also git-ignored): agent files, notes, drafts.
+.claude/
+.planning/
+.tmp/
