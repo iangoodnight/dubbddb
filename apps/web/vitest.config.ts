@@ -11,8 +11,14 @@ export default defineConfig({
       // Generated code isn't measured: Paraglide compiles the messages, and the
       // router plugin writes the route tree, whose components are measured on
       // their own. Neither is server.ts, which only hands each request to
-      // Start inside Paraglide's middleware.
-      exclude: ['src/paraglide/**', 'src/routeTree.gen.ts', 'src/server.ts'],
+      // Start inside Paraglide's middleware, nor the graph that Sigma draws
+      // with WebGL, which jsdom lacks; the end-to-end test draws it.
+      exclude: [
+        'src/paraglide/**',
+        'src/people/neighborhood-graph.tsx',
+        'src/routeTree.gen.ts',
+        'src/server.ts',
+      ],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
       // What the tests cover, rounded down to a whole percent, so it can't
@@ -20,9 +26,9 @@ export default defineConfig({
       // routes/people/$id.tsx render only as parts of a whole page, which
       // these tests don't render.
       thresholds: {
-        branches: 92,
+        branches: 94,
         functions: 92,
-        lines: 93,
+        lines: 94,
         statements: 94,
       },
     },

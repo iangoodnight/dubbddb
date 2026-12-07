@@ -1,10 +1,15 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { m } from '../src/paraglide/messages.js';
 import { PersonPage } from '../src/people/person-page.tsx';
 import { ids, wren, wrenNeighborhood } from './fixtures.ts';
 import { renderPage } from './render.tsx';
+
+// Sigma draws with WebGL, which jsdom lacks, so a stand-in takes its place.
+vi.mock('../src/people/neighborhood-graph.tsx', () => ({
+  NeighborhoodGraph: () => <p>The graph</p>,
+}));
 
 describe('the person page', () => {
   it("names the person in its main heading, in the name's language", async () => {
@@ -87,5 +92,27 @@ describe('the person page', () => {
     };
     renderPage(<PersonPage neighborhood={alone} person={wren} />);
     expect(await screen.findByText(m.personNoRoles())).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('links everyone else in the tables to their own page', async () => {
+    renderPage(<PersonPage neighborhood={wrenNeighborhood} person={wren} />);
+    expect(
+      await screen.findByRole('link', { name: 'Ada Lindqvist' }),
+    ).toHaveAttribute('href', `/people/${ids.ada}`);
+    expect(screen.getByRole('link', { name: 'Mika Haruno' })).toHaveAttribute(
+      'lang',
+      'ja-Latn',
+    );
+    expect(screen.queryByRole('link', { name: 'Wren Calloway' })).toBeNull();
+  });
+
+  it('draws the graph of their roles', async () => {
+    renderPage(<PersonPage neighborhood={wrenNeighborhood} person={wren} />);
+    expect(
+      await screen.findByRole('img', {
+        name: m.graphLabel({ name: 'Wren Calloway' }),
+      }),
+    ).toBeInTheDocument();
   });
 });

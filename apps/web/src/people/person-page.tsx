@@ -4,15 +4,18 @@ import {
   Container,
   DataList,
   Heading,
+  Link,
   Section,
   Table,
   Text,
 } from '@radix-ui/themes';
+import { Link as RouterLink } from '@tanstack/react-router';
 import { useId } from 'react';
 
 import { NameList } from '../i18n/name-list.tsx';
 import { m } from '../paraglide/messages.js';
 import { getLocale } from '../paraglide/runtime.js';
+import { GraphSection } from './graph-section.tsx';
 import { type Role, type RoleCredit, rolesOf } from './roles.ts';
 
 const roleNames = {
@@ -65,13 +68,20 @@ export function PersonPage({
             {m.personNoRoles()}
           </Text>
         ) : (
-          roles.map((role) => (
-            <RoleSection
-              key={role.character.id}
+          <>
+            <GraphSection
+              name={person.name}
+              neighborhood={neighborhood}
               personId={person.id}
-              role={role}
             />
-          ))
+            {roles.map((role) => (
+              <RoleSection
+                key={role.character.id}
+                personId={person.id}
+                role={role}
+              />
+            ))}
+          </>
         )}
       </main>
     </Container>
@@ -106,12 +116,21 @@ function RoleSection({
           {role.credits.map((credit) => (
             <Table.Row key={credit.id}>
               <Table.RowHeaderCell>
-                <Text
-                  lang={credit.person.language}
-                  weight={credit.person.id === personId ? 'bold' : 'regular'}
-                >
-                  {credit.person.name}
-                </Text>
+                {credit.person.id === personId ? (
+                  <Text lang={credit.person.language} weight="bold">
+                    {credit.person.name}
+                  </Text>
+                ) : (
+                  <Link asChild>
+                    <RouterLink
+                      lang={credit.person.language}
+                      params={{ id: credit.person.id }}
+                      to="/people/$id"
+                    >
+                      {credit.person.name}
+                    </RouterLink>
+                  </Link>
+                )}
                 {credit.creditedAs !== undefined && (
                   <Text as="div" color="gray" size="1">
                     {m.creditCreditedAs({ name: credit.creditedAs })}

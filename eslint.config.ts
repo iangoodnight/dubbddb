@@ -165,16 +165,27 @@ export default defineConfig(
     files: ['apps/web/**/*.{ts,tsx}'],
     rules: {
       // Components are functions named in PascalCase, and JSX needs the same
-      // of a variable that holds one.
+      // of a variable or a property that holds one, as a module's mock does.
+      // Of two equally specific selectors the first applies, so these come
+      // before the shared ones.
       '@typescript-eslint/naming-convention': [
         'error',
-        ...namingConvention,
         { format: ['camelCase', 'PascalCase'], selector: 'function' },
         {
           format: ['camelCase', 'PascalCase'],
           selector: 'variable',
           types: ['function'],
         },
+        {
+          format: ['camelCase', 'PascalCase', 'UPPER_CASE', 'snake_case'],
+          selector: 'objectLiteralProperty',
+          types: ['function'],
+        },
+        {
+          format: ['camelCase', 'PascalCase', 'UPPER_CASE', 'snake_case'],
+          selector: 'objectLiteralMethod',
+        },
+        ...namingConvention,
       ],
       // TanStack Router's notFound() and redirect() are made to be thrown.
       '@typescript-eslint/only-throw-error': [
