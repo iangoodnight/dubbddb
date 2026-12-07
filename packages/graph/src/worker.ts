@@ -2,13 +2,20 @@ import type { Database } from '@dubbddb/db';
 import type { Kysely } from 'kysely';
 import type { Driver } from 'neo4j-driver';
 
-import { type Logger, runOnce, type TaskList } from 'graphile-worker';
+import {
+  type Logger,
+  run,
+  type Runner,
+  runOnce,
+  type TaskList,
+} from 'graphile-worker';
 
 import { rebuildGraph } from './rebuild.ts';
 import { parseGraphSyncJob, syncEntity } from './sync.ts';
 
 /**
-What `runGraphJobs` needs: both databases, and optionally a logger.
+What `startGraphWorker` and `runGraphJobs` need: both databases, and optionally
+a logger.
 */
 export interface GraphJobsOptions {
   readonly connectionString: string;
@@ -58,6 +65,35 @@ export async function runGraphJobs({
     concurrency: 1,
     connectionString,
     maxPoolSize: 1,
+    taskList: graphTasks(database, graph),
+    ...(logger !== undefined && { logger }),
+  });
+}
+
+/**
+Starts a worker that runs graph jobs as they're queued, until it's stopped.
+*/
+export async function startGraphWorker({
+  connectionString,
+  database,
+  graph,
+  logger,
+}: GraphJobsOptions): Promise<Runner> {
+  return run({
+    // The graph queue already runs one job at a time; one slot keeps this
+    // worker from holding connections it can't use.
+    concurrency: 1,
+    connectionString,
+    // graphile-worker finishes a job by deleting it and unlocking its queue,
+    // then fetches the next job without waiting for that to commit. On another
+    // connection, the fetch can find the queue still locked by the job just
+    // finished, and the worker then sleeps until its next poll, two seconds
+    // later, unless a new job wakes it. One connection listens for new jobs,
+    // so with two, the queries share the other and run in order, and each
+    // fetch sees the previous job finished.
+    maxPoolSize: 2,
+    // No scheduled jobs, which also keeps it from looking for a crontab file.
+    parsedCronItems: [],
     taskList: graphTasks(database, graph),
     ...(logger !== undefined && { logger }),
   });

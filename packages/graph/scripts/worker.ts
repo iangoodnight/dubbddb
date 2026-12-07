@@ -3,11 +3,10 @@
 // SIGTERM. With `--once`, it projects what is already queued and exits. Run it
 // with `pnpm graph:worker` from the repository root, which reads `.env`.
 import { createDatabase } from '@dubbddb/db';
-import { run } from 'graphile-worker';
 
 import { createGraph } from '../src/driver.ts';
 import { applySchema } from '../src/schema.ts';
-import { graphTasks, runGraphJobs } from '../src/worker.ts';
+import { runGraphJobs, startGraphWorker } from '../src/worker.ts';
 
 const settings = {
   DATABASE_URL: process.env['DATABASE_URL'],
@@ -37,14 +36,10 @@ if (missing.length > 0) {
     if (process.argv.includes('--once')) {
       await runGraphJobs({ connectionString, database, graph });
     } else {
-      // The graph queue already runs one job at a time; one slot keeps this
-      // worker from holding connections it can't use.
-      const runner = await run({
-        concurrency: 1,
+      const runner = await startGraphWorker({
         connectionString,
-        // No scheduled jobs, which also keeps it from looking for a crontab file.
-        parsedCronItems: [],
-        taskList: graphTasks(database, graph),
+        database,
+        graph,
       });
       await runner.promise;
     }

@@ -15,4 +15,9 @@ export {
   schemaStatements,
 } from './schema.ts';
 export { type GraphSyncJob, parseGraphSyncJob, syncEntity } from './sync.ts';
-export { type GraphJobsOptions, graphTasks, runGraphJobs } from './worker.ts';
+export {
+  type GraphJobsOptions,
+  graphTasks,
+  runGraphJobs,
+  startGraphWorker,
+} from './worker.ts';
