@@ -5,7 +5,7 @@ import { defineConfig } from '@inlang/paraglide-js';
 // and the tests all see the same output.
 export default defineConfig({
   emitTsDeclarations: true,
-  outdir: './src/paraglide',
+  outdir: './src/lib/paraglide',
   // A module for each message, which the bundler drops when nothing uses it.
   // Vite's default keeps the messages in virtual modules, which only Vite can
   // load.

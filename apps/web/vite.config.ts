@@ -16,11 +16,17 @@ export default defineConfig({
     // Compiles the messages as project.inlang/paraglide.config.ts says.
     paraglideVitePlugin({ project: './project.inlang' }),
     tanstackStart({
+      // The router, its routes, and the server entry belong to the app layer
+      // (ADR 0011).
       router: {
         // The generated route tree names each route's file in its imports, as
         // every relative import in the workspace does.
         addExtensions: true,
+        entry: 'app/router',
+        generatedRouteTree: 'app/routeTree.gen.ts',
+        routesDirectory: 'app/routes',
       },
+      server: { entry: 'app/server' },
     }),
     react(),
     // The React Compiler memoizes components and hooks as it builds them.

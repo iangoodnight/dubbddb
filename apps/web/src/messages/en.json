@@ -1,0 +1,13 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "errorTitle": "Something went wrong",
+  "notFoundDescription": "There’s nothing at this address.",
+  "notFoundHomeLink": "Go to the home page",
+  "notFoundTitle": "Page not found",
+  "problemNotFound": "The catalog has nothing at this address.",
+  "problemRateLimited": "Too many requests came in at once. Wait a moment, then try again.",
+  "problemUnavailable": "The catalog is unavailable right now. Try again in a few minutes.",
+  "problemUnexpected": "The page couldn’t load. Try again in a few minutes.",
+  "siteDescription": "A fan-curated database of anime dub voice actors, explored as a graph.",
+  "siteName": "dubbddb"
+}

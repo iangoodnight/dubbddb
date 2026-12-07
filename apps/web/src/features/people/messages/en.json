@@ -1,0 +1,23 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "creditCreditedAs": "Credited as {name}",
+  "creditPerson": "Voice actor",
+  "creditProduction": "Version",
+  "creditRole": "Part",
+  "creditWork": "Work",
+  "graphLabel": "Graph of {name}’s roles. The tables below list the same credits.",
+  "graphLegend": "Legend",
+  "graphLoading": "Loading the graph…",
+  "legendCharacter": "Character",
+  "legendCredit": "Credit",
+  "legendPerson": "Voice actor",
+  "legendProduction": "Version",
+  "legendWork": "Work",
+  "personNoRoles": "The catalog has no roles for this person yet.",
+  "personOtherNames": "Other names",
+  "personPageTitle": "{name} · dubbddb",
+  "personRoles": "Roles",
+  "roleBackground": "Background",
+  "roleMain": "Main",
+  "roleSupporting": "Supporting"
+}

@@ -8,7 +8,7 @@ dist/
 # TanStack Router's scratch files from generating the route tree
 .tanstack/
 # Paraglide's compiled messages, and inlang's cache of its plugins
-apps/web/src/paraglide/
+apps/web/src/lib/paraglide/
 apps/web/project.inlang/cache/
 *.tsbuildinfo
 .eslintcache

@@ -1,12 +1,22 @@
-import { writeFile } from 'node:fs/promises';
+import { glob, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 
-import english from '../messages/en.json' with { type: 'json' };
-import { pseudoLocalizeMessages } from '../src/i18n/pseudo-locale.ts';
+import { parseMessageFile, pseudoLocalizeMessages } from './pseudo-localize.ts';
 
-// Writes the pseudo-locale's messages, en-XA, from the English ones. A test
-// fails until the file matches them.
+// Writes the pseudo-locale's messages, en-XA.json, beside the English messages
+// in every messages folder of the app. A test fails until each matches its
+// English.
 const indent = 2;
-await writeFile(
-  new URL('../messages/en-XA.json', import.meta.url),
-  `${JSON.stringify(pseudoLocalizeMessages(english), undefined, indent)}\n`,
-);
+const root = path.join(import.meta.dirname, '..');
+const englishFiles = glob('src/**/messages/en.json', { cwd: root });
+for await (const english of englishFiles) {
+  const source = path.join(root, english);
+  const messages = parseMessageFile(
+    JSON.parse(await readFile(source, 'utf-8')),
+    english,
+  );
+  await writeFile(
+    path.join(path.dirname(source), 'en-XA.json'),
+    `${JSON.stringify(pseudoLocalizeMessages(messages), undefined, indent)}\n`,
+  );
+}

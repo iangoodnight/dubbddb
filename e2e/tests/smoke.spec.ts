@@ -1,8 +1,15 @@
 import { HttpStatus } from '@dubbddb/contracts';
 import { test as base, expect } from '@playwright/test';
 
-import pseudo from '../../apps/web/messages/en-XA.json' with { type: 'json' };
-import english from '../../apps/web/messages/en.json' with { type: 'json' };
+import peoplePseudo from '../../apps/web/src/features/people/messages/en-XA.json' with { type: 'json' };
+import peopleEnglish from '../../apps/web/src/features/people/messages/en.json' with { type: 'json' };
+import appPseudo from '../../apps/web/src/messages/en-XA.json' with { type: 'json' };
+import appEnglish from '../../apps/web/src/messages/en.json' with { type: 'json' };
+
+// The web app's messages, in English and in the pseudo-locale: those of no one
+// feature, and the people feature's.
+const english = { ...appEnglish, ...peopleEnglish };
+const pseudo = { ...appPseudo, ...peoplePseudo };
 
 /**
 The id of Wren Calloway, from the fixtures, which global-setup.ts looks up.

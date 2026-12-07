@@ -8,6 +8,7 @@ import query from '@tanstack/eslint-plugin-query';
 import router from '@tanstack/eslint-plugin-router';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
+import { createConfig } from 'eslint-plugin-boundaries/config';
 import i18next from 'eslint-plugin-i18next';
 import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import packageJson from 'eslint-plugin-package-json';
@@ -61,7 +62,7 @@ export default defineConfig(
     'packages/db/src/schema.ts',
     // TanStack Router writes the route tree as the routes change, and the
     // route files it lists are linted on their own.
-    'apps/web/src/routeTree.gen.ts',
+    'apps/web/src/app/routeTree.gen.ts',
   ]),
   {
     // A disable comment or inline config that no longer does anything fails
@@ -256,6 +257,51 @@ export default defineConfig(
       ],
     },
   },
+  createConfig({
+    // The web app's layout (ADR 0011). Shared code imports only shared code, a
+    // feature imports only shared code, and the app layer imports both. Imports
+    // within one folder go unchecked, and every file in src has to belong to
+    // one of these folders.
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    rules: {
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'disallow',
+          policies: [
+            {
+              allow: { to: { element: { type: ['feature', 'shared'] } } },
+              from: { element: { type: 'app' } },
+            },
+            {
+              allow: { to: { element: { type: 'shared' } } },
+              from: { element: { type: ['feature', 'shared'] } },
+            },
+          ],
+        },
+      ],
+      'boundaries/no-unknown-files': 'error',
+    },
+    settings: {
+      'boundaries/elements': [
+        { pattern: 'apps/web/src/app', type: 'app' },
+        {
+          capture: ['feature'],
+          pattern: 'apps/web/src/features/*',
+          type: 'feature',
+        },
+        {
+          pattern:
+            'apps/web/src/{components,config,hooks,lib,messages,styles,utils}',
+          type: 'shared',
+        },
+      ],
+      'boundaries/include': ['apps/web/src/**'],
+      // Patterns start at the repository's root, whichever folder ESLint runs
+      // from.
+      'boundaries/root-path': import.meta.dirname,
+    },
+  }),
   {
     // Playwright's recommended rules for the end-to-end tests.
     extends: [playwright.configs['flat/recommended']],
@@ -295,7 +341,7 @@ export default defineConfig(
   },
   {
     // inlang names each message file for its locale, as in en-XA.json.
-    files: ['apps/web/messages/*.json'],
+    files: ['apps/web/src/**/messages/*.json'],
     rules: {
       'unicorn/filename-case': [
         'error',

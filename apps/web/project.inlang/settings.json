@@ -4,6 +4,9 @@
   "locales": ["en", "en-XA"],
   "modules": ["./node_modules/@inlang/plugin-message-format/dist/index.js"],
   "plugin.inlang.messageFormat": {
-    "pathPattern": "./messages/{locale}.json"
+    "pathPattern": [
+      "./src/messages/{locale}.json",
+      "./src/features/people/messages/{locale}.json"
+    ]
   }
 }

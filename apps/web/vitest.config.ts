@@ -14,28 +14,29 @@ export default defineConfig({
       // Start inside Paraglide's middleware, nor the graph that Sigma draws
       // with WebGL, which jsdom lacks; the end-to-end test draws it.
       exclude: [
-        'src/paraglide/**',
-        'src/people/neighborhood-graph.tsx',
-        'src/routeTree.gen.ts',
-        'src/server.ts',
+        'src/app/routeTree.gen.ts',
+        'src/app/server.ts',
+        'src/features/people/components/neighborhood-graph.tsx',
+        'src/lib/paraglide/**',
       ],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
       // What the tests cover, rounded down to a whole percent, so it can't
-      // slip. The document in routes/__root.tsx and the route in
-      // routes/people/$id.tsx render only as parts of a whole page, which
-      // these tests don't render.
+      // slip. Two parts go untested here: the document in
+      // app/routes/__root.tsx, which only the end-to-end tests render as a
+      // whole page, and the guard in NameList for a list that Intl formats
+      // with more names than it was given.
       thresholds: {
-        branches: 94,
-        functions: 92,
-        lines: 94,
-        statements: 94,
+        branches: 97,
+        functions: 96,
+        lines: 97,
+        statements: 97,
       },
     },
     // The tests stub fetch, so nothing calls this address.
     env: { VITE_API_URL: 'https://api.dubbddb.test' },
     environment: 'jsdom',
     include: ['test/**/*.test.{ts,tsx}'],
-    setupFiles: ['test/setup.ts'],
+    setupFiles: ['test/support/setup.ts'],
   },
 });

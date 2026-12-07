@@ -1,0 +1,23 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "creditCreditedAs": "[Çŕééðîîţééð ååš {name}]",
+  "creditPerson": "[Ṽööîîçéé ååçţööŕ]",
+  "creditProduction": "[Ṽééŕšîîööñ]",
+  "creditRole": "[Þååŕţ]",
+  "creditWork": "[Ŵööŕķ]",
+  "graphLabel": "[Ĝŕååþĥ ööƒ {name}’š ŕööļééš. Ţĥéé ţååƀļééš ƀééļööŵ ļîîšţ ţĥéé šååɱéé çŕééðîîţš.]",
+  "graphLegend": "[Ļééĝééñð]",
+  "graphLoading": "[Ļööååðîîñĝ ţĥéé ĝŕååþĥ…]",
+  "legendCharacter": "[Çĥååŕååçţééŕ]",
+  "legendCredit": "[Çŕééðîîţ]",
+  "legendPerson": "[Ṽööîîçéé ååçţööŕ]",
+  "legendProduction": "[Ṽééŕšîîööñ]",
+  "legendWork": "[Ŵööŕķ]",
+  "personNoRoles": "[Ţĥéé çååţååļööĝ ĥååš ñöö ŕööļééš ƒööŕ ţĥîîš þééŕšööñ ýééţ.]",
+  "personOtherNames": "[ÖÖţĥééŕ ñååɱééš]",
+  "personPageTitle": "[{name} · ðûûƀƀððƀ]",
+  "personRoles": "[Ŕööļééš]",
+  "roleBackground": "[Ɓååçķĝŕööûûñð]",
+  "roleMain": "[Ṁååîîñ]",
+  "roleSupporting": "[Šûûþþööŕţîîñĝ]"
+}

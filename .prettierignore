@@ -3,4 +3,4 @@ pnpm-lock.yaml
 
 # TanStack Router writes the route tree in its own style, and rewrites it as
 # the routes change.
-apps/web/src/routeTree.gen.ts
+apps/web/src/app/routeTree.gen.ts
