@@ -1,14 +1,21 @@
 import type { Database } from '@dubbddb/db';
+import type { Kysely } from 'kysely';
 import type { Driver } from 'neo4j-driver';
 
-import { type Logger, runOnce, type TaskList } from 'graphile-worker';
-import { type Kysely, sql } from 'kysely';
+import {
+  type Logger,
+  run,
+  type Runner,
+  runOnce,
+  type TaskList,
+} from 'graphile-worker';
 
 import { rebuildGraph } from './rebuild.ts';
 import { parseGraphSyncJob, syncEntity } from './sync.ts';
 
 /**
-What `runGraphJobs` needs: both databases, and optionally a logger.
+What `startGraphWorker` and `runGraphJobs` need: both databases, and optionally
+a logger.
 */
 export interface GraphJobsOptions {
   readonly connectionString: string;
@@ -39,10 +46,14 @@ export function graphTasks(
 }
 
 /**
-Works through the queued graph jobs and returns. graphile-worker's `runOnce`
-can stop after a job or two on a named queue, which still looks locked by the
-job it just finished, so this calls it until no runnable job is left. It also
-stops when a round makes no progress, as when another worker holds the queue.
+Works through the queued graph jobs and returns once no job is left that it
+can run, as when another worker holds the queue. graphile-worker finishes a
+job by deleting it and unlocking its queue, then fetches the next job without
+waiting for that to commit. On separate connections, the fetch can find the
+queue still locked by the job just finished and end the run with jobs left,
+and since `runOnce` can resolve before the commit too, calling it again can
+find the same lock. One connection runs the two queries in order, so each
+fetch sees the previous job finished.
 */
 export async function runGraphJobs({
   connectionString,
@@ -50,31 +61,40 @@ export async function runGraphJobs({
   graph,
   logger,
 }: GraphJobsOptions): Promise<void> {
-  const taskList = graphTasks(database, graph);
-  let remaining = await runnableJobs(database);
-  while (remaining > 0) {
-    await runOnce({
-      concurrency: 1,
-      connectionString,
-      taskList,
-      ...(logger !== undefined && { logger }),
-    });
-    const left = await runnableJobs(database);
-    if (left >= remaining) {
-      return;
-    }
-    remaining = left;
-  }
+  await runOnce({
+    concurrency: 1,
+    connectionString,
+    maxPoolSize: 1,
+    taskList: graphTasks(database, graph),
+    ...(logger !== undefined && { logger }),
+  });
 }
 
 /**
-Counts the graph jobs that could run now.
+Starts a worker that runs graph jobs as they're queued, until it's stopped.
 */
-async function runnableJobs(database: Kysely<Database>): Promise<number> {
-  const { rows } = await sql<{ count: number }>`
-    select count(*)::int as count from graphile_worker.jobs
-    where queue_name = 'graph' and locked_at is null and run_at <= now()
-      and attempts < max_attempts
-  `.execute(database);
-  return rows[0]?.count ?? 0;
+export async function startGraphWorker({
+  connectionString,
+  database,
+  graph,
+  logger,
+}: GraphJobsOptions): Promise<Runner> {
+  return run({
+    // The graph queue already runs one job at a time; one slot keeps this
+    // worker from holding connections it can't use.
+    concurrency: 1,
+    connectionString,
+    // graphile-worker finishes a job by deleting it and unlocking its queue,
+    // then fetches the next job without waiting for that to commit. On another
+    // connection, the fetch can find the queue still locked by the job just
+    // finished, and the worker then sleeps until its next poll, two seconds
+    // later, unless a new job wakes it. One connection listens for new jobs,
+    // so with two, the queries share the other and run in order, and each
+    // fetch sees the previous job finished.
+    maxPoolSize: 2,
+    // No scheduled jobs, which also keeps it from looking for a crontab file.
+    parsedCronItems: [],
+    taskList: graphTasks(database, graph),
+    ...(logger !== undefined && { logger }),
+  });
 }
