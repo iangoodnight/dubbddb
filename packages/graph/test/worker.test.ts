@@ -1,10 +1,19 @@
 import type { EagerResult } from 'neo4j-driver';
 
 import { createDatabase } from '@dubbddb/db';
-import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  inject,
+  it,
+  onTestFinished,
+} from 'vitest';
 
 import { createGraph } from '../src/driver.ts';
-import { reset, runJobs } from './support.ts';
+import { startGraphWorker } from '../src/worker.ts';
+import { reset, runJobs, silent } from './support.ts';
 
 const databaseUrl = inject('databaseUrl');
 const database = createDatabase(databaseUrl);
@@ -39,6 +48,11 @@ function withSlowCommits(url: string): string {
   return slow.href;
 }
 
+/**
+The test database's URL, with slow commits.
+*/
+const slowDatabaseUrl = withSlowCommits(databaseUrl);
+
 describe('runGraphJobs', () => {
   it('runs every queued job, even when commits are slow', async () => {
     await database
@@ -48,7 +62,7 @@ describe('runGraphJobs', () => {
         { name: 'Ada Example', nameLanguage: 'en' },
       ])
       .execute();
-    await runJobs({ ...context, databaseUrl: withSlowCommits(databaseUrl) });
+    await runJobs({ ...context, databaseUrl: slowDatabaseUrl });
     const { records } = await graph.executeQuery<EagerResult<{ name: string }>>(
       'match (person:Person) return person.name as name order by name',
     );
@@ -56,5 +70,40 @@ describe('runGraphJobs', () => {
       'Ada Example',
       'Ada Placeholder',
     ]);
+  });
+});
+
+describe('startGraphWorker', () => {
+  it('runs queued jobs back to back, even when commits are slow', async () => {
+    const names = ['Ada Example', 'Ada Placeholder', 'Ada Sample'];
+    await database
+      .insertInto('person')
+      .values(names.map((name) => ({ name, nameLanguage: 'en' })))
+      .execute();
+    const worker = await startGraphWorker({
+      connectionString: slowDatabaseUrl,
+      database,
+      graph,
+      logger: silent,
+    });
+    onTestFinished(async () => {
+      await worker.stop();
+    });
+    let finished = 0;
+    worker.events.on('job:success', () => {
+      finished += 1;
+    });
+    // A worker that looks for a job and finds none waits for its next poll,
+    // so it should find none only once it has run every queued job.
+    const finishedWhenIdle = await new Promise<number>((resolve) => {
+      worker.events.once('worker:getJob:empty', () => {
+        resolve(finished);
+      });
+    });
+    expect(finishedWhenIdle).toBe(names.length);
+    const { records } = await graph.executeQuery<EagerResult<{ name: string }>>(
+      'match (person:Person) return person.name as name order by name',
+    );
+    expect(records.map((record) => record.get('name'))).toStrictEqual(names);
   });
 });

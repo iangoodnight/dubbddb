@@ -8,7 +8,12 @@ import { applySchema } from '../src/schema.ts';
 import { runGraphJobs } from '../src/worker.ts';
 
 const discard = (): undefined => undefined;
-const silent = new Logger(() => discard);
+
+/**
+A graphile-worker logger that drops what it's given, to keep the test output
+clear.
+*/
+export const silent = new Logger(() => discard);
 
 /**
 The clients a test file shares, and the URL graphile-worker connects with.
