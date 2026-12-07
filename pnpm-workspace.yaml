@@ -10,7 +10,7 @@ catalog:
   # The React Compiler runs as a Babel plugin, through @rolldown/plugin-babel.
   # @vitejs/plugin-react can also run a Rust port of the compiler, which is
   # still experimental.
-  '@babel/core': 7.29.17
+  '@babel/core': 8.1.5
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
   '@commitlint/types': 21.3.0
