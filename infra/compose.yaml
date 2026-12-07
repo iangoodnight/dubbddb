@@ -31,7 +31,7 @@ services:
       start_period: 10s
 
   neo4j:
-    image: neo4j:2026.10.1-community-trixie@sha256:7dbd307cc8f35d6a061cf71659d3d8f783c3db9e8c2f5bb9d54f77921931952a
+    image: neo4j:2026.10.2-community-trixie@sha256:b7e43b361ed07269cd64dc00bfc8127f61606062dcf42fbbf12527071419bcd7
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env}
       # Memory sized for a development machine. The image turns each NEO4J_
