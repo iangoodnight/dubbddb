@@ -17,10 +17,10 @@ catalog:
   '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
   '@eslint-react/eslint-plugin': 5.30.8
   '@eslint/js': 10.0.1
-  '@eslint/json': 2.1.1
+  '@eslint/json': 2.1.2
   '@eslint/markdown': 9.0.0
   '@fastify/cors': 11.4.3
-  '@fastify/helmet': 13.2.0
+  '@fastify/helmet': 13.2.1
   '@fastify/rate-limit': 11.3.0
   # fastify-type-provider-zod lists @fastify/swagger and openapi-types as peer
   # dependencies.
@@ -28,7 +28,7 @@ catalog:
   '@fastify/under-pressure': 9.2.2
   '@goodnight-dev/predicate': 0.5.0
   '@goodnight-dev/react-hooks': 0.18.0
-  '@inlang/paraglide-js': 3.2.2
+  '@inlang/paraglide-js': 3.4.0
   '@inlang/plugin-message-format': 4.6.3
   # Drives the installed Google Chrome, so it downloads no browsers.
   '@playwright/test': 1.65.2
@@ -74,7 +74,7 @@ catalog:
   # The eslint-community fork of eslint-plugin-jsx-a11y, whose own releases
   # don't support ESLint 10 yet.
   eslint-plugin-jsx-a11y-x: 0.2.1
-  eslint-plugin-package-json: 1.14.0
+  eslint-plugin-package-json: 1.15.0
   eslint-plugin-perfectionist: 5.14.0
   eslint-plugin-playwright: 2.12.2
   eslint-plugin-pnpm: 1.9.1
@@ -84,7 +84,7 @@ catalog:
   fast-check: 4.11.0
   fastify: 5.12.8
   fastify-type-provider-zod: 7.0.0
-  graphile-worker: 0.18.0
+  graphile-worker: 0.18.1
   graphology: 0.26.0
   graphology-layout-forceatlas2: 0.10.1
   # graphology and its layout list their types as a peer dependency.
@@ -100,12 +100,12 @@ catalog:
   neo4j-driver: 6.3.2
   openapi-types: 12.1.3
   pg: 8.23.1
-  prettier: 3.10.1
+  prettier: 3.10.2
   react: 19.3.1
   react-dom: 19.3.1
   # @rolldown/plugin-babel lists rolldown as a peer dependency. This is the
   # version Vite resolves.
-  rolldown: 1.3.4
+  rolldown: 1.4.0
   sigma: 4.0.6
   turbo: 2.11.13
   # typescript-eslint 8.74 supports TypeScript up to 6.0, so TypeScript 7
@@ -113,7 +113,7 @@ catalog:
   typescript: 6.0.3
   typescript-eslint: 8.74.0
   # Vitest needs Vite as a peer dependency.
-  vite: 8.4.0
+  vite: 8.4.1
   vitest: 5.1.2
   yaml: 2.9.1
   zod: 4.6.7
