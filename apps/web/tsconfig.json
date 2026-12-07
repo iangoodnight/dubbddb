@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The app runs in browsers and on the server, and Vite bundles it. Its code
+    // stays within ES2024, the level its build targets, which the shared
+    // contracts already need for the RegExp v flag.
+    "jsx": "react-jsx",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "target": "es2024",
+    "types": ["vite/client"]
+  },
+  "include": [
+    "project.inlang/paraglide.config.ts",
+    "src",
+    "test",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
+}

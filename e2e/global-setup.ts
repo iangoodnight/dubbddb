@@ -1,0 +1,191 @@
+import { createDatabase } from '@dubbddb/db';
+import { startNeo4j, startPostgres } from '@dubbddb/testing';
+import { type ChildProcess, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createRequire } from 'node:module';
+import { createServer, type Server } from 'node:net';
+import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const root = path.resolve(import.meta.dirname, '..');
+const apiDirectory = path.join(root, 'apps/api');
+const webDirectory = path.join(root, 'apps/web');
+
+// Vite's command-line entry, run with Node so that stopping it stops Vite.
+const fromWeb = createRequire(path.join(webDirectory, 'package.json'));
+const vite = path.join(
+  path.dirname(fromWeb.resolve('vite/package.json')),
+  'bin/vite.js',
+);
+
+// How long a server may take to answer before the setup gives up, and how
+// often it asks, in milliseconds.
+const readyTimeout = 60_000;
+const readyInterval = 250;
+
+/**
+Brings up what the end-to-end tests run against: Postgres and Neo4j in
+Testcontainers, with the migrations, the fixtures, and the graph built from
+them; the API; and the web app's production build, served by Vite. Each step
+runs the same script that a developer runs. The tests read the web app's
+address and a person's id from the environment. Returns the teardown.
+*/
+export default async function globalSetup(): Promise<() => Promise<void>> {
+  const [postgres, neo4j] = await Promise.all([startPostgres(), startNeo4j()]);
+  const processes: ChildProcess[] = [];
+  const teardown = async (): Promise<void> => {
+    for (const child of processes) {
+      child.kill();
+    }
+    await Promise.all([postgres.stop(), neo4j.stop()]);
+  };
+  try {
+    const environment = {
+      ...process.env,
+      DATABASE_URL: postgres.getConnectionUri(),
+      NEO4J_PASSWORD: neo4j.getPassword(),
+      NEO4J_URI: neo4j.getBoltUri(),
+      NEO4J_USERNAME: neo4j.getUsername(),
+    };
+    await run('scripts/fixtures.ts', {
+      cwd: path.join(root, 'packages/db'),
+      env: environment,
+    });
+    await run('scripts/migrate.ts', {
+      cwd: path.join(root, 'packages/graph'),
+      env: environment,
+    });
+    await run('scripts/rebuild.ts', {
+      cwd: path.join(root, 'packages/graph'),
+      env: environment,
+    });
+
+    const [apiPort, webPort] = await freePorts(['api', 'web'].length);
+    const apiUrl = `http://127.0.0.1:${String(apiPort)}`;
+    const webUrl = `http://127.0.0.1:${String(webPort)}`;
+    processes.push(
+      start('src/server.ts', {
+        cwd: apiDirectory,
+        env: {
+          ...environment,
+          CORS_ORIGINS: webUrl,
+          HOST: '127.0.0.1',
+          LOG_LEVEL: 'warn',
+          PORT: String(apiPort),
+        },
+      }),
+    );
+    await waitFor(`${apiUrl}/health`);
+
+    // The build carries the API's address, so it's built for this run.
+    const webEnvironment = { ...process.env, VITE_API_URL: apiUrl };
+    await run(vite, { cwd: webDirectory, env: webEnvironment }, 'build');
+    processes.push(
+      start(
+        vite,
+        { cwd: webDirectory, env: webEnvironment },
+        'preview',
+        '--host',
+        '127.0.0.1',
+        '--port',
+        String(webPort),
+        '--strictPort',
+      ),
+    );
+    await waitFor(webUrl);
+
+    const database = createDatabase(environment.DATABASE_URL);
+    try {
+      const { id } = await database
+        .selectFrom('person')
+        .select('id')
+        .where('name', '=', 'Wren Calloway')
+        .executeTakeFirstOrThrow();
+      process.env['E2E_PERSON_ID'] = id;
+    } finally {
+      await database.destroy();
+    }
+    process.env['E2E_WEB_URL'] = webUrl;
+    return teardown;
+  } catch (error) {
+    await teardown();
+    throw error;
+  }
+}
+
+/**
+Ports that nothing is listening on, all different.
+*/
+async function freePorts(count: number): Promise<number[]> {
+  const servers: Server[] = Array.from({ length: count }, () =>
+    createServer().listen(0, '127.0.0.1'),
+  );
+  await Promise.all(servers.map(async (server) => once(server, 'listening')));
+  const ports = servers.map((server) => {
+    const address = server.address();
+    if (address === null || typeof address === 'string') {
+      throw new Error('A port was not assigned.');
+    }
+    return address.port;
+  });
+  await Promise.all(
+    servers.map(async (server) => {
+      server.close();
+      await once(server, 'close');
+    }),
+  );
+  return ports;
+}
+
+/**
+Runs `script` with Node to the end, and fails unless it succeeds.
+*/
+async function run(
+  script: string,
+  options: { readonly cwd: string; readonly env: NodeJS.ProcessEnv },
+  ...scriptArguments: string[]
+): Promise<void> {
+  const child = start(script, options, ...scriptArguments);
+  const code = await new Promise<null | number>((resolve, reject) => {
+    child.on('error', reject);
+    child.on('exit', resolve);
+  });
+  if (code !== 0) {
+    throw new Error(
+      `${[script, ...scriptArguments].join(' ')} failed with ${String(code)}.`,
+    );
+  }
+}
+
+/**
+Starts `script` with Node and leaves it running.
+*/
+function start(
+  script: string,
+  options: { readonly cwd: string; readonly env: NodeJS.ProcessEnv },
+  ...scriptArguments: string[]
+): ChildProcess {
+  return spawn(process.execPath, [script, ...scriptArguments], {
+    ...options,
+    stdio: 'inherit',
+  });
+}
+
+/**
+Waits until `url` answers with a success, and fails after `readyTimeout`.
+*/
+async function waitFor(url: string): Promise<void> {
+  const deadline = Date.now() + readyTimeout;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) {
+        return;
+      }
+    } catch {
+      // Not listening yet.
+    }
+    await delay(readyInterval);
+  }
+  throw new Error(`${url} did not answer in time.`);
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@dubbddb/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "End-to-end tests: the web app's production build, against the API and both databases with the fixtures loaded, in Chrome.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "lint": "eslint --max-warnings 0 .",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "devDependencies": {
+    "@dubbddb/contracts": "workspace:*",
+    "@dubbddb/db": "workspace:*",
+    "@dubbddb/testing": "workspace:*",
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:"
+  }
+}

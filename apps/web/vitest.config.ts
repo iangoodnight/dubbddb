@@ -1,0 +1,42 @@
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+
+// The tests render components on their own, without Start's server and client
+// builds, so this config leaves out the plugins in vite.config.ts except
+// React's.
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    coverage: {
+      // Generated code isn't measured: Paraglide compiles the messages, and the
+      // router plugin writes the route tree, whose components are measured on
+      // their own. Neither is server.ts, which only hands each request to
+      // Start inside Paraglide's middleware, nor the graph that Sigma draws
+      // with WebGL, which jsdom lacks; the end-to-end test draws it.
+      exclude: [
+        'src/app/routeTree.gen.ts',
+        'src/app/server.ts',
+        'src/features/people/components/neighborhood-graph.tsx',
+        'src/lib/paraglide/**',
+      ],
+      include: ['src/**'],
+      reporter: [['text', { skipFull: true }], 'html'],
+      // What the tests cover, rounded down to a whole percent, so it can't
+      // slip. Two parts go untested here: the document in
+      // app/routes/__root.tsx, which only the end-to-end tests render as a
+      // whole page, and the guard in NameList for a list that Intl formats
+      // with more names than it was given.
+      thresholds: {
+        branches: 97,
+        functions: 96,
+        lines: 97,
+        statements: 97,
+      },
+    },
+    // The tests stub fetch, so nothing calls this address.
+    env: { VITE_API_URL: 'https://api.dubbddb.test' },
+    environment: 'jsdom',
+    include: ['test/**/*.test.{ts,tsx}'],
+    setupFiles: ['test/support/setup.ts'],
+  },
+});

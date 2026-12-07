@@ -109,11 +109,73 @@ route or a schema in `@dubbddb/contracts`, `pnpm api:openapi` regenerates it,
 without either database. A test fails until it's current, and `pnpm lint` checks
 it with Redocly CLI.
 
+## The web app
+
+`pnpm web:dev` runs the web app at
+[http://localhost:5173](http://localhost:5173) and updates the page in the
+browser as files change. Each page renders on the server first, as it will in
+production. The API's `CORS_ORIGINS` allows this address, so the dev server
+stops with an error when another program holds the port, rather than move to one
+the API would refuse.
+
+The pages read the catalog from the API at `VITE_API_URL`, which `.env.example`
+sets to the address `pnpm api:dev` listens at. A `.env` copied before the web
+app existed needs that line too. With the stack, the fixtures, and the API
+running, a person's page is at `/people/<id>`, with an id from the `person`
+table.
+
+The router plugin rewrites `apps/web/src/app/routeTree.gen.ts` whenever a file
+under `apps/web/src/app/routes` changes. Commit it with the routes: the type
+check reads it, and it lists every route.
+
+`pnpm build` builds the web app for the server and the browser, as CI does.
+
+### Where code goes
+
+The web app's code is organized by feature
+([ADR 0011](../decisions/0011-web-app-layout.md)). Under `apps/web/src`, `app`
+holds the routes, the router, and the server entry. Each feature, such as
+`people`, has a folder in `features` with its API calls, components, utilities,
+and messages. Code that more than one feature uses goes in `components`,
+`config`, `lib`, `messages`, or `styles`. A feature imports only that shared
+code and its own files, and only `app` imports features. The lint fails on an
+import that breaks these rules, and on a file outside these folders.
+
+### Messages
+
+Every string the web app shows a reader lives in a `messages/en.json`
+([ADR 0006](../decisions/0006-internationalization.md)): a feature's own, or
+`apps/web/src/messages/en.json` for text that belongs to no one feature.
+Components call a message by name, as in `m.siteName()`, so each name is unique
+across the app. Paraglide compiles the messages into
+`apps/web/src/lib/paraglide`, which git ignores: `pnpm install`, the dev server,
+the build, and the checks all compile them first. A new messages folder needs
+its path in `apps/web/project.inlang/settings.json`, and a test fails until it
+is there.
+
+After changing an `en.json`, run `pnpm web:pseudo-locale`. It writes
+`en-XA.json` beside each `en.json`: the pseudo-locale, in which every letter is
+accented and every vowel doubled. A test fails until each matches its `en.json`.
+The tests run in the pseudo-locale, so text written into a component fails them.
+To see a page in it, set the locale cookie in the browser's console and reload:
+
+```js
+document.cookie = 'PARAGLIDE_LOCALE=en-XA; path=/';
+```
+
 ## Tests
 
 `pnpm test` starts throwaway Postgres and Neo4j containers through
 Testcontainers, from the same images as the stack, and removes them afterward.
 The tests never touch the stack's data.
+
+`pnpm e2e` runs the Playwright smoke tests in `e2e`, in the installed Google
+Chrome. It starts throwaway containers as well, loads the fixtures, builds the
+graph, starts the API, and builds and serves the web app as it runs in
+production, each on a free port. Every test runs in English and again in the
+pseudo-locale, and fails if the page logs an error. A failed test keeps a trace
+in `e2e/test-results`, which
+`pnpm --filter @dubbddb/e2e exec playwright show-trace` replays.
 
 ## Image updates
 

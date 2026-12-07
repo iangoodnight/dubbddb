@@ -1,24 +1,69 @@
 import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import eslintReact from '@eslint-react/eslint-plugin';
 import eslint from '@eslint/js';
 import json from '@eslint/json';
 import markdown from '@eslint/markdown';
+import paraglide from '@inlang/paraglide-js/eslint';
+import query from '@tanstack/eslint-plugin-query';
+import router from '@tanstack/eslint-plugin-router';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
+import { createConfig } from 'eslint-plugin-boundaries/config';
+import i18next from 'eslint-plugin-i18next';
+import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
+import playwright from 'eslint-plugin-playwright';
 import { configs as pnpm } from 'eslint-plugin-pnpm';
+import reactHooks from 'eslint-plugin-react-hooks';
 import regexp from 'eslint-plugin-regexp';
 import unicorn from 'eslint-plugin-unicorn';
 import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config';
 import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
+// camelCase by default and PascalCase for types. A module-level constant may be
+// PascalCase too, for an enum-like object such as HttpStatus, whose members are
+// UPPER_CASE. Other property names follow what they mirror: environment
+// variables, error codes, worker task names, and quoted HTTP headers.
+const namingConvention = [
+  { format: ['camelCase'], selector: 'default' },
+  { format: ['PascalCase'], selector: 'typeLike' },
+  {
+    format: ['camelCase', 'PascalCase'],
+    modifiers: ['const', 'global'],
+    selector: 'variable',
+  },
+  {
+    format: ['camelCase'],
+    leadingUnderscore: 'allow',
+    selector: 'parameter',
+  },
+  { format: ['camelCase', 'PascalCase'], selector: 'import' },
+  {
+    format: ['camelCase', 'UPPER_CASE', 'snake_case'],
+    selector: ['objectLiteralMethod', 'objectLiteralProperty', 'typeProperty'],
+  },
+  {
+    // An empty list skips the format check, for names that need quotes.
+    format: [],
+    modifiers: ['requiresQuotes'],
+    selector: ['objectLiteralMethod', 'objectLiteralProperty', 'typeProperty'],
+  },
+];
+
 export default defineConfig(
   // Anything git ignores, ESLint ignores too.
   includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
-  // kysely-codegen writes this file. Instead of linting it, a test checks that
-  // it matches the migrated schema, and TypeScript still checks it in full.
-  globalIgnores(['packages/db/src/schema.ts']),
+  globalIgnores([
+    // kysely-codegen writes this file. Instead of linting it, a test checks
+    // that it matches the migrated schema, and TypeScript still checks it in
+    // full.
+    'packages/db/src/schema.ts',
+    // TanStack Router writes the route tree as the routes change, and the
+    // route files it lists are linted on their own.
+    'apps/web/src/app/routeTree.gen.ts',
+  ]),
   {
     // A disable comment or inline config that no longer does anything fails
     // the lint instead of lingering.
@@ -37,7 +82,7 @@ export default defineConfig(
       regexp.configs.recommended,
       eslintComments.recommended,
     ],
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -55,45 +100,7 @@ export default defineConfig(
       '@typescript-eslint/default-param-last': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
       '@typescript-eslint/method-signature-style': 'error',
-      // camelCase by default and PascalCase for types. A module-level
-      // constant may be PascalCase too, for an enum-like object such as
-      // HttpStatus, whose members are UPPER_CASE. Other property names follow
-      // what they mirror: environment variables, error codes, worker task
-      // names, and quoted HTTP headers.
-      '@typescript-eslint/naming-convention': [
-        'error',
-        { format: ['camelCase'], selector: 'default' },
-        { format: ['PascalCase'], selector: 'typeLike' },
-        {
-          format: ['camelCase', 'PascalCase'],
-          modifiers: ['const', 'global'],
-          selector: 'variable',
-        },
-        {
-          format: ['camelCase'],
-          leadingUnderscore: 'allow',
-          selector: 'parameter',
-        },
-        { format: ['camelCase', 'PascalCase'], selector: 'import' },
-        {
-          format: ['camelCase', 'UPPER_CASE', 'snake_case'],
-          selector: [
-            'objectLiteralMethod',
-            'objectLiteralProperty',
-            'typeProperty',
-          ],
-        },
-        {
-          // An empty list skips the format check, for names that need quotes.
-          format: [],
-          modifiers: ['requiresQuotes'],
-          selector: [
-            'objectLiteralMethod',
-            'objectLiteralProperty',
-            'typeProperty',
-          ],
-        },
-      ],
+      '@typescript-eslint/naming-convention': ['error', ...namingConvention],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-loop-func': 'error',
       // A number gets a name: a const, or the key of an object literal. Only
@@ -147,10 +154,164 @@ export default defineConfig(
     },
   },
   {
+    // The web app's React code: React's own rules, the rules of hooks with the
+    // React Compiler's checks, accessibility in JSX, and TanStack Query's and
+    // Router's rules.
+    extends: [
+      eslintReact.configs['strict-type-checked'],
+      reactHooks.configs.flat['recommended-latest'],
+      jsxA11y.configs.strict,
+      query.configs['flat/recommended-strict'],
+      router.configs['flat/recommended'],
+    ],
+    files: ['apps/web/**/*.{ts,tsx}'],
+    rules: {
+      // Components are functions named in PascalCase, and JSX needs the same
+      // of a variable or a property that holds one, as a module's mock does.
+      // Of two equally specific selectors the first applies, so these come
+      // before the shared ones.
+      '@typescript-eslint/naming-convention': [
+        'error',
+        { format: ['camelCase', 'PascalCase'], selector: 'function' },
+        {
+          format: ['camelCase', 'PascalCase'],
+          selector: 'variable',
+          types: ['function'],
+        },
+        {
+          format: ['camelCase', 'PascalCase', 'UPPER_CASE', 'snake_case'],
+          selector: 'objectLiteralProperty',
+          types: ['function'],
+        },
+        {
+          format: ['camelCase', 'PascalCase', 'UPPER_CASE', 'snake_case'],
+          selector: 'objectLiteralMethod',
+        },
+        ...namingConvention,
+      ],
+      // TanStack Router's notFound() and redirect() are made to be thrown.
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        {
+          allow: [
+            {
+              from: 'package',
+              name: ['NotFoundError', 'Redirect'],
+              package: '@tanstack/router-core',
+            },
+          ],
+        },
+      ],
+      // Route options keep the order that TanStack Router's own rule sets,
+      // which its types need, rather than the alphabet's.
+      'perfectionist/sort-objects': [
+        'error',
+        {
+          type: 'unsorted',
+          useConfigurationIf: {
+            callingFunctionNamePattern: '^create(?:File|Root)Route',
+          },
+        },
+        { type: 'natural' },
+      ],
+      // Iterator helpers such as toArray() are ES2025, beyond the browsers the
+      // web app's build targets (ES2024), so a spread stays.
+      'unicorn/prefer-iterator-to-array': 'off',
+      // HTML names the encoding utf-8, as in <meta charset="utf-8">.
+      'unicorn/text-encoding-identifier-case': ['error', { withDash: true }],
+    },
+  },
+  {
+    // Messages are called by name, so a missing message is a type error and
+    // the bundler can drop the ones nothing calls.
+    files: ['apps/web/**/*.{ts,tsx}'],
+    plugins: { paraglide },
+    rules: {
+      'paraglide/no-dynamic-message-access': 'error',
+    },
+  },
+  {
+    // UI text comes from messages (ADR 0006): text in JSX, and the attributes
+    // that a person reads or hears, such as alt text and labels.
+    files: ['apps/web/src/**/*.tsx'],
+    plugins: { i18next },
+    rules: {
+      'i18next/no-literal-string': [
+        'error',
+        {
+          'jsx-attributes': {
+            include: [
+              'alt',
+              'aria-description',
+              'aria-label',
+              'aria-placeholder',
+              'aria-roledescription',
+              'aria-valuetext',
+              'label',
+              'placeholder',
+              'title',
+            ],
+          },
+          mode: 'jsx-only',
+        },
+      ],
+    },
+  },
+  createConfig({
+    // The web app's layout (ADR 0011). Shared code imports only shared code, a
+    // feature imports only shared code, and the app layer imports both. Imports
+    // within one folder go unchecked, and every file in src has to belong to
+    // one of these folders.
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    rules: {
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'disallow',
+          policies: [
+            {
+              allow: { to: { element: { type: ['feature', 'shared'] } } },
+              from: { element: { type: 'app' } },
+            },
+            {
+              allow: { to: { element: { type: 'shared' } } },
+              from: { element: { type: ['feature', 'shared'] } },
+            },
+          ],
+        },
+      ],
+      'boundaries/no-unknown-files': 'error',
+    },
+    settings: {
+      'boundaries/elements': [
+        { pattern: 'apps/web/src/app', type: 'app' },
+        {
+          capture: ['feature'],
+          pattern: 'apps/web/src/features/*',
+          type: 'feature',
+        },
+        {
+          pattern:
+            'apps/web/src/{components,config,hooks,lib,messages,styles,utils}',
+          type: 'shared',
+        },
+      ],
+      'boundaries/include': ['apps/web/src/**'],
+      // Patterns start at the repository's root, whichever folder ESLint runs
+      // from.
+      'boundaries/root-path': import.meta.dirname,
+    },
+  }),
+  {
+    // Playwright's recommended rules for the end-to-end tests.
+    extends: [playwright.configs['flat/recommended']],
+    files: ['e2e/tests/**/*.spec.ts'],
+  },
+  {
     // Vitest's recommended rules, plus rules that keep a focused or skipped
     // test from passing CI unnoticed.
     extends: [vitest.configs.recommended],
-    files: ['**/*.test.ts'],
+    files: ['**/*.test.{ts,tsx}'],
     rules: {
       'vitest/consistent-test-it': [
         'error',
@@ -175,8 +336,18 @@ export default defineConfig(
   },
   {
     // tsconfig and turbo.json files allow comments.
-    files: ['**/tsconfig.json', '**/tsconfig.*.json', 'turbo.json'],
+    files: ['**/tsconfig.json', '**/tsconfig.*.json', '**/turbo.json'],
     language: 'json/jsonc',
+  },
+  {
+    // inlang names each message file for its locale, as in en-XA.json.
+    files: ['apps/web/src/**/messages/*.json'],
+    rules: {
+      'unicorn/filename-case': [
+        'error',
+        { case: 'kebabCase', ignore: [/^[a-z]{2,3}(?:-[A-Z]{2})?\.json$/v] },
+      ],
+    },
   },
   packageJson.configs.recommended,
   packageJson.configs.stylistic,
@@ -207,6 +378,6 @@ export default defineConfig(
   {
     // Formatting belongs to Prettier, so turn off every rule it covers.
     extends: [prettier],
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
   },
 );
