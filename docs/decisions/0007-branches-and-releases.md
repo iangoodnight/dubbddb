@@ -72,3 +72,5 @@ such as one ADR per commit.
   requests
 - [GitHub: about merge methods](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github):
   rebase merges and signature verification
+- [ADR 0012](0012-ruleset-on-main.md): the ruleset that enforces these rules on
+  `main`
