@@ -106,6 +106,78 @@ jobs:
           path: e2e/test-results/
           retention-days: 7
 
+  # The images that staging runs (Dockerfile), built and started against
+  # Postgres and Neo4j from the local stack: the migrations, the graph worker,
+  # the API, and the web app. The tests cover what the code does; this covers
+  # what the images hold.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the API image
+        run: |
+          docker build --target api --build-arg COMMIT_SHA="$GITHUB_SHA" \
+            --tag dubbddb-api .
+
+      # The web app's build carries the API's address. The check below asks
+      # for the home page, which calls no API, so this one is never called.
+      - name: Build the web image
+        run: |
+          docker build --target web \
+            --build-arg VITE_API_URL=http://localhost:8080 --tag dubbddb-web .
+
+      - name: Start Postgres and Neo4j
+        run: |
+          docker compose --file infra/compose.yaml --env-file .env.example \
+            up --detach --wait --wait-timeout 180
+
+      # Each container joins the stack's network and takes these settings
+      # from the step's environment: the values in .env.example.
+      - name: Run the images
+        env:
+          DATABASE_URL: postgresql://dubbddb:local-only-postgres@postgres:5432/dubbddb
+          NEO4J_PASSWORD: local-only-neo4j
+          NEO4J_URI: bolt://neo4j:7687
+          NEO4J_USERNAME: neo4j
+        run: |
+          settings=(--network dubbddb_default --env DATABASE_URL
+            --env NEO4J_PASSWORD --env NEO4J_URI --env NEO4J_USERNAME)
+          docker run --rm "${settings[@]}" dubbddb-api \
+            node packages/db/src/migrate.ts
+          docker run --detach --name worker "${settings[@]}" dubbddb-api \
+            node packages/graph/scripts/worker.ts
+          docker run --detach --name api --publish 127.0.0.1:8080:8080 \
+            "${settings[@]}" dubbddb-api
+          docker run --detach --name web --publish 127.0.0.1:8081:8080 \
+            dubbddb-web
+
+      # GET /health answers 200 once the API reaches both databases. While a
+      # server is starting, Docker accepts connections to its port and closes
+      # them, so curl retries on any error.
+      - name: Check that each one is running
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-all-errors \
+            --retry-delay 2 http://127.0.0.1:8080/health
+          curl --fail --silent --show-error --retry 10 --retry-all-errors \
+            --retry-delay 2 --output /dev/null http://127.0.0.1:8081/
+          test "$(docker inspect --format '{{.State.Running}}' worker)" = true
+
+      - name: Show the containers' logs
+        if: failure()
+        run: |
+          for name in api web worker; do
+            echo "::group::$name"
+            docker logs "$name" || true
+            echo '::endgroup::'
+          done
+
   # A database never runs a migration it has applied again, so a change to a
   # merged migration would only reach databases built after it. A merged
   # migration never changes (packages/db/migrations/README.md), and this job

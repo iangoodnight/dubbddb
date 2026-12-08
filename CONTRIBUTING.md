@@ -139,9 +139,9 @@ their signatures, and a squash merge folds them into one.
 
 A ruleset on `main` enforces this
 ([ADR 0012](docs/decisions/0012-ruleset-on-main.md)): the only merge
-method is a merge commit, the `check`, `e2e`, and `migrations` jobs
-pass on a branch that is up to date with `main`, every review thread
-is resolved, and every commit is signed. Set up
+method is a merge commit, the `check`, `e2e`, `images`, and
+`migrations` jobs pass on a branch that is up to date with `main`,
+every review thread is resolved, and every commit is signed. Set up
 [commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
 before you open a pull request: an unsigned commit blocks the merge.
 

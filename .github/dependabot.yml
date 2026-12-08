@@ -77,3 +77,21 @@ updates:
     ignore:
       - dependency-name: 'postgres'
         update-types: ['version-update:semver-major']
+
+  # The Node image that the deployed images run on, in the root Dockerfile.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    # The images run the Node major in .nvmrc, which CI tests with, so a new
+    # major waits for a planned upgrade of both.
+    ignore:
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']

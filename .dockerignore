@@ -1,0 +1,45 @@
+# Kept out of the images' build context: whatever belongs to one machine, such
+# as dependencies, build output, caches, and environment files, which can hold
+# secrets; the tests, which no image runs; and files no image reads. The
+# Dockerfile copies what each image needs from what is left.
+
+# Version control, CI, docs, infrastructure, and local working folders
+.git
+.github
+.claude
+.planning
+.tmp
+docs
+infra
+
+# Environment files, the example included
+**/.env*
+
+# Dependencies, which each image installs from the lockfile
+**/node_modules
+**/.pnpm-store
+
+# Build output and caches
+**/dist
+**/.turbo
+**/.tanstack
+**/coverage
+**/*.tsbuildinfo
+**/.eslintcache
+apps/web/src/lib/paraglide
+apps/web/project.inlang/cache
+
+# Tests and their output. The end-to-end package's manifest stays, since the
+# install checks every workspace manifest against the lockfile.
+**/test
+e2e/tests
+**/playwright-report
+**/test-results
+**/blob-report
+
+# Logs, editors, and operating systems
+**/*.log
+.idea
+.vscode
+**/.DS_Store
+**/Thumbs.db
