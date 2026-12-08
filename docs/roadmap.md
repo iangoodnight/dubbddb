@@ -20,36 +20,36 @@ and drawn as a graph.
   security, and conduct documents.
 - The founding decisions, recorded as
   [ADRs 0001 to 0007](decisions/README.md).
+- **Local stack:** Postgres 18 and Neo4j Community Edition in a
+  Compose stack, pinned and health-checked, with a local-development
+  guide.
+- **Database:** Kysely, migrations, and Testcontainers helpers;
+  Turborepo for workspace tasks; the catalog schema from
+  [ADR 0002](decisions/0002-catalog-model.md), with UUIDv7 keys; and
+  fictional fixtures, with no real people in test data.
+- **Graph projection:** the Neo4j schema, the graphile-worker sync
+  from [ADR 0003](decisions/0003-graph-projection.md), and
+  `graph:rebuild`, with a property test that syncing step by step and
+  rebuilding produce the same graph.
+- **API:** Fastify with the conventions from
+  [ADR 0005](decisions/0005-http-api-conventions.md), the shared
+  contracts and OpenAPI document from
+  [ADR 0004](decisions/0004-shared-zod-contracts.md), a health route
+  that reports on both databases, a person, and their neighborhood
+  from Neo4j.
+- **Web:** server-rendered pages with TanStack Start
+  ([ADR 0009](decisions/0009-server-rendered-web-app.md)), Radix
+  Themes, internationalization from
+  [ADR 0006](decisions/0006-internationalization.md), a neighborhood
+  drawn with Sigma with a text alternative for screen readers, and
+  Playwright smoke tests that also run in the pseudo-locale.
+- **Staging:** the API, the graph worker, Neo4j, and the web app on
+  Fly.io, with Fly's managed Postgres 18, deployed from `main`
+  ([ADR 0013](decisions/0013-staging-on-fly.md)).
 
 ### Next
 
-1. **Local stack:** Postgres 18 and Neo4j Community Edition in a
-   Compose stack, pinned and health-checked, with scripts to start and
-   stop it and a local-development guide.
-2. **Database:** Kysely with a migration runner and Testcontainers
-   helpers; Turborepo for workspace tasks; the catalog schema from
-   [ADR 0002](decisions/0002-catalog-model.md), with UUIDv7 keys,
-   constraints, and generated types; and fictional development
-   fixtures, with no real people in test data.
-3. **Graph projection**, the riskiest piece, so it comes first: the
-   Neo4j client and its schema migrations, the graphile-worker sync
-   from [ADR 0003](decisions/0003-graph-projection.md), and
-   `graph:rebuild`, with a property test that step-by-step syncing and
-   a full rebuild produce the same graph.
-4. **API:** the Fastify app with the conventions from
-   [ADR 0005](decisions/0005-http-api-conventions.md), the shared
-   contracts and generated OpenAPI from
-   [ADR 0004](decisions/0004-shared-zod-contracts.md), a health route
-   that reports on both databases, and the first two routes: a person,
-   and their neighborhood from Neo4j.
-5. **Web:** the Vite and React app with TanStack Router and Query and
-   Radix Themes; internationalization from
-   [ADR 0006](decisions/0006-internationalization.md); a neighborhood
-   drawn with Sigma, with a text alternative for screen readers; and a
-   Playwright smoke test that also runs in the pseudo-locale.
-6. **Staging:** the API and the worker on Fly from one image, Neo4j on
-   a Fly Machine, managed Postgres, and the web app on Vercel, all
-   deployed from `main`.
+The 0.1.0 release.
 
 ## M1: Curators' beta (0.2.0)
 
