@@ -13,7 +13,7 @@ import { buildGraph, type GraphNode } from '../utils/graph.ts';
 import '@react-sigma/core/lib/style.css';
 
 // How long, in milliseconds, the layout moves the nodes before it settles.
-const layoutDuration = 2000;
+const layoutDuration = 2_000;
 
 // How many rounds the layout runs at once, before the first frame, when the
 // reader has asked for less motion.

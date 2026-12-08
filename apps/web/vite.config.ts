@@ -35,7 +35,7 @@ export default defineConfig({
   server: {
     // The API accepts requests from this origin (CORS_ORIGINS in
     // .env.example).
-    port: 5173,
+    port: 5_173,
     strictPort: true,
   },
 });

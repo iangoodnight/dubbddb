@@ -31,13 +31,13 @@ describe('parseEnvironment', () => {
       },
       host: '127.0.0.1',
       logLevel: 'info',
-      port: 3000,
+      port: 3_000,
       trustProxy: false,
     });
   });
 
   it('reads a list of origins, a port, and a proxy setting', () => {
-    const port = 8443;
+    const port = 8_443;
     const settings = parseEnvironment({
       ...required,
       CORS_ORIGINS: 'https://dubbddb.example, https://staging.dubbddb.example',
