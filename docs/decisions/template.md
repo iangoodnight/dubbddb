@@ -5,15 +5,15 @@
 
 ## Context
 
-The problem that calls for a decision, and the forces at play: technical,
-organizational, and practical. Keep it factual: the situation as it is, not as
-it should be.
+The problem that calls for a decision, and the forces at play:
+technical, organizational, and practical. Keep it factual: the
+situation as it is, not as it should be.
 
 ## Decision
 
-The choice, stated as if it is being made now: "dubbddb uses X." Be specific
-enough that someone reading this in a year could make the same choice without
-the surrounding history.
+The choice, stated as if it is being made now: "dubbddb uses X." Be
+specific enough that someone reading this in a year could make the
+same choice without the surrounding history.
 
 ## Considered alternatives
 
@@ -24,8 +24,8 @@ List only options that were genuinely on the table.
 
 ## Consequences
 
-What gets easier, what gets harder, and which new constraints come with the
-decision. Every decision has tradeoffs; name them.
+What gets easier, what gets harder, and which new constraints come
+with the decision. Every decision has tradeoffs; name them.
 
 ## Links
 

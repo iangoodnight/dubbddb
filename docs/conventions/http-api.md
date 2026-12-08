@@ -1,22 +1,23 @@
 # HTTP API conventions
 
-The API follows the HTTP RFCs as written: RFC 9110 for semantics, RFC 9111 for
-caching, RFC 5789 and RFC 7396 for `PATCH`, and RFC 9457 for errors. Where they
-leave a choice, this page makes it, as
-[ADR 0005](../decisions/0005-http-api-conventions.md) decided. A route that
-breaks one of these rules has a bug.
+The API follows the HTTP RFCs as written: RFC 9110 for semantics, RFC
+9111 for caching, RFC 5789 and RFC 7396 for `PATCH`, and RFC 9457 for
+errors. Where they leave a choice, this page makes it, as
+[ADR 0005](../decisions/0005-http-api-conventions.md) decided. A route
+that breaks one of these rules has a bug.
 
-`apps/api/src/conventions.ts` applies the rules that every route shares, and the
-API's tests walk the route table, so a new route follows them without extra
-work.
+`apps/api/src/conventions.ts` applies the rules that every route
+shares, and the API's tests walk the route table, so a new route
+follows them without extra work.
 
 ## URLs
 
-- Resources live under `/v1`. `/health`, which monitors poll, sits outside it.
+- Resources live under `/v1`. `/health`, which monitors poll, sits
+  outside it.
 - Paths are nouns, collections are plural, and paths stay shallow:
   `/v1/people/{id}`, not a chain of parents.
-- Something that each resource has one of is a singular noun under it, such as
-  `/v1/people/{id}/neighborhood`.
+- Something that each resource has one of is a singular noun under it,
+  such as `/v1/people/{id}/neighborhood`.
 - Path segments are lowercase, with hyphens between words.
 - Ids are the catalog's UUIDs.
 
@@ -24,45 +25,51 @@ work.
 
 - JSON, with camelCase member names
   ([ADR 0008](../decisions/0008-name-casing.md)).
-- A Zod schema in `@dubbddb/contracts` defines every request and response
-  ([ADR 0004](../decisions/0004-shared-zod-contracts.md)), and the route
-  validates against it.
-- Data only, never UI text. Errors carry codes that the web app turns into
-  messages ([ADR 0006](../decisions/0006-internationalization.md)).
+- A Zod schema in `@dubbddb/contracts` defines every request and
+  response ([ADR 0004](../decisions/0004-shared-zod-contracts.md)),
+  and the route validates against it.
+- Data only, never UI text. Errors carry codes that the web app turns
+  into messages
+  ([ADR 0006](../decisions/0006-internationalization.md)).
 - Dates and times are ISO 8601 strings in UTC.
 - A member with no value is left out rather than sent as `null`.
 
 ## Methods
 
-- `HEAD` works wherever `GET` does, and `OPTIONS` works on every path that some
-  route answers, with `204` and `Allow`.
+- `HEAD` works wherever `GET` does, and `OPTIONS` works on every path
+  that some route answers, with `204` and `Allow`.
 - A method that a path doesn't support gets `405`, with `Allow`.
-- `PATCH` accepts JSON Merge Patch (`application/merge-patch+json`) only,
-  advertises it in `Accept-Patch`, and answers anything else with `415`. In a
-  patch, `null` clears a nullable member. `null` for a required member, or a
-  member the resource doesn't have, is a `422`.
+- `PATCH` accepts JSON Merge Patch (`application/merge-patch+json`)
+  only, advertises it in `Accept-Patch`, and answers anything else
+  with `415`. In a patch, `null` clears a nullable member. `null` for
+  a required member, or a member the resource doesn't have, is a
+  `422`.
 - Work that isn't idempotent is a `POST` to a noun, such as
   `/v1/auth/password-reset`. `DELETE` carries no content.
 
 ## Caching
 
-- Every `GET` route declares the `Cache-Control` of its successful responses, as
-  `config.cacheControl`. The API refuses to start with a `GET` route that
-  doesn't.
-- Reads of the catalog and the graph never depend on the session. They're
-  `public`, with a lifetime chosen per route, so a CDN can store them. Responses
-  that depend on the session are `private`, and account and auth responses are
+- Every `GET` route declares the `Cache-Control` of its successful
+  responses, as `config.cacheControl`. The API refuses to start with a
+  `GET` route that doesn't.
+- Reads of the catalog and the graph never depend on the session.
+  They're `public`, with a lifetime chosen per route, so a CDN can
+  store them. Responses that depend on the session are `private`, and
+  account and auth responses are `no-store`.
+- Errors, and anything else that isn't a successful read, are
   `no-store`.
-- Errors, and anything else that isn't a successful read, are `no-store`.
-- Every successful `GET` and `HEAD` carries a strong `ETag`, the SHA-256 of its
-  body. A request whose `If-None-Match` matches it gets `304 Not Modified`, with
-  the same `ETag` and `Cache-Control`. No `Last-Modified` is sent.
-- Writes compare `If-Match` and `If-None-Match` with the same hash of the
-  current representation, and answer `412` when the condition fails.
+- Every successful `GET` and `HEAD` carries a strong `ETag`, the
+  SHA-256 of its body. A request whose `If-None-Match` matches it gets
+  `304 Not Modified`, with the same `ETag` and `Cache-Control`. No
+  `Last-Modified` is sent.
+- Writes compare `If-Match` and `If-None-Match` with the same hash of
+  the current representation, and answer `412` when the condition
+  fails.
 
 ## Errors
 
-Every error is `application/problem+json` (RFC 9457), with these members:
+Every error is `application/problem+json` (RFC 9457), with these
+members:
 
 | Member     | Holds                                                          |
 | ---------- | -------------------------------------------------------------- |
@@ -73,8 +80,8 @@ Every error is `application/problem+json` (RFC 9457), with these members:
 | `code`     | The stable code that clients act on                            |
 | `instance` | `urn:uuid:` and the request's id, which the logs carry as well |
 
-`title` and `detail` are English and meant for developers. The web app shows its
-own message for each `code`. The problem types so far:
+`title` and `detail` are English and meant for developers. The web app
+shows its own message for each `code`. The problem types so far:
 
 | `code`               | Status | When                                                                  |
 | -------------------- | ------ | --------------------------------------------------------------------- |
@@ -85,101 +92,106 @@ own message for each `code`. The problem types so far:
 | `internal_error`     | 500    | Something unexpected failed. Its message stays in the logs.           |
 | `unavailable`        | 503    | The API is shedding load. `Retry-After` says when to retry.           |
 
-`@dubbddb/contracts` holds the codes, with each one's status and title. A new
-kind of problem adds a code there and a row here.
+`@dubbddb/contracts` holds the codes, with each one's status and
+title. A new kind of problem adds a code there and a row here.
 
 ## The OpenAPI document
 
-`apps/api/openapi.json` describes the API in OpenAPI 3.1, for consumers and
-rendered docs. It's generated from the routes' Zod schemas, as
-[ADR 0004](../decisions/0004-shared-zod-contracts.md) decided, and committed, so
-a change to the API shows up in review. A test fails until `pnpm api:openapi`
-has regenerated it.
+`apps/api/openapi.json` describes the API in OpenAPI 3.1, for
+consumers and rendered docs. It's generated from the routes' Zod
+schemas, as [ADR 0004](../decisions/0004-shared-zod-contracts.md)
+decided, and committed, so a change to the API shows up in review. A
+test fails until `pnpm api:openapi` has regenerated it.
 
-[Redocly CLI](https://redocly.com/docs/cli/) lints the document with every one
-of its built-in rules, plus custom rules for the conventions on this page.
-`apps/api/redocly.yaml` lists the few rules that are configured or off, and why.
-`pnpm lint` and `pnpm check` run it, and so does the pre-commit hook when the
-document changes.
+[Redocly CLI](https://redocly.com/docs/cli/) lints the document with
+every one of its built-in rules, plus custom rules for the conventions
+on this page. `apps/api/redocly.yaml` lists the few rules that are
+configured or off, and why. `pnpm lint` and `pnpm check` run it, and
+so does the pre-commit hook when the document changes.
 
 - Every operation has an `operationId` in camelCase, a `summary`, a
-  `description`, and one tag from the list in `apps/api/src/openapi.ts`.
-- Every response has a description. A route documents its responses as OpenAPI
-  response objects, with `jsonResponse()` for a JSON body.
-- A route lists the errors particular to it with `problemResponse()`, such as a
-  `404` for an id it doesn't know, and spreads `problemResponses` into the rest:
-  problem details for any other `4XX` or `5XX`.
-- A schema that clients would refer to by name gets one in PascalCase with
-  `.meta({ id })` in `@dubbddb/contracts`, such as `Problem`. Members are
-  camelCase, and each scalar member gets a description and an example with
-  `.meta({ description, examples })`. Redocly checks each example against its
-  schema.
-- Response schemas are open to new members. Zod closes every object in a
-  response's schema with `additionalProperties: false`, and the document leaves
-  that out, so a client generated from it accepts the members that
-  [compatible changes](#compatibility) add. Request schemas stay as strict as
-  their Zod schemas.
-- No operation needs credentials yet, which the document states with an empty
-  `security`. Its only server so far is the local one.
-- The document's version is the API's, the version `GET /health` reports.
+  `description`, and one tag from the list in
+  `apps/api/src/openapi.ts`.
+- Every response has a description. A route documents its responses as
+  OpenAPI response objects, with `jsonResponse()` for a JSON body.
+- A route lists the errors particular to it with `problemResponse()`,
+  such as a `404` for an id it doesn't know, and spreads
+  `problemResponses` into the rest: problem details for any other
+  `4XX` or `5XX`.
+- A schema that clients would refer to by name gets one in PascalCase
+  with `.meta({ id })` in `@dubbddb/contracts`, such as `Problem`.
+  Members are camelCase, and each scalar member gets a description and
+  an example with `.meta({ description, examples })`. Redocly checks
+  each example against its schema.
+- Response schemas are open to new members. Zod closes every object in
+  a response's schema with `additionalProperties: false`, and the
+  document leaves that out, so a client generated from it accepts the
+  members that [compatible changes](#compatibility) add. Request
+  schemas stay as strict as their Zod schemas.
+- No operation needs credentials yet, which the document states with
+  an empty `security`. Its only server so far is the local one.
+- The document's version is the API's, the version `GET /health`
+  reports.
 
 ## Cross-origin requests
 
-Pages from the origins in `CORS_ORIGINS` may call the API. A preflight learns
-the path's methods and the request headers `Content-Type`, `If-Match`, and
-`If-None-Match`, and the browser may reuse it for ten minutes. Responses expose
-`ETag` and `Retry-After` to those pages.
+Pages from the origins in `CORS_ORIGINS` may call the API. A preflight
+learns the path's methods and the request headers `Content-Type`,
+`If-Match`, and `If-None-Match`, and the browser may reuse it for ten
+minutes. Responses expose `ETag` and `Retry-After` to those pages.
 
 ## Limits
 
 - Each client may make 300 requests a minute. `/health` is exempt.
-- When the event loop falls behind, the API sheds load with `503 unavailable`
-  until it catches up.
+- When the event loop falls behind, the API sheds load with
+  `503 unavailable` until it catches up.
 
 ## Request ids
 
-Every request gets a random UUID. Its log lines carry it, and so does any
-problem's `instance`, so a reported error leads to its logs. The API never takes
-an id from a request header.
+Every request gets a random UUID. Its log lines carry it, and so does
+any problem's `instance`, so a reported error leads to its logs. The
+API never takes an id from a request header.
 
 ## Compatibility
 
-Within `/v1`, the API only grows, so a client written against it keeps working.
-These changes may ship at any time:
+Within `/v1`, the API only grows, so a client written against it keeps
+working. These changes may ship at any time:
 
 - New routes, and new methods on existing paths.
-- New members in a response body, problem details included, and new response
-  headers.
+- New members in a response body, problem details included, and new
+  response headers.
 - New values in an enum that the API sends, and new problem codes.
-- Requests that accept more: a new optional parameter or member whose absence
-  keeps the old behavior, or a looser limit.
-- New wording in `title` and `detail`, and a new order of an object's members.
+- Requests that accept more: a new optional parameter or member whose
+  absence keeps the old behavior, or a looser limit.
+- New wording in `title` and `detail`, and a new order of an object's
+  members.
 
 Anything else breaks clients:
 
-- Removing or renaming a route, a parameter, a member, a response header, an
-  enum value, or a problem code.
-- Changing a member's type, format, or meaning, or leaving out a member that
-  responses always carried.
-- Requests that accept less: a new required parameter or member, or a tighter
-  limit.
+- Removing or renaming a route, a parameter, a member, a response
+  header, an enum value, or a problem code.
+- Changing a member's type, format, or meaning, or leaving out a
+  member that responses always carried.
+- Requests that accept less: a new required parameter or member, or a
+  tighter limit.
 - A different status or problem code for the same outcome.
 
-From the public launch (1.0.0), a breaking change waits for `/v2`, or goes
-through the deprecation policy that
-[#15](https://github.com/iangoodnight/dubbddb/issues/15) will set. Until then,
-the web app is the only client, and a breaking change may ship within `/v1`
-along with the web app's side of it.
+From the public launch (1.0.0), a breaking change waits for `/v2`, or
+goes through the deprecation policy that
+[#15](https://github.com/iangoodnight/dubbddb/issues/15) will set.
+Until then, the web app is the only client, and a breaking change may
+ship within `/v1` along with the web app's side of it.
 
 A client keeps working across compatible changes if it:
 
-- Ignores members it doesn't know. The OpenAPI document's response schemas allow
-  them, and RFC 9457 already asks this of problem details.
-- Handles an enum value it doesn't know, such as a new kind of alias, rather
-  than failing.
-- Falls back on the status for a problem code it doesn't know: a `4XX` says the
-  request is at fault, and a `5XX` that the API is.
+- Ignores members it doesn't know. The OpenAPI document's response
+  schemas allow them, and RFC 9457 already asks this of problem
+  details.
+- Handles an enum value it doesn't know, such as a new kind of alias,
+  rather than failing.
+- Falls back on the status for a problem code it doesn't know: a `4XX`
+  says the request is at fault, and a `5XX` that the API is.
 - Never parses `title` or `detail`.
 
-The web app follows these rules too, since a page loaded before a deploy keeps
-calling the API after it.
+The web app follows these rules too, since a page loaded before a
+deploy keeps calling the API after it.

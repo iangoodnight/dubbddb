@@ -1,107 +1,119 @@
 # Contributing to dubbddb
 
-dubbddb is in early development, and most of what exists so far is tooling. This
-guide covers how work is planned, committed, and merged.
+dubbddb is in early development, and most of what exists so far is
+tooling. This guide covers how work is planned, committed, and merged.
 
-Everyone taking part agrees to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-Report security problems privately, as [SECURITY.md](SECURITY.md) describes, not
-in an issue.
+Everyone taking part agrees to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security problems
+privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.
 
 ## Setup
 
-Follow the [Development](README.md#development) steps in the README: Node 26,
-pnpm 12, and `pnpm install`, which also installs the git hooks. The hooks run on
-every commit and push:
+Follow the [Development](README.md#development) steps in the README:
+Node 26, pnpm 12, and `pnpm install`, which also installs the git
+hooks. The hooks run on every commit and push:
 
 - **pre-commit:** ESLint fixes and Prettier formats the staged files.
 - **commit-msg:** commitlint checks the message.
-- **pre-push:** `pnpm check` runs the format check, lint, and type check.
+- **pre-push:** `pnpm check` runs the format check, lint, and type
+  check.
 
-`pnpm test` runs the tests. They start their own Postgres and Neo4j in Docker
-through Testcontainers, apart from the local stack, so Docker has to be running.
-CI runs them on every pull request.
+`pnpm test` runs the tests. They start their own Postgres and Neo4j in
+Docker through Testcontainers, apart from the local stack, so Docker
+has to be running. CI runs them on every pull request.
 
-`pnpm test` also measures coverage: how much of each package's `src` its tests
-run, apart from generated files and entry points such as the API's `server.ts`.
-Each package prints the files that its tests don't fully cover, and writes an
-HTML report to its `coverage/` folder. Its `vitest.config.ts` sets thresholds
-for statements, branches, functions, and lines, and the tests fail when coverage
-falls below any of them. When your tests cover more, raise the thresholds to the
-new figures, rounded down to a whole percent, in the same pull request. Lower
-one only when removing tested code brings a figure down, and say so in the
-commit message. Running a single test file with `pnpm exec vitest run` skips
-coverage, since part of a package's tests can't meet its thresholds.
+`pnpm test` also measures coverage: how much of each package's `src`
+its tests run, apart from generated files and entry points such as the
+API's `server.ts`. Each package prints the files that its tests don't
+fully cover, and writes an HTML report to its `coverage/` folder. Its
+`vitest.config.ts` sets thresholds for statements, branches,
+functions, and lines, and the tests fail when coverage falls below any
+of them. When your tests cover more, raise the thresholds to the new
+figures, rounded down to a whole percent, in the same pull request.
+Lower one only when removing tested code brings a figure down, and say
+so in the commit message. Running a single test file with
+`pnpm exec vitest run` skips coverage, since part of a package's tests
+can't meet its thresholds.
 
-`pnpm check` and `pnpm test` run through Turborepo, which caches each package's
-results in `.turbo/` and reruns a task only when its inputs change. Turborepo
-sends anonymous usage data unless you run `pnpm exec turbo telemetry disable` or
-set `TURBO_TELEMETRY_DISABLED=1`.
+`pnpm check` and `pnpm test` run through Turborepo, which caches each
+package's results in `.turbo/` and reruns a task only when its inputs
+change. Turborepo sends anonymous usage data unless you run
+`pnpm exec turbo telemetry disable` or set
+`TURBO_TELEMETRY_DISABLED=1`.
 
 ## Dependencies
 
-Every dependency version lives in the catalog in `pnpm-workspace.yaml`, and
-manifests refer to it with `catalog:`. pnpm installs a release only once it is
-three days old, except for `@goodnight-dev` packages, and refuses a release
-whose trust level is lower than the package's earlier releases. Dependabot
-proposes updates every Monday.
+Every dependency version lives in the catalog in
+`pnpm-workspace.yaml`, and manifests refer to it with `catalog:`. pnpm
+installs a release only once it is three days old, except for
+`@goodnight-dev` packages, and refuses a release whose trust level is
+lower than the package's earlier releases. Dependabot proposes updates
+every Monday.
 
 ## Code style
 
-ESLint and Prettier settle most questions of style, at their strictest settings,
-and Redocly CLI lints the API's OpenAPI document with every one of its rules.
-The pre-commit hook fixes what it can. A few conventions are worth knowing
-before the linters point them out:
+ESLint and Prettier settle most questions of style, at their strictest
+settings, and Redocly CLI lints the API's OpenAPI document with every
+one of its rules. The pre-commit hook fixes what it can. A few
+conventions are worth knowing before the linters point them out:
 
-- **Names:** camelCase for variables, functions, and properties, and PascalCase
-  for types. A module-level constant is camelCase too, unless it's an enum-like
-  object such as `HttpStatus`, which is PascalCase with UPPER_CASE members.
-  Property names that mirror an outside format keep it, such as environment
-  variables, error codes, and HTTP headers. Postgres names its tables and
-  columns in snake_case, and Kysely converts
+- **Names:** camelCase for variables, functions, and properties, and
+  PascalCase for types. A module-level constant is camelCase too,
+  unless it's an enum-like object such as `HttpStatus`, which is
+  PascalCase with UPPER_CASE members. Property names that mirror an
+  outside format keep it, such as environment variables, error codes,
+  and HTTP headers. Postgres names its tables and columns in
+  snake_case, and Kysely converts
   ([ADR 0008](docs/decisions/0008-name-casing.md)).
-- **Numbers:** every number gets a name, as a `const` or as the key of an object
-  literal. Only -1, 0, and 1 go without one. HTTP status codes come from
-  `HttpStatus` in `@dubbddb/contracts`.
-- **Complexity:** a function's cyclomatic complexity is at most 10, in tests
-  too. Split a function that grows past it.
-- **Loops that await:** `await` inside a loop is an error. Steps that must run
-  one at a time, such as rows that later rows point to or statements in one
-  transaction, go through `inOrder` from `@dubbddb/db`, which says so where it's
-  called. Steps that can overlap run together with `Promise.all`.
+- **Numbers:** every number gets a name, as a `const` or as the key of
+  an object literal. Only -1, 0, and 1 go without one. HTTP status
+  codes come from `HttpStatus` in `@dubbddb/contracts`.
+- **Complexity:** a function's cyclomatic complexity is at most 10, in
+  tests too. Split a function that grows past it.
+- **Loops that await:** `await` inside a loop is an error. Steps that
+  must run one at a time, such as rows that later rows point to or
+  statements in one transaction, go through `inOrder` from
+  `@dubbddb/db`, which says so where it's called. Steps that can
+  overlap run together with `Promise.all`.
 - **HTTP routes:** follow the
   [HTTP API conventions](docs/conventions/http-api.md).
-- **Overrides:** when a rule has to give way, break it at one site, a line or a
-  function, and never for a file or the whole repository. The disable directive
-  names the rule and says why after `--`. A reason that needs several lines goes
-  in an `/* eslint-disable */` block comment, with `/* eslint-enable */` after
-  the site. Performance is a reason, and an override for it cites the benchmark
+- **Overrides:** when a rule has to give way, break it at one site, a
+  line or a function, and never for a file or the whole repository.
+  The disable directive names the rule and says why after `--`. A
+  reason that needs several lines goes in an `/* eslint-disable */`
+  block comment, with `/* eslint-enable */` after the site.
+  Performance is a reason, and an override for it cites the benchmark
   that shows the difference.
 
 ## Workflow
 
-Each piece of work starts as an issue, opened from one of the forms: feature
-request, task, or bug report. Branch off `main` with a name made of the
-Conventional Commits type, the issue number, and a short slug:
+Each piece of work starts as an issue, opened from one of the forms:
+feature request, task, or bug report. Branch off `main` with a name
+made of the Conventional Commits type, the issue number, and a short
+slug:
 
 ```text
 <type>/<issue>-<slug>
 ```
 
-For example, `feat/12-actor-page`. One issue gets one branch and one pull
-request. Keep pull requests small enough to review in one sitting.
+For example, `feat/12-actor-page`. One issue gets one branch and one
+pull request. Keep pull requests small enough to review in one
+sitting.
 
 ## Commits
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/), and
+Commits follow
+[Conventional Commits](https://www.conventionalcommits.org/), and
 commitlint enforces the format:
 
-- The header is `type(scope): subject`, at most 72 characters, with the subject
-  in the imperative and no closing period.
-- A scope is optional. When there is one, it must be one of the scopes listed in
-  `commitlint.config.ts`, such as `api`, `db`, or `web`.
+- The header is `type(scope): subject`, at most 72 characters, with
+  the subject in the imperative and no closing period.
+- A scope is optional. When there is one, it must be one of the scopes
+  listed in `commitlint.config.ts`, such as `api`, `db`, or `web`.
 - The body says why the change is needed, not only what it does.
-- The last line is a `Refs: #<issue>` trailer that names the issue. It links the
-  commit to the issue without closing it; the pull request closes it.
+- The last line is a `Refs: #<issue>` trailer that names the issue. It
+  links the commit to the issue without closing it; the pull request
+  closes it.
 
 ```text
 feat(web): add the actor page
@@ -114,24 +126,25 @@ Refs: #12
 
 ## Pull requests
 
-Push the branch and open a pull request against `main`. The template asks for
-`Closes #<issue>` in the description, which closes the issue when the pull
-request merges, and for what changed, why, and how it was checked.
+Push the branch and open a pull request against `main`. The template
+asks for `Closes #<issue>` in the description, which closes the issue
+when the pull request merges, and for what changed, why, and how it
+was checked.
 
-CI runs `pnpm check` on every push to the pull request. Merge once it passes,
-with **Create a merge commit**, which keeps every commit and its signature.
-GitHub's rebase merge re-creates the commits without their signatures, and a
-squash merge folds them into one.
+CI runs `pnpm check` on every push to the pull request. Merge once it
+passes, with **Create a merge commit**, which keeps every commit and
+its signature. GitHub's rebase merge re-creates the commits without
+their signatures, and a squash merge folds them into one.
 
 A ruleset on `main` enforces this
-([ADR 0012](docs/decisions/0012-ruleset-on-main.md)): the only merge method is a
-merge commit, the `check`, `e2e`, and `migrations` jobs pass on a branch that is
-up to date with `main`, every review thread is resolved, and every commit is
-signed. Set up
+([ADR 0012](docs/decisions/0012-ruleset-on-main.md)): the only merge
+method is a merge commit, the `check`, `e2e`, and `migrations` jobs
+pass on a branch that is up to date with `main`, every review thread
+is resolved, and every commit is signed. Set up
 [commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
 before you open a pull request: an unsigned commit blocks the merge.
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the
-[MIT License](LICENSE), the license of this repository.
+By contributing, you agree that your contributions are licensed under
+the [MIT License](LICENSE), the license of this repository.

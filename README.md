@@ -3,32 +3,35 @@
 [![CI](https://github.com/iangoodnight/dubbddb/actions/workflows/ci.yml/badge.svg)](https://github.com/iangoodnight/dubbddb/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Pronounced "dubbed DB." A fan-curated database of anime dub voice actors,
-explored as a graph: who voiced whom, in which dub, and how any two actors are
-connected through the shows they share.
+Pronounced "dubbed DB." A fan-curated database of anime dub voice
+actors, explored as a graph: who voiced whom, in which dub, and how
+any two actors are connected through the shows they share.
 
-> **Status:** early development. The walking skeleton (milestone M0 in the
-> [roadmap](docs/roadmap.md)) is in progress, and nothing is deployed yet.
+> **Status:** early development. The walking skeleton (milestone M0 in
+> the [roadmap](docs/roadmap.md)) is in progress, and nothing is
+> deployed yet.
 
 ## Stack
 
 TypeScript end to end, in a pnpm workspace:
 
 - **Web:** Vite and React, with Sigma.js drawing the graph.
-- **API:** Fastify, with request and response schemas shared as Zod schemas, and
-  described in OpenAPI 3.1 in [`apps/api/openapi.json`](apps/api/openapi.json).
-- **Data:** Postgres is the system of record. Neo4j holds a read model of the
-  credit graph that can be rebuilt from Postgres at any time.
+- **API:** Fastify, with request and response schemas shared as Zod
+  schemas, and described in OpenAPI 3.1 in
+  [`apps/api/openapi.json`](apps/api/openapi.json).
+- **Data:** Postgres is the system of record. Neo4j holds a read model
+  of the credit graph that can be rebuilt from Postgres at any time.
 
-The [architecture decision records](docs/decisions/README.md) explain each of
-these choices and the alternatives considered.
+The [architecture decision records](docs/decisions/README.md) explain
+each of these choices and the alternatives considered.
 
 ## Development
 
-Requires Node 26 (see `.nvmrc`), pnpm 12, Docker, and Google Chrome for the
-end-to-end tests. Older pnpm versions can fail to switch to the version pinned
-in `package.json`, or add their own entries to `pnpm-lock.yaml`, so
-[update pnpm](https://pnpm.io/installation) first.
+Requires Node 26 (see `.nvmrc`), pnpm 12, Docker, and Google Chrome
+for the end-to-end tests. Older pnpm versions can fail to switch to
+the version pinned in `package.json`, or add their own entries to
+`pnpm-lock.yaml`, so [update pnpm](https://pnpm.io/installation)
+first.
 
 ```sh
 pnpm install   # dependencies, plus the git hooks
@@ -38,11 +41,12 @@ pnpm e2e       # the web app's smoke tests in Chrome, against the whole stack
 ```
 
 Postgres and Neo4j run locally in Docker.
-[Local development](docs/recipes/local-development.md) shows how to start them
-and run the API and the web app.
+[Local development](docs/recipes/local-development.md) shows how to
+start them and run the API and the web app.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how work moves from an issue to a
-merged pull request, and the commit format the git hooks check.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how work moves from an
+issue to a merged pull request, and the commit format the git hooks
+check.
 
 ## License
 
