@@ -91,7 +91,7 @@ describe('credit', () => {
     await rolledBack(database, async (transaction) => {
       await insertCredit(transaction, await seed(transaction));
       await expect(checkDeferredConstraints(transaction)).rejects.toThrow(
-        /cites no source/,
+        /cites no source/v,
       );
     });
   });
@@ -110,7 +110,7 @@ describe('credit', () => {
           .deleteFrom('creditSource')
           .where('creditId', '=', credit)
           .execute(),
-      ).rejects.toThrow(/would cite no source/);
+      ).rejects.toThrow(/would cite no source/v);
     });
   });
 
@@ -119,7 +119,7 @@ describe('credit', () => {
       const ids = await seed(transaction);
       await insertCredit(transaction, ids);
       await expect(insertCredit(transaction, ids)).rejects.toThrow(
-        /credit_person_id_character_id_production_id_key/,
+        /credit_person_id_character_id_production_id_key/v,
       );
     });
   });
@@ -143,7 +143,7 @@ describe('production', () => {
           .insertInto('production')
           .values({ ...original, name: 'Another original' })
           .execute(),
-      ).rejects.toThrow(/production_one_original_per_work/);
+      ).rejects.toThrow(/production_one_original_per_work/v);
     });
   });
 });
@@ -158,7 +158,7 @@ describe('names and language tags', () => {
             .insertInto('person')
             .values({ name, nameLanguage: 'en' })
             .execute(),
-        ).rejects.toThrow(/domain label/);
+        ).rejects.toThrow(/domain label/v);
       });
     },
   );
@@ -186,7 +186,7 @@ describe('names and language tags', () => {
             .insertInto('person')
             .values({ name: 'Ada Placeholder', nameLanguage: tag })
             .execute(),
-        ).rejects.toThrow(/domain language_tag/);
+        ).rejects.toThrow(/domain language_tag/v);
       });
     },
   );

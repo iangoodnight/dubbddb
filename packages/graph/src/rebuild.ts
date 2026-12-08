@@ -1,6 +1,6 @@
-import type { Database } from '@dubbddb/db';
 import type { Kysely } from 'kysely';
 
+import { type Database, inOrder } from '@dubbddb/db';
 import { type Driver, type EagerResult, int, type Integer } from 'neo4j-driver';
 
 import { cypher } from './cypher.ts';
@@ -47,40 +47,56 @@ export async function rebuildGraph(
   await clearGraph(graph, batchSize);
   await applySchema(graph);
   const counts = { character: 0, credit: 0, person: 0, production: 0, work: 0 };
-  for (const entity of rebuildOrder) {
-    let after = beforeFirstId;
-    let pageSize = batchSize;
-    while (pageSize === batchSize) {
-      const rows = await readRows(database, entity, {
-        after,
-        limit: batchSize,
-      });
-      if (rows.length > 0) {
-        await writeBatch(graph, entity, rows);
-        counts[entity] += rows.length;
-        after = rows.at(-1)?.id ?? after;
-      }
-      pageSize = rows.length;
-    }
-  }
+  await inOrder(rebuildOrder, async (entity) => {
+    counts[entity] = await copyRows({ batchSize, database, entity, graph });
+  });
   return counts;
 }
 
 /**
-Deletes every node and relationship, a batch at a time.
+Deletes every node and relationship, a batch at a time, until none are left.
 */
 async function clearGraph(graph: Driver, batchSize: number): Promise<void> {
-  let deleted: number;
-  do {
-    const { records } = await graph.executeQuery<
-      EagerResult<{ deleted: Integer }>
-    >(
-      cypher`match (node) with node limit $limit detach delete node
-        return count(*) as deleted`,
-      { limit: int(batchSize) },
-    );
-    deleted = records[0]?.get('deleted').toNumber() ?? 0;
-  } while (deleted > 0);
+  const { records } = await graph.executeQuery<
+    EagerResult<{ deleted: Integer }>
+  >(
+    cypher`match (node) with node limit $limit detach delete node
+      return count(*) as deleted`,
+    { limit: int(batchSize) },
+  );
+  const deleted = records[0]?.get('deleted').toNumber() ?? 0;
+  if (deleted > 0) {
+    await clearGraph(graph, batchSize);
+  }
+}
+
+/**
+Copies one table's rows to the graph a page at a time, in id order, from the
+row after `after`, and returns how many it copied. Each page starts after the
+last row of the page before it, so a full page is followed by the next.
+*/
+async function copyRows(
+  copy: {
+    readonly batchSize: number;
+    readonly database: Kysely<Database>;
+    readonly entity: GraphEntity;
+    readonly graph: Driver;
+  },
+  after = beforeFirstId,
+): Promise<number> {
+  const rows = await readRows(copy.database, copy.entity, {
+    after,
+    limit: copy.batchSize,
+  });
+  const last = rows.at(-1);
+  if (last === undefined) {
+    return 0;
+  }
+  await writeBatch(copy.graph, copy.entity, rows);
+  const copied = rows.length;
+  return copied < copy.batchSize
+    ? copied
+    : copied + (await copyRows(copy, last.id));
 }
 
 /**

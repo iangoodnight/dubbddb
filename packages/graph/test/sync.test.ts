@@ -1,6 +1,6 @@
 import type { EagerResult } from 'neo4j-driver';
 
-import { createDatabase } from '@dubbddb/db';
+import { createDatabase, inOrder } from '@dubbddb/db';
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
@@ -168,9 +168,9 @@ describe('syncEntity', () => {
       { entity: 'person', id: ids.person },
       { entity: 'work', id: ids.work },
     ];
-    for (const job of jobs) {
+    await inOrder(jobs, async (job) => {
       await syncEntity(database, graph, job);
-    }
+    });
     expect(await snapshot(graph)).toStrictEqual(expected);
   });
 });

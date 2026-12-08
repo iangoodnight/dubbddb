@@ -141,28 +141,15 @@ export function applyConventions(app: App): void {
   });
 
   app.addHook('onSend', async (request, reply, payload) => {
-    const isRead = request.method === 'GET' || request.method === 'HEAD';
-    const isSuccess = isSuccessful(reply.statusCode);
     if (!reply.hasHeader('cache-control')) {
-      const routePolicy =
-        isRead && isSuccess
-          ? request.routeOptions.config.cacheControl
-          : undefined;
-      void reply.header('cache-control', routePolicy ?? 'no-store');
+      void reply.header('cache-control', cacheControlOf(request, reply));
     }
     if (
-      isRead &&
+      isRead(request) &&
       reply.statusCode === HttpStatus.OK &&
       (typeof payload === 'string' || Buffer.isBuffer(payload))
     ) {
-      const tag = await hashOf(payload);
-      void reply.header('etag', `"${tag}"`);
-      if (isNotModified(request.headers['if-none-match'], tag)) {
-        // A 304 keeps the 200's validators and caching headers. Node sends no
-        // body with it, and the Content-Length Fastify sets is the 200's, as
-        // RFC 9110 allows.
-        void reply.code(HttpStatus.NOT_MODIFIED).removeHeader('content-type');
-      }
+      await applyEntityTag(request, reply, payload);
     }
     return payload;
   });
@@ -188,6 +175,37 @@ function answerOptions(
       .header('access-control-max-age', String(preflightMaxAge));
   }
   return reply.code(HttpStatus.NO_CONTENT).send();
+}
+
+/**
+Gives a successful read a strong ETag, hashed from its body, and answers 304
+instead when the request's If-None-Match names that tag.
+*/
+async function applyEntityTag(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  payload: Buffer | string,
+): Promise<void> {
+  const tag = await hashOf(payload);
+  void reply.header('etag', `"${tag}"`);
+  if (isNotModified(request.headers['if-none-match'], tag)) {
+    // A 304 keeps the 200's validators and caching headers. Node sends no body
+    // with it, and the Content-Length Fastify sets is the 200's, as RFC 9110
+    // allows.
+    void reply.code(HttpStatus.NOT_MODIFIED).removeHeader('content-type');
+  }
+}
+
+/**
+The Cache-Control of a response whose route set none: the route's own for a
+successful read, and `no-store` for anything else.
+*/
+function cacheControlOf(request: FastifyRequest, reply: FastifyReply): string {
+  const routePolicy =
+    isRead(request) && isSuccessful(reply.statusCode)
+      ? request.routeOptions.config.cacheControl
+      : undefined;
+  return routePolicy ?? 'no-store';
 }
 
 /**
@@ -221,6 +239,13 @@ function isNotModified(header: string | undefined, tag: string): boolean {
     }
   }
   return false;
+}
+
+/**
+Whether a request reads: GET, or HEAD, which Fastify answers as it answers GET.
+*/
+function isRead(request: FastifyRequest): boolean {
+  return request.method === 'GET' || request.method === 'HEAD';
 }
 
 /**

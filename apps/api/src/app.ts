@@ -74,7 +74,7 @@ const defaultRateLimit = { max: 300, timeWindow: 60_000 };
 How long each database has to answer `GET /health` unless `buildApp` is told
 otherwise, in milliseconds.
 */
-const defaultHealthCheckTimeout = 2000;
+const defaultHealthCheckTimeout = 2_000;
 
 /**
 Builds the API without listening, so tests can send it requests with
@@ -103,7 +103,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   });
   await app.register(helmet);
   await app.register(underPressure, {
-    maxEventLoopDelay: 1000,
+    maxEventLoopDelay: 1_000,
     maxEventLoopUtilization: 0.98,
     pressureHandler: handlePressure,
   });

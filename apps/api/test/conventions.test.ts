@@ -77,14 +77,16 @@ describe('every route', () => {
     '%s answers other methods with 405 and Allow',
     async (pattern, allowed) => {
       const refused = everyMethod.filter((method) => !allowed.includes(method));
-      for (const method of refused) {
-        const response = await app.inject({ method, url: pathFor(pattern) });
-        expect(response.statusCode).toBe(HttpStatus.METHOD_NOT_ALLOWED);
-        expect(response.headers.allow).toBe(allowed.join(', '));
-        expect(problemSchema.parse(response.json())).toMatchObject({
-          code: 'method_not_allowed',
-        });
-      }
+      await Promise.all(
+        refused.map(async (method) => {
+          const response = await app.inject({ method, url: pathFor(pattern) });
+          expect(response.statusCode).toBe(HttpStatus.METHOD_NOT_ALLOWED);
+          expect(response.headers.allow).toBe(allowed.join(', '));
+          expect(problemSchema.parse(response.json())).toMatchObject({
+            code: 'method_not_allowed',
+          });
+        }),
+      );
     },
   );
 

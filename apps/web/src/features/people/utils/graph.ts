@@ -78,17 +78,8 @@ export function buildGraph(
 }
 
 function labelOf(attributes: NodeAttributes): string | undefined {
-  switch (attributes.kind) {
-    case 'character':
-    case 'person':
-    case 'production': {
-      return attributes.name;
-    }
-    case 'credit': {
-      return undefined;
-    }
-    case 'work': {
-      return attributes.title;
-    }
+  if (attributes.kind === 'credit') {
+    return undefined;
   }
+  return attributes.kind === 'work' ? attributes.title : attributes.name;
 }

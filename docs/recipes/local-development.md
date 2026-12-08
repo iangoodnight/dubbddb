@@ -1,29 +1,32 @@
 # Local development
 
-dubbddb runs against a local Postgres and a local Neo4j, which Docker Compose
-starts from `infra/compose.yaml`.
+dubbddb runs against a local Postgres and a local Neo4j, which Docker
+Compose starts from `infra/compose.yaml`.
 
 ## Requirements
 
-- Node 26 and pnpm 12, as the [README](../../README.md#development) describes.
+- Node 26 and pnpm 12, as the [README](../../README.md#development)
+  describes.
 - Docker with Compose v2.
 
 ## First run
 
-Copy the example environment. Its values work as they are, and they're only for
-this machine:
+Copy the example environment. Its values work as they are, and they're
+only for this machine:
 
 ```sh
 cp .env.example .env
 ```
 
-Start the stack. The command returns once both databases report healthy:
+Start the stack. The command returns once both databases report
+healthy:
 
 ```sh
 pnpm stack:up
 ```
 
-The first run downloads the Postgres and Neo4j images, about 550 MB together.
+The first run downloads the Postgres and Neo4j images, about 550 MB
+together.
 
 ## Connecting
 
@@ -33,131 +36,140 @@ The first run downloads the Postgres and Neo4j images, about 550 MB together.
 | Neo4j Browser | [http://localhost:7474](http://localhost:7474) | `neo4j` and `NEO4J_PASSWORD`            |
 | Neo4j Bolt    | `bolt://localhost:7687`                        | `neo4j` and `NEO4J_PASSWORD`            |
 
-Both databases listen on the loopback address only. Postgres uses port 5433
-rather than 5432, so it can run beside another local Postgres. If a port is
-already in use, change it in `.env`.
+Both databases listen on the loopback address only. Postgres uses port
+5433 rather than 5432, so it can run beside another local Postgres. If
+a port is already in use, change it in `.env`.
 
 ## Everyday commands
 
 - `pnpm stack:logs` follows both databases' logs.
 - `pnpm stack:down` stops the stack and keeps its data.
-- `pnpm stack:down --volumes` stops the stack and deletes its data, for a fresh
-  start. Do this after changing a password in `.env`, because both databases set
-  their passwords only when their data is first created.
+- `pnpm stack:down --volumes` stops the stack and deletes its data,
+  for a fresh start. Do this after changing a password in `.env`,
+  because both databases set their passwords only when their data is
+  first created.
 
 ## Migrations
 
-`pnpm db:migrate` applies pending migrations to the database at `DATABASE_URL`,
-which `.env.example` points at the local stack.
-[`packages/db/migrations`](../../packages/db/migrations/README.md) explains how
-to write one, and `pnpm db:codegen` regenerates the Kysely types afterward.
+`pnpm db:migrate` applies pending migrations to the database at
+`DATABASE_URL`, which `.env.example` points at the local stack.
+[`packages/db/migrations`](../../packages/db/migrations/README.md)
+explains how to write one, and `pnpm db:codegen` regenerates the
+Kysely types afterward.
 
-`pnpm graph:migrate` applies the graph's schema to the stack's Neo4j: a
-uniqueness constraint on the id of each kind of node. Every statement in it is
-idempotent, so it can run any number of times.
+`pnpm graph:migrate` applies the graph's schema to the stack's Neo4j:
+a uniqueness constraint on the id of each kind of node. Every
+statement in it is idempotent, so it can run any number of times.
 
 ## Fixtures
 
-`pnpm db:fixtures` applies pending migrations and loads a small, fictional
-catalog: four works, ten people, and their credits, including a series with two
-English dubs and a character who appears in two works. It loads only into a
-database on this machine, and only into an empty catalog;
-`pnpm db:fixtures --reset` replaces what's there. No real person appears in the
-fixtures or the tests.
+`pnpm db:fixtures` applies pending migrations and loads a small,
+fictional catalog: four works, ten people, and their credits,
+including a series with two English dubs and a character who appears
+in two works. It loads only into a database on this machine, and only
+into an empty catalog; `pnpm db:fixtures --reset` replaces what's
+there. No real person appears in the fixtures or the tests.
 
 ## The graph worker
 
-Every write to the catalog queues a job, in the same transaction, to copy that
-row into Neo4j. `pnpm graph:worker` runs the worker that does the copying, and
-keeps running until you stop it; `pnpm graph:worker --once` works through the
-queue and exits. After loading the fixtures, run it once to fill the graph.
+Every write to the catalog queues a job, in the same transaction, to
+copy that row into Neo4j. `pnpm graph:worker` runs the worker that
+does the copying, and keeps running until you stop it;
+`pnpm graph:worker --once` works through the queue and exits. After
+loading the fixtures, run it once to fill the graph.
 
-The jobs share graphile-worker's `graph` queue, which runs one job at a time
-even when several workers are running. A job copies its row as it is when the
-job runs, so the graph ends up matching Postgres whatever order the jobs run in.
+The jobs share graphile-worker's `graph` queue, which runs one job at
+a time even when several workers are running. A job copies its row as
+it is when the job runs, so the graph ends up matching Postgres
+whatever order the jobs run in.
 
 ## Rebuilding the graph
 
-`pnpm graph:rebuild` deletes everything in Neo4j and copies every row from
-Postgres again. Run it when the graph has drifted from Postgres, or after
-`pnpm db:fixtures --reset`, which empties the tables with `TRUNCATE` and so
-queues no jobs to delete the old nodes.
+`pnpm graph:rebuild` deletes everything in Neo4j and copies every row
+from Postgres again. Run it when the graph has drifted from Postgres,
+or after `pnpm db:fixtures --reset`, which empties the tables with
+`TRUNCATE` and so queues no jobs to delete the old nodes.
 
-The rebuild runs as a job in the `graph` queue, so it can't overlap a copy. The
-command works through the queue itself, unless a running `pnpm graph:worker`
-takes the job first; then it says the rebuild is queued, and the worker's log
-shows when it finishes.
+The rebuild runs as a job in the `graph` queue, so it can't overlap a
+copy. The command works through the queue itself, unless a running
+`pnpm graph:worker` takes the job first; then it says the rebuild is
+queued, and the worker's log shows when it finishes.
 
 ## The API
 
-`pnpm api:dev` runs the API at [http://localhost:3000](http://localhost:3000)
-against the stack, and restarts it when a file changes. `GET /health` reports
-whether it reaches both databases:
+`pnpm api:dev` runs the API at
+[http://localhost:3000](http://localhost:3000) against the stack, and
+restarts it when a file changes. `GET /health` reports whether it
+reaches both databases:
 
 ```sh
 curl http://localhost:3000/health
 ```
 
-It answers 200 with `"status": "ok"` when both databases answer, and 503
-otherwise. Every error comes back as problem details (RFC 9457), with a `code`
-that the web app turns into a message.
-[HTTP API conventions](../conventions/http-api.md) lists the rules every route
-follows.
+It answers 200 with `"status": "ok"` when both databases answer, and
+503 otherwise. Every error comes back as problem details (RFC 9457),
+with a `code` that the web app turns into a message.
+[HTTP API conventions](../conventions/http-api.md) lists the rules
+every route follows.
 
-`apps/api/openapi.json` describes every route in OpenAPI 3.1. After changing a
-route or a schema in `@dubbddb/contracts`, `pnpm api:openapi` regenerates it,
-without either database. A test fails until it's current, and `pnpm lint` checks
-it with Redocly CLI.
+`apps/api/openapi.json` describes every route in OpenAPI 3.1. After
+changing a route or a schema in `@dubbddb/contracts`,
+`pnpm api:openapi` regenerates it, without either database. A test
+fails until it's current, and `pnpm lint` checks it with Redocly CLI.
 
 ## The web app
 
 `pnpm web:dev` runs the web app at
-[http://localhost:5173](http://localhost:5173) and updates the page in the
-browser as files change. Each page renders on the server first, as it will in
-production. The API's `CORS_ORIGINS` allows this address, so the dev server
-stops with an error when another program holds the port, rather than move to one
-the API would refuse.
+[http://localhost:5173](http://localhost:5173) and updates the page in
+the browser as files change. Each page renders on the server first, as
+it will in production. The API's `CORS_ORIGINS` allows this address,
+so the dev server stops with an error when another program holds the
+port, rather than move to one the API would refuse.
 
-The pages read the catalog from the API at `VITE_API_URL`, which `.env.example`
-sets to the address `pnpm api:dev` listens at. A `.env` copied before the web
-app existed needs that line too. With the stack, the fixtures, and the API
-running, a person's page is at `/people/<id>`, with an id from the `person`
-table.
+The pages read the catalog from the API at `VITE_API_URL`, which
+`.env.example` sets to the address `pnpm api:dev` listens at. A `.env`
+copied before the web app existed needs that line too. With the stack,
+the fixtures, and the API running, a person's page is at
+`/people/<id>`, with an id from the `person` table.
 
-The router plugin rewrites `apps/web/src/app/routeTree.gen.ts` whenever a file
-under `apps/web/src/app/routes` changes. Commit it with the routes: the type
-check reads it, and it lists every route.
+The router plugin rewrites `apps/web/src/app/routeTree.gen.ts`
+whenever a file under `apps/web/src/app/routes` changes. Commit it
+with the routes: the type check reads it, and it lists every route.
 
-`pnpm build` builds the web app for the server and the browser, as CI does.
+`pnpm build` builds the web app for the server and the browser, as CI
+does.
 
 ### Where code goes
 
 The web app's code is organized by feature
-([ADR 0011](../decisions/0011-web-app-layout.md)). Under `apps/web/src`, `app`
-holds the routes, the router, and the server entry. Each feature, such as
-`people`, has a folder in `features` with its API calls, components, utilities,
-and messages. Code that more than one feature uses goes in `components`,
-`config`, `lib`, `messages`, or `styles`. A feature imports only that shared
-code and its own files, and only `app` imports features. The lint fails on an
+([ADR 0011](../decisions/0011-web-app-layout.md)). Under
+`apps/web/src`, `app` holds the routes, the router, and the server
+entry. Each feature, such as `people`, has a folder in `features` with
+its API calls, components, utilities, and messages. Code that more
+than one feature uses goes in `components`, `config`, `lib`,
+`messages`, or `styles`. A feature imports only that shared code and
+its own files, and only `app` imports features. The lint fails on an
 import that breaks these rules, and on a file outside these folders.
 
 ### Messages
 
 Every string the web app shows a reader lives in a `messages/en.json`
-([ADR 0006](../decisions/0006-internationalization.md)): a feature's own, or
-`apps/web/src/messages/en.json` for text that belongs to no one feature.
-Components call a message by name, as in `m.siteName()`, so each name is unique
-across the app. Paraglide compiles the messages into
-`apps/web/src/lib/paraglide`, which git ignores: `pnpm install`, the dev server,
-the build, and the checks all compile them first. A new messages folder needs
-its path in `apps/web/project.inlang/settings.json`, and a test fails until it
-is there.
+([ADR 0006](../decisions/0006-internationalization.md)): a feature's
+own, or `apps/web/src/messages/en.json` for text that belongs to no
+one feature. Components call a message by name, as in `m.siteName()`,
+so each name is unique across the app. Paraglide compiles the messages
+into `apps/web/src/lib/paraglide`, which git ignores: `pnpm install`,
+the dev server, the build, and the checks all compile them first. A
+new messages folder needs its path in
+`apps/web/project.inlang/settings.json`, and a test fails until it is
+there.
 
 After changing an `en.json`, run `pnpm web:pseudo-locale`. It writes
-`en-XA.json` beside each `en.json`: the pseudo-locale, in which every letter is
-accented and every vowel doubled. A test fails until each matches its `en.json`.
-The tests run in the pseudo-locale, so text written into a component fails them.
-To see a page in it, set the locale cookie in the browser's console and reload:
+`en-XA.json` beside each `en.json`: the pseudo-locale, in which every
+letter is accented and every vowel doubled. A test fails until each
+matches its `en.json`. The tests run in the pseudo-locale, so text
+written into a component fails them. To see a page in it, set the
+locale cookie in the browser's console and reload:
 
 ```js
 document.cookie = 'PARAGLIDE_LOCALE=en-XA; path=/';
@@ -166,21 +178,22 @@ document.cookie = 'PARAGLIDE_LOCALE=en-XA; path=/';
 ## Tests
 
 `pnpm test` starts throwaway Postgres and Neo4j containers through
-Testcontainers, from the same images as the stack, and removes them afterward.
-The tests never touch the stack's data.
+Testcontainers, from the same images as the stack, and removes them
+afterward. The tests never touch the stack's data.
 
-`pnpm e2e` runs the Playwright smoke tests in `e2e`, in the installed Google
-Chrome. It starts throwaway containers as well, loads the fixtures, builds the
-graph, starts the API, and builds and serves the web app as it runs in
-production, each on a free port. Every test runs in English and again in the
-pseudo-locale, and fails if the page logs an error. A failed test keeps a trace
-in `e2e/test-results`, which
+`pnpm e2e` runs the Playwright smoke tests in `e2e`, in the installed
+Google Chrome. It starts throwaway containers as well, loads the
+fixtures, builds the graph, starts the API, and builds and serves the
+web app as it runs in production, each on a free port. Every test runs
+in English and again in the pseudo-locale, and fails if the page logs
+an error. A failed test keeps a trace in `e2e/test-results`, which
 `pnpm --filter @dubbddb/e2e exec playwright show-trace` replays.
 
 ## Image updates
 
-The images are pinned to exact versions and digests. Dependabot proposes updates
-every Monday, once a release is three days old. It skips new major versions of
-Postgres, which need a data migration and are upgraded on purpose. Neo4j holds
-only a read model, so after a Neo4j upgrade its data can be deleted and rebuilt
-from Postgres with `pnpm graph:rebuild`.
+The images are pinned to exact versions and digests. Dependabot
+proposes updates every Monday, once a release is three days old. It
+skips new major versions of Postgres, which need a data migration and
+are upgraded on purpose. Neo4j holds only a read model, so after a
+Neo4j upgrade its data can be deleted and rebuilt from Postgres with
+`pnpm graph:rebuild`.

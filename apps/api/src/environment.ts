@@ -15,7 +15,7 @@ export type LogLevel = (typeof logLevels)[number];
 /**
 The port the API listens on when PORT isn't set.
 */
-export const defaultPort = 3000;
+export const defaultPort = 3_000;
 
 /**
 The highest TCP port.

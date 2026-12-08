@@ -1,4 +1,4 @@
-import { createDatabase } from '@dubbddb/db';
+import { createDatabase, inOrder } from '@dubbddb/db';
 import fc from 'fast-check';
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
@@ -133,136 +133,140 @@ interface CreditRow {
 }
 
 /**
+One kind of step, with the fields it carries.
+*/
+type StepOf<Kind extends Step['kind']> = Extract<Step, { readonly kind: Kind }>;
+
+async function addCharacter(catalog: Catalog): Promise<void> {
+  const { id } = await database
+    .insertInto('character')
+    .values({ name: catalog.name('Character'), nameLanguage: 'en' })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  catalog.characters.push(id);
+}
+
+async function addCredit(
+  catalog: Catalog,
+  step: StepOf<'addCredit'>,
+): Promise<void> {
+  const person = pick(catalog.people, step.person);
+  const character = pick(catalog.characters, step.character);
+  const production = pick(catalog.productions, step.production);
+  if (
+    person === undefined ||
+    character === undefined ||
+    production === undefined ||
+    hasCredit(catalog, person, character, production)
+  ) {
+    return;
+  }
+  const id = await database.transaction().execute(async (transaction) => {
+    const credit = await transaction
+      .insertInto('credit')
+      .values({
+        characterId: character,
+        personId: person,
+        productionId: production,
+        role: step.role,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await transaction
+      .insertInto('creditSource')
+      .values({ creditId: credit.id, sourceId: catalog.source })
+      .execute();
+    return credit.id;
+  });
+  catalog.credits.push({ character, id, person, production });
+}
+
+async function addPerson(catalog: Catalog): Promise<void> {
+  const { id } = await database
+    .insertInto('person')
+    .values({ name: catalog.name('Person'), nameLanguage: 'en' })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  catalog.people.push(id);
+}
+
+async function addProduction(
+  catalog: Catalog,
+  step: StepOf<'addProduction'>,
+): Promise<void> {
+  const work = pick(catalog.works, step.work);
+  if (work === undefined) {
+    return;
+  }
+  const isOriginal = step.original && !work.hasOriginal;
+  const { id } = await database
+    .insertInto('production')
+    .values({
+      isOriginal,
+      language: isOriginal ? 'ja' : 'en',
+      name: catalog.name('Production'),
+      workId: work.id,
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  work.hasOriginal ||= isOriginal;
+  catalog.productions.push(id);
+}
+
+async function addWork(catalog: Catalog): Promise<void> {
+  const { id } = await database
+    .insertInto('work')
+    .values({
+      medium: 'anime',
+      title: catalog.name('Work'),
+      titleLanguage: 'en',
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  catalog.works.push({ hasOriginal: false, id });
+}
+
+/**
 Applies one step. An edit goes to Postgres, whose triggers queue the sync jobs;
 a worker pass runs the jobs queued so far.
 */
 async function apply(catalog: Catalog, step: Step): Promise<void> {
   switch (step.kind) {
     case 'addCharacter': {
-      const { id } = await database
-        .insertInto('character')
-        .values({ name: catalog.name('Character'), nameLanguage: 'en' })
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      catalog.characters.push(id);
-      return;
+      await addCharacter(catalog);
+      break;
     }
     case 'addCredit': {
-      const person = pick(catalog.people, step.person);
-      const character = pick(catalog.characters, step.character);
-      const production = pick(catalog.productions, step.production);
-      if (
-        person === undefined ||
-        character === undefined ||
-        production === undefined ||
-        hasCredit(catalog, person, character, production)
-      ) {
-        return;
-      }
-      const id = await database.transaction().execute(async (transaction) => {
-        const credit = await transaction
-          .insertInto('credit')
-          .values({
-            characterId: character,
-            personId: person,
-            productionId: production,
-            role: step.role,
-          })
-          .returning('id')
-          .executeTakeFirstOrThrow();
-        await transaction
-          .insertInto('creditSource')
-          .values({ creditId: credit.id, sourceId: catalog.source })
-          .execute();
-        return credit.id;
-      });
-      catalog.credits.push({ character, id, person, production });
-      return;
+      await addCredit(catalog, step);
+      break;
     }
     case 'addPerson': {
-      const { id } = await database
-        .insertInto('person')
-        .values({ name: catalog.name('Person'), nameLanguage: 'en' })
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      catalog.people.push(id);
-      return;
+      await addPerson(catalog);
+      break;
     }
     case 'addProduction': {
-      const work = pick(catalog.works, step.work);
-      if (work === undefined) {
-        return;
-      }
-      const isOriginal = step.original && !work.hasOriginal;
-      const { id } = await database
-        .insertInto('production')
-        .values({
-          isOriginal,
-          language: isOriginal ? 'ja' : 'en',
-          name: catalog.name('Production'),
-          workId: work.id,
-        })
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      work.hasOriginal ||= isOriginal;
-      catalog.productions.push(id);
-      return;
+      await addProduction(catalog, step);
+      break;
     }
     case 'addWork': {
-      const { id } = await database
-        .insertInto('work')
-        .values({
-          medium: 'anime',
-          title: catalog.name('Work'),
-          titleLanguage: 'en',
-        })
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      catalog.works.push({ hasOriginal: false, id });
-      return;
+      await addWork(catalog);
+      break;
     }
     case 'deleteCredit': {
-      const credit = pick(catalog.credits, step.credit);
-      if (credit === undefined) {
-        return;
-      }
-      await database.deleteFrom('credit').where('id', '=', credit.id).execute();
-      catalog.credits.splice(catalog.credits.indexOf(credit), 1);
-      return;
+      await deleteCredit(catalog, step);
+      break;
     }
     case 'moveCredit': {
-      const credit = pick(catalog.credits, step.credit);
-      const production = pick(catalog.productions, step.production);
-      if (
-        credit === undefined ||
-        production === undefined ||
-        hasCredit(catalog, credit.person, credit.character, production)
-      ) {
-        return;
-      }
-      await database
-        .updateTable('credit')
-        .set({ productionId: production })
-        .where('id', '=', credit.id)
-        .execute();
-      credit.production = production;
-      return;
+      await moveCredit(catalog, step);
+      break;
     }
     case 'renamePerson': {
-      const person = pick(catalog.people, step.person);
-      if (person === undefined) {
-        return;
-      }
-      await database
-        .updateTable('person')
-        .set({ name: catalog.name('Renamed person') })
-        .where('id', '=', person)
-        .execute();
-      return;
+      await renamePerson(catalog, step);
+      break;
     }
     case 'runWorker': {
       await runJobs(context);
-      return;
+      break;
     }
   }
 }
@@ -281,6 +285,18 @@ function createCatalog(source: string): Catalog {
     source,
     works: [],
   };
+}
+
+async function deleteCredit(
+  catalog: Catalog,
+  step: StepOf<'deleteCredit'>,
+): Promise<void> {
+  const credit = pick(catalog.credits, step.credit);
+  if (credit === undefined) {
+    return;
+  }
+  await database.deleteFrom('credit').where('id', '=', credit.id).execute();
+  catalog.credits.splice(catalog.credits.indexOf(credit), 1);
 }
 
 /**
@@ -310,8 +326,44 @@ function hasCredit(
   );
 }
 
+async function moveCredit(
+  catalog: Catalog,
+  step: StepOf<'moveCredit'>,
+): Promise<void> {
+  const credit = pick(catalog.credits, step.credit);
+  const production = pick(catalog.productions, step.production);
+  if (
+    credit === undefined ||
+    production === undefined ||
+    hasCredit(catalog, credit.person, credit.character, production)
+  ) {
+    return;
+  }
+  await database
+    .updateTable('credit')
+    .set({ productionId: production })
+    .where('id', '=', credit.id)
+    .execute();
+  credit.production = production;
+}
+
 function pick<T>(rows: readonly T[], index: number): T | undefined {
   return rows.length === 0 ? undefined : rows[index % rows.length];
+}
+
+async function renamePerson(
+  catalog: Catalog,
+  step: StepOf<'renamePerson'>,
+): Promise<void> {
+  const person = pick(catalog.people, step.person);
+  if (person === undefined) {
+    return;
+  }
+  await database
+    .updateTable('person')
+    .set({ name: catalog.name('Renamed person') })
+    .where('id', '=', person)
+    .execute();
 }
 
 describe('rebuildGraph', () => {
@@ -332,9 +384,9 @@ describe('rebuildGraph', () => {
               .returning('id')
               .executeTakeFirstOrThrow();
             const catalog = createCatalog(source);
-            for (const step of [...seed, ...steps]) {
+            await inOrder([...seed, ...steps], async (step) => {
               await apply(catalog, step);
-            }
+            });
             await runJobs(context);
             const synced = await snapshot(graph);
             await drift();

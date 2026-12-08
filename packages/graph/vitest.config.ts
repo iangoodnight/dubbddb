@@ -6,13 +6,13 @@ export default defineConfig({
       // The package's own code: tests and scripts aren't measured.
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
-      // What the tests covered when coverage started, rounded down to a whole
-      // percent, so it can't slip. Raise them as the tests cover more.
+      // What the tests cover, rounded down to a whole percent, so it can't
+      // slip. Raise them as the tests cover more.
       thresholds: {
-        branches: 83,
+        branches: 89,
         functions: 100,
-        lines: 96,
-        statements: 96,
+        lines: 97,
+        statements: 97,
       },
     },
     // The test files share one Neo4j and one Postgres, and both clear the

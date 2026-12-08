@@ -44,6 +44,6 @@ describe('applySchema', () => {
     await graph.executeQuery('create (:Person {id: $id})', { id });
     await expect(
       graph.executeQuery('create (:Person {id: $id})', { id }),
-    ).rejects.toThrow(/already exists/);
+    ).rejects.toThrow(/already exists/v);
   });
 });
