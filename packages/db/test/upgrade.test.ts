@@ -9,6 +9,7 @@ import { afterAll, describe, expect, inject, it } from 'vitest';
 import { catalogFixtures } from '../fixtures/catalog.ts';
 import { loadFixtures } from '../fixtures/load.ts';
 import { createDatabase, type Database } from '../src/database.ts';
+import { inOrder } from '../src/in-order.ts';
 import { createMigrator, migrate } from '../src/migrator.ts';
 import { rolledBack } from './transactions.ts';
 
@@ -59,7 +60,8 @@ async function insertRows(
       transaction,
     );
     const tables = await catalogTables(transaction);
-    for (const { name } of tables) {
+    // A transaction runs one statement at a time, whatever the table order.
+    await inOrder(tables, async ({ name }) => {
       const table = sql.table(name);
       await sql`
         insert into ${table}
@@ -68,7 +70,7 @@ async function insertRows(
           ${JSON.stringify(rows[name] ?? [])}::jsonb
         )
       `.execute(transaction);
-    }
+    });
   });
 }
 

@@ -1,5 +1,7 @@
 import type { Driver } from 'neo4j-driver';
 
+import { inOrder } from '@dubbddb/db';
+
 /**
 The read model's node labels, one for each catalog entity that the graph
 carries. Every node holds its entity's UUID from Postgres as `id`.
@@ -26,10 +28,12 @@ export const schemaStatements: readonly string[] = nodeLabels.map(
 );
 
 /**
-Applies the graph's schema. It is safe to run any number of times.
+Applies the graph's schema, a statement at a time and in order, since a
+`drop constraint` has to run before a constraint that replaces it. It is safe
+to run any number of times.
 */
 export async function applySchema(graph: Driver): Promise<void> {
-  for (const statement of schemaStatements) {
+  await inOrder(schemaStatements, async (statement) => {
     await graph.executeQuery(statement);
-  }
+  });
 }

@@ -138,6 +138,19 @@ async function freePorts(count: number): Promise<number[]> {
 }
 
 /**
+Whether `url` answers with a success. A server that isn't listening yet
+refuses the request, which counts as no.
+*/
+async function isAnswering(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(url);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
 Runs `script` with Node to the end, and fails unless it succeeds.
 */
 async function run(
@@ -172,20 +185,20 @@ function start(
 }
 
 /**
-Waits until `url` answers with a success, and fails after `readyTimeout`.
+Waits until `url` answers with a success, asking again every `readyInterval`,
+and fails once `deadline` has passed. Each attempt starts after the one before
+it has failed.
 */
-async function waitFor(url: string): Promise<void> {
-  const deadline = Date.now() + readyTimeout;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) {
-        return;
-      }
-    } catch {
-      // Not listening yet.
-    }
-    await delay(readyInterval);
+async function waitFor(
+  url: string,
+  deadline = Date.now() + readyTimeout,
+): Promise<void> {
+  if (await isAnswering(url)) {
+    return;
   }
-  throw new Error(`${url} did not answer in time.`);
+  if (Date.now() >= deadline) {
+    throw new Error(`${url} did not answer in time.`);
+  }
+  await delay(readyInterval);
+  await waitFor(url, deadline);
 }

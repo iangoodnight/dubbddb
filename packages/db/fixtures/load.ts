@@ -3,6 +3,8 @@ import type { Kysely } from 'kysely';
 import type { Database } from '../src/database.ts';
 import type { CreditRole, PersonAliasKind, WorkMedium } from '../src/schema.ts';
 
+import { inOrder } from '../src/in-order.ts';
+
 export interface FixtureCharacter {
   readonly key: string;
   readonly name: string;
@@ -105,8 +107,9 @@ class KeyMap {
 }
 
 /**
-Inserts `fixtures`. Run it inside a transaction: the commit is when Postgres
-checks that every credit cites a source.
+Inserts `fixtures` one statement at a time, in the order they list them, so
+that the rows' time-ordered ids sort the same way. Run it inside a transaction:
+the commit is when Postgres checks that every credit cites a source.
 */
 export async function loadFixtures(
   database: Kysely<Database>,
@@ -114,25 +117,28 @@ export async function loadFixtures(
 ): Promise<FixtureCounts> {
   const works = new KeyMap('work');
   const productions = new KeyMap('production');
-  for (const { key, productions: versions, ...work } of fixtures.works) {
-    const { id } = await database
-      .insertInto('work')
-      .values(work)
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    works.set(key, id);
-    for (const { key: production, ...version } of versions) {
-      const row = await database
-        .insertInto('production')
-        .values({ ...version, workId: id })
+  await inOrder(
+    fixtures.works,
+    async ({ key, productions: versions, ...work }) => {
+      const { id } = await database
+        .insertInto('work')
+        .values(work)
         .returning('id')
         .executeTakeFirstOrThrow();
-      productions.set(production, row.id);
-    }
-  }
+      works.set(key, id);
+      await inOrder(versions, async ({ key: production, ...version }) => {
+        const row = await database
+          .insertInto('production')
+          .values({ ...version, workId: id })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        productions.set(production, row.id);
+      });
+    },
+  );
 
   const people = new KeyMap('person');
-  for (const { aliases = [], key, ...person } of fixtures.people) {
+  await inOrder(fixtures.people, async ({ aliases = [], key, ...person }) => {
     const { id } = await database
       .insertInto('person')
       .values(person)
@@ -145,29 +151,29 @@ export async function loadFixtures(
         .values(aliases.map((alias) => ({ ...alias, personId: id })))
         .execute();
     }
-  }
+  });
 
   const characters = new KeyMap('character');
-  for (const { key, ...character } of fixtures.characters) {
+  await inOrder(fixtures.characters, async ({ key, ...character }) => {
     const { id } = await database
       .insertInto('character')
       .values(character)
       .returning('id')
       .executeTakeFirstOrThrow();
     characters.set(key, id);
-  }
+  });
 
   const sources = new KeyMap('source');
-  for (const { key, ...source } of fixtures.sources) {
+  await inOrder(fixtures.sources, async ({ key, ...source }) => {
     const { id } = await database
       .insertInto('source')
       .values(source)
       .returning('id')
       .executeTakeFirstOrThrow();
     sources.set(key, id);
-  }
+  });
 
-  for (const { sources: citations, ...credit } of fixtures.credits) {
+  await inOrder(fixtures.credits, async ({ sources: citations, ...credit }) => {
     const { id } = await database
       .insertInto('credit')
       .values({
@@ -191,7 +197,7 @@ export async function loadFixtures(
         })),
       )
       .execute();
-  }
+  });
 
   return {
     characters: fixtures.characters.length,

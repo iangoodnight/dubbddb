@@ -1,4 +1,4 @@
-import { createDatabase } from '@dubbddb/db';
+import { createDatabase, inOrder } from '@dubbddb/db';
 import fc from 'fast-check';
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
@@ -384,9 +384,9 @@ describe('rebuildGraph', () => {
               .returning('id')
               .executeTakeFirstOrThrow();
             const catalog = createCatalog(source);
-            for (const step of [...seed, ...steps]) {
+            await inOrder([...seed, ...steps], async (step) => {
               await apply(catalog, step);
-            }
+            });
             await runJobs(context);
             const synced = await snapshot(graph);
             await drift();

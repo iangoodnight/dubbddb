@@ -4,7 +4,7 @@ import {
   personSchema,
   problemSchema,
 } from '@dubbddb/contracts';
-import { createDatabase } from '@dubbddb/db';
+import { createDatabase, inOrder } from '@dubbddb/db';
 import { createGraph, syncEntity } from '@dubbddb/graph';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
@@ -75,15 +75,19 @@ const credited = await database.transaction().execute(async (transaction) => {
     .execute();
   return { character, credit, production, source, work };
 });
-for (const job of [
-  { entity: 'work', id: credited.work },
-  { entity: 'production', id: credited.production },
-  { entity: 'person', id: personId },
-  { entity: 'character', id: credited.character },
-  { entity: 'credit', id: credited.credit },
-] as const) {
-  await syncEntity(database, graph, job);
-}
+// One job at a time, as the worker runs its graph queue.
+await inOrder(
+  [
+    { entity: 'work', id: credited.work },
+    { entity: 'production', id: credited.production },
+    { entity: 'person', id: personId },
+    { entity: 'character', id: credited.character },
+    { entity: 'credit', id: credited.credit },
+  ] as const,
+  async (job) => {
+    await syncEntity(database, graph, job);
+  },
+);
 
 afterAll(async () => {
   await app.close();
