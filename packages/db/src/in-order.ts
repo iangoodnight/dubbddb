@@ -11,6 +11,7 @@ export async function inOrder<Item>(
   step: (item: Item) => Promise<void>,
 ): Promise<void> {
   for (const item of items) {
+    // eslint-disable-next-line no-await-in-loop -- Running the steps one at a time, in order, is this function's purpose.
     await step(item);
   }
 }

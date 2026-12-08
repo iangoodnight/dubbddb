@@ -147,6 +147,10 @@ export default defineConfig(
         'always',
         { enforceForIfStatements: true },
       ],
+      // Steps that must run one at a time go through inOrder from @dubbddb/db,
+      // which holds this rule's only override and says at each call site that
+      // the order matters. Steps that can overlap run with Promise.all.
+      'no-await-in-loop': 'error',
       'no-console': 'error',
       'no-implicit-coercion': 'error',
       'no-param-reassign': ['error', { props: true }],
@@ -168,6 +172,16 @@ export default defineConfig(
         { number: { groupLength: 3, minimumDigits: 4 } },
       ],
     },
+  },
+  {
+    // A merged migration never changes (packages/db/migrations/README.md), so
+    // these two keep the loops they were merged with. Later migrations follow
+    // the rule.
+    files: [
+      'packages/db/migrations/0001-catalog.ts',
+      'packages/db/migrations/0002-graph-sync.ts',
+    ],
+    rules: { 'no-await-in-loop': 'off' },
   },
   {
     // The web app's React code: React's own rules, the rules of hooks with the

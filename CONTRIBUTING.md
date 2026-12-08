@@ -64,6 +64,10 @@ before the linters point them out:
   `HttpStatus` in `@dubbddb/contracts`.
 - **Complexity:** a function's cyclomatic complexity is at most 10, in tests
   too. Split a function that grows past it.
+- **Loops that await:** `await` inside a loop is an error. Steps that must run
+  one at a time, such as rows that later rows point to or statements in one
+  transaction, go through `inOrder` from `@dubbddb/db`, which says so where it's
+  called. Steps that can overlap run together with `Promise.all`.
 - **HTTP routes:** follow the
   [HTTP API conventions](docs/conventions/http-api.md).
 - **Overrides:** when a rule has to give way, break it at one site, a line or a
