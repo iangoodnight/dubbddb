@@ -9,7 +9,6 @@ import {
 
 import type { App } from './app.ts';
 
-import { defaultPort } from './environment.ts';
 import { problemMediaType } from './problems.ts';
 
 /**
@@ -104,10 +103,13 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
       // No operation needs credentials yet. One that does will name the scheme
       // it needs.
       security: [],
+      // Staging runs the tip of `main` (ADR 0007), with fictional data.
+      // Production joins it with the first release.
       servers: [
         {
-          description: 'The API on this machine, as `pnpm api:dev` runs it.',
-          url: `http://localhost:${String(defaultPort)}`,
+          description:
+            'Staging, which runs the latest `main` on fictional data.',
+          url: 'https://dubbddb-staging-api.fly.dev',
         },
       ],
       tags,

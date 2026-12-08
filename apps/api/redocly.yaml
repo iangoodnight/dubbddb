@@ -33,10 +33,6 @@ rules:
       - application/json
       - application/problem+json
 
-  # Off until the API is deployed. It rejects localhost, and the local server
-  # is the only one so far; the deployed URLs replace it.
-  no-server-example.com: off
-
   # Off: it asks enums for a minLength too, though the enum already limits the
   # value, and it tracks which properties are required in state that a nested
   # object overwrites, so it misses some properties and can flag others.
