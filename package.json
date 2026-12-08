@@ -39,7 +39,8 @@
     "typecheck": "turbo run typecheck typecheck:root",
     "typecheck:root": "tsc --project tsconfig.json",
     "web:dev": "pnpm --filter @dubbddb/web run dev",
-    "web:pseudo-locale": "pnpm --filter @dubbddb/web run pseudo-locale"
+    "web:pseudo-locale": "pnpm --filter @dubbddb/web run pseudo-locale",
+    "web:start": "pnpm --filter @dubbddb/web run start"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",

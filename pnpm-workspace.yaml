@@ -107,6 +107,9 @@ catalog:
   # version Vite resolves.
   rolldown: 1.4.0
   sigma: 4.0.6
+  # Serves the web app's production build on Node: the files in dist/client,
+  # and everything else through the server build's fetch handler.
+  srvx: 1.0.8
   turbo: 2.11.13
   # typescript-eslint 8.74 supports TypeScript up to 6.0, so TypeScript 7
   # waits until it does.

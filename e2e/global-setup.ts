@@ -11,11 +11,17 @@ const root = path.resolve(import.meta.dirname, '..');
 const apiDirectory = path.join(root, 'apps/api');
 const webDirectory = path.join(root, 'apps/web');
 
-// Vite's command-line entry, run with Node so that stopping it stops Vite.
+// The command-line entries of Vite, which builds the web app, and srvx, which
+// serves the build, run with Node so that stopping one stops its process.
 const fromWeb = createRequire(path.join(webDirectory, 'package.json'));
 const vite = path.join(
   path.dirname(fromWeb.resolve('vite/package.json')),
   'bin/vite.js',
+);
+// srvx exports no package.json, so its bin is found from its CLI module.
+const srvx = path.join(
+  path.dirname(fromWeb.resolve('srvx/cli')),
+  '../bin/srvx.mjs',
 );
 
 // How long a server may take to answer before the setup gives up, and how
@@ -26,9 +32,10 @@ const readyInterval = 250;
 /**
 Brings up what the end-to-end tests run against: Postgres and Neo4j in
 Testcontainers, with the migrations, the fixtures, and the graph built from
-them; the API; and the web app's production build, served by Vite. Each step
-runs the same script that a developer runs. The tests read the web app's
-address and a person's id from the environment. Returns the teardown.
+them; the API; and the web app's production build, served by srvx as in
+production. Each step runs the same script that a developer runs. The tests
+read the web app's address and a person's id from the environment. Returns the
+teardown.
 */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const [postgres, neo4j] = await Promise.all([startPostgres(), startNeo4j()]);
@@ -77,19 +84,26 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     );
     await waitFor(`${apiUrl}/health`);
 
-    // The build carries the API's address, so it's built for this run.
+    // The build carries the API's address, so it's built for this run. srvx
+    // serves it as the web app's `start` script does in production. It logs
+    // every request on standard output, which the API here doesn't, so that
+    // output is dropped.
     const webEnvironment = { ...process.env, VITE_API_URL: apiUrl };
     await run(vite, { cwd: webDirectory, env: webEnvironment }, 'build');
     processes.push(
       start(
-        vite,
-        { cwd: webDirectory, env: webEnvironment },
-        'preview',
+        srvx,
+        { cwd: webDirectory, env: webEnvironment, quiet: true },
+        'serve',
+        '--prod',
+        '--entry',
+        'dist/server/server.js',
+        '--static',
+        '../client',
         '--host',
         '127.0.0.1',
         '--port',
         String(webPort),
-        '--strictPort',
       ),
     );
     await waitFor(webUrl);
@@ -171,16 +185,24 @@ async function run(
 }
 
 /**
-Starts `script` with Node and leaves it running.
+Starts `script` with Node and leaves it running. A `quiet` script's standard
+output is dropped, and its errors still show.
 */
 function start(
   script: string,
-  options: { readonly cwd: string; readonly env: NodeJS.ProcessEnv },
+  {
+    quiet = false,
+    ...options
+  }: {
+    readonly cwd: string;
+    readonly env: NodeJS.ProcessEnv;
+    readonly quiet?: boolean;
+  },
   ...scriptArguments: string[]
 ): ChildProcess {
   return spawn(process.execPath, [script, ...scriptArguments], {
     ...options,
-    stdio: 'inherit',
+    stdio: quiet ? ['ignore', 'ignore', 'inherit'] : 'inherit',
   });
 }
 

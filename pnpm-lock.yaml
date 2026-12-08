@@ -417,6 +417,9 @@ catalogs:
     sigma:
       specifier: 4.0.6
       version: 4.0.6
+    srvx:
+      specifier: 1.0.8
+      version: 1.0.8
     turbo:
       specifier: 2.11.13
       version: 2.11.13
@@ -660,6 +663,9 @@ importers:
       sigma:
         specifier: 'catalog:'
         version: 4.0.6(graphology-types@0.24.8)
+      srvx:
+        specifier: 'catalog:'
+        version: 1.0.8
       zod:
         specifier: 'catalog:'
         version: 4.6.7

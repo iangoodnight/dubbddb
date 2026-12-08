@@ -12,6 +12,7 @@
     "messages": "paraglide-js compile --silent",
     "prepare": "paraglide-js compile --silent",
     "pseudo-locale": "node scripts/pseudo-locale.ts",
+    "start": "srvx serve --prod --entry dist/server/server.js --static ../client",
     "test": "vitest run --coverage",
     "typecheck": "tsc --project tsconfig.json && tsc --project scripts/tsconfig.json"
   },
@@ -32,6 +33,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "sigma": "catalog:",
+    "srvx": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
