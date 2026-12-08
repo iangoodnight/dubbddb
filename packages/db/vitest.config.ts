@@ -9,13 +9,13 @@ export default defineConfig({
       exclude: ['src/migrate.ts', 'src/schema.ts'],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
-      // What the tests covered when coverage started, rounded down to a whole
-      // percent, so it can't slip. Raise them as the tests cover more.
+      // What the tests cover, rounded down to a whole percent, so it can't
+      // slip. Raise them as the tests cover more.
       thresholds: {
         branches: 28,
-        functions: 83,
-        lines: 80,
-        statements: 81,
+        functions: 85,
+        lines: 82,
+        statements: 83,
       },
     },
     // One Postgres container serves the whole run. The first start can take a
