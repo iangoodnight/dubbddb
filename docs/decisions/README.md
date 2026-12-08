@@ -60,3 +60,4 @@ fine.
 | [0010](0010-radix-themes.md)                     | The web app's components come from Radix Themes                                | accepted |
 | [0011](0011-web-app-layout.md)                   | The web app's code is organized by feature, with enforced import boundaries    | accepted |
 | [0012](0012-ruleset-on-main.md)                  | A ruleset on `main` enforces the merge and check rules                         | accepted |
+| [0013](0013-staging-on-fly.md)                   | Staging runs on Fly.io, the web app included                                   | accepted |

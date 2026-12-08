@@ -118,3 +118,5 @@ with a server added, and it builds with Vite.
   reads
 - [ADR 0006](0006-internationalization.md): messages and locale
   negotiation
+- [ADR 0013](0013-staging-on-fly.md): the host the web app runs on,
+  which this ADR left to the staging deploy
