@@ -52,6 +52,40 @@ const namingConvention = [
   },
 ];
 
+/**
+One config object of the array that `defineConfig` returns.
+*/
+type Config = ReturnType<typeof defineConfig>[number];
+
+/**
+`config` with every rule that it runs as a warning raised to an error. Some
+presets ship rules as warnings, and here every rule is an error: a warning is
+easy to scroll past, and `--max-warnings 0` fails the lint on one anyway.
+*/
+function raiseWarnings(config: Config): Config {
+  if (config.rules === undefined) {
+    return config;
+  }
+  // A rule's severity, with its options if it has any.
+  type RuleEntry = NonNullable<Config['rules']>[string];
+  const rules = Object.entries(config.rules).map(
+    ([name, entry]): [string, RuleEntry] => {
+      if (entry === 'warn' || entry === 1) {
+        return [name, 'error'];
+      }
+      if (
+        typeof entry === 'object' &&
+        (entry[0] === 'warn' || entry[0] === 1)
+      ) {
+        const [, ...options] = entry;
+        return [name, ['error', ...options]];
+      }
+      return [name, entry];
+    },
+  );
+  return { ...config, rules: Object.fromEntries(rules) };
+}
+
 export default defineConfig(
   // Anything git ignores, ESLint ignores too.
   includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
@@ -95,6 +129,7 @@ export default defineConfig(
 
       // typescript-eslint rules that the strict and stylistic presets leave
       // off.
+      '@typescript-eslint/consistent-return': 'error',
       '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/default-param-last': 'error',
@@ -115,10 +150,17 @@ export default defineConfig(
       '@typescript-eslint/no-useless-empty-export': 'error',
       '@typescript-eslint/prefer-readonly': 'error',
       '@typescript-eslint/promise-function-async': 'error',
+      // Even strings: their default order compares UTF-16 code units, which
+      // is rarely the order meant.
+      '@typescript-eslint/require-array-sort-compare': [
+        'error',
+        { ignoreStringArrays: false },
+      ],
       '@typescript-eslint/strict-boolean-expressions': [
         'error',
         { allowNullableObject: false, allowNumber: false, allowString: false },
       ],
+      '@typescript-eslint/strict-void-return': 'error',
       // A switch over a union handles every member explicitly, so adding a
       // member is a type error until each switch handles it.
       '@typescript-eslint/switch-exhaustiveness-check': [
@@ -141,27 +183,67 @@ export default defineConfig(
       // Performance is a reason, and such an override cites the benchmark that
       // shows it.
       complexity: ['error', { max: 10, variant: 'classic' }],
-      eqeqeq: 'error',
-      'logical-assignment-operators': [
-        'error',
-        'always',
-        { enforceForIfStatements: true },
-      ],
+      'default-case-last': 'error',
+      eqeqeq: ['error', 'always'],
+      // unicorn/logical-assignment-operators, below, runs in its place, with
+      // the same options, so the two never report the same line twice.
+      'logical-assignment-operators': 'off',
       // Steps that must run one at a time go through inOrder from @dubbddb/db,
       // which holds this rule's only override and says at each call site that
       // the order matters. Steps that can overlap run with Promise.all.
       'no-await-in-loop': 'error',
+      'no-caller': 'error',
       'no-console': 'error',
+      'no-constructor-return': 'error',
+      'no-else-return': ['error', { allowElseIf: false }],
+      'no-extend-native': 'error',
       'no-implicit-coercion': 'error',
+      'no-lonely-if': 'error',
+      // unicorn's preset turns this off for its own version, which allows a
+      // ternary nested in parentheses; eslint-config-prettier then turns that
+      // one off, since Prettier removes the parentheses.
+      'no-nested-ternary': 'error',
+      'no-new-wrappers': 'error',
       'no-param-reassign': ['error', { props: true }],
+      'no-promise-executor-return': 'error',
+      'no-proto': 'error',
+      'no-return-assign': ['error', 'always'],
+      'no-self-compare': 'error',
+      'no-sequences': 'error',
+      'no-template-curly-in-string': 'error',
+      'no-unmodified-loop-condition': 'error',
+      'no-unneeded-ternary': ['error', { defaultAssignment: false }],
+      'no-unreachable-loop': 'error',
+      'no-useless-computed-key': 'error',
+      'no-useless-concat': 'error',
+      'no-useless-rename': 'error',
+      'no-useless-return': 'error',
       // Work-in-progress markers keep the lint red until they are resolved.
       'no-warning-comments': [
         'error',
         { location: 'anywhere', terms: ['todo', 'fixme'] },
       ],
       'object-shorthand': 'error',
+      'prefer-exponentiation-operator': 'error',
+      'prefer-object-has-own': 'error',
+      'prefer-object-spread': 'error',
+      // eslint-plugin-regexp's preset turns this on; RegExp() around a regex
+      // literal is redundant too.
+      'prefer-regex-literals': ['error', { disallowRedundantWrapping: true }],
       'prefer-template': 'error',
+      radix: 'error',
+      // Every regular expression uses the v flag, Unicode sets mode, which
+      // also checks its syntax more strictly than the u flag.
+      'require-unicode-regexp': ['error', { requireFlag: 'v' }],
+      'symbol-description': 'error',
 
+      // unicorn's version of the core rule, which stays off above. It also
+      // asks for an if statement that only assigns to be an assignment.
+      'unicorn/logical-assignment-operators': [
+        'error',
+        'always',
+        { enforceForIfStatements: true },
+      ],
       // Neo4j is a name, not an abbreviation. Without this exception the rule
       // reads its "j" as short for "index" in file and identifier names.
       'unicorn/name-replacements': ['error', { ignore: [/neo4j/iv] }],
@@ -399,7 +481,7 @@ export default defineConfig(
         {
           case: 'kebabCase',
           ignore: [
-            /^(?:CHANGELOG|CODE_OF_CONDUCT|CONTRIBUTING|PULL_REQUEST_TEMPLATE|README|SECURITY)\.md$/u,
+            /^(?:CHANGELOG|CODE_OF_CONDUCT|CONTRIBUTING|PULL_REQUEST_TEMPLATE|README|SECURITY)\.md$/v,
           ],
         },
       ],
@@ -409,5 +491,10 @@ export default defineConfig(
     // Formatting belongs to Prettier, so turn off every rule it covers.
     extends: [prettier],
     files: ['**/*.{ts,tsx}'],
+    rules: {
+      // eslint-config-prettier turns curly off too, but its `all` option never
+      // conflicts with Prettier: every if, else, and loop body has braces.
+      curly: ['error', 'all'],
+    },
   },
-);
+).map((config) => raiseWarnings(config));

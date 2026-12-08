@@ -54,7 +54,8 @@ every Monday.
 
 ESLint and Prettier settle most questions of style, at their strictest
 settings, and Redocly CLI lints the API's OpenAPI document with every
-one of its rules. The pre-commit hook fixes what it can. A few
+one of its rules. Every ESLint rule is an error, including those a
+preset ships as warnings. The pre-commit hook fixes what it can. A few
 conventions are worth knowing before the linters point them out:
 
 - **Names:** camelCase for variables, functions, and properties, and
