@@ -62,8 +62,16 @@ before the linters point them out:
 - **Numbers:** every number gets a name, as a `const` or as the key of an object
   literal. Only -1, 0, and 1 go without one. HTTP status codes come from
   `HttpStatus` in `@dubbddb/contracts`.
+- **Complexity:** a function's cyclomatic complexity is at most 10, in tests
+  too. Split a function that grows past it.
 - **HTTP routes:** follow the
   [HTTP API conventions](docs/conventions/http-api.md).
+- **Overrides:** when a rule has to give way, break it at one site, a line or a
+  function, and never for a file or the whole repository. The disable directive
+  names the rule and says why after `--`. A reason that needs several lines goes
+  in an `/* eslint-disable */` block comment, with `/* eslint-enable */` after
+  the site. Performance is a reason, and an override for it cites the benchmark
+  that shows the difference.
 
 ## Workflow
 

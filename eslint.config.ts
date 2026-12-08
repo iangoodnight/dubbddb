@@ -131,6 +131,16 @@ export default defineConfig(
       ],
 
       // Core rules that eslint:recommended leaves off.
+
+      // A function's cyclomatic complexity is at most 10, with each case of a
+      // switch counted. This rule, like every other, is broken at one site
+      // only, a line or a function, and never for a file or the whole
+      // repository. The directive names the rule and gives the reason after
+      // ` -- `. A reason that needs several lines goes in an eslint-disable
+      // block comment, with an eslint-enable comment after the site.
+      // Performance is a reason, and such an override cites the benchmark that
+      // shows it.
+      complexity: ['error', { max: 10, variant: 'classic' }],
       eqeqeq: 'error',
       'logical-assignment-operators': [
         'error',
