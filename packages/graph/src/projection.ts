@@ -58,6 +58,14 @@ export type RowSelection =
   { readonly after: string; readonly limit: number } | { readonly id: string };
 
 /**
+Reads a selection of one table's rows as the graph holds them, in id order.
+*/
+type RowReader = (
+  database: Kysely<Database>,
+  selection: RowSelection,
+) => Promise<ProjectedRow[]>;
+
+/**
 Reads rows of `entity` as the graph holds them, in id order.
 */
 export async function readRows(
@@ -65,80 +73,96 @@ export async function readRows(
   entity: GraphEntity,
   selection: RowSelection,
 ): Promise<ProjectedRow[]> {
-  switch (entity) {
-    case 'character':
-    case 'person': {
-      const query = database
-        .selectFrom(entity)
-        .select(['id', 'name', 'nameLanguage'])
-        .orderBy('id');
-      const rows = await (
-        'id' in selection
-          ? query.where('id', '=', selection.id)
-          : query.where('id', '>', selection.after).limit(selection.limit)
-      ).execute();
-      return rows.map(({ id, ...properties }) => ({
-        id,
-        links: [],
-        properties,
-      }));
-    }
-    case 'credit': {
-      const query = database
-        .selectFrom('credit')
-        .select([
-          'id',
-          'characterId',
-          'creditedAs',
-          'personId',
-          'productionId',
-          'role',
-        ])
-        .orderBy('id');
-      const rows = await (
-        'id' in selection
-          ? query.where('id', '=', selection.id)
-          : query.where('id', '>', selection.after).limit(selection.limit)
-      ).execute();
-      return rows.map(
-        ({ characterId, id, personId, productionId, ...properties }) => ({
-          id,
-          links: [personId, characterId, productionId],
-          properties,
-        }),
-      );
-    }
-    case 'production': {
-      const query = database
-        .selectFrom('production')
-        .select(['id', 'isOriginal', 'language', 'name', 'workId'])
-        .orderBy('id');
-      const rows = await (
-        'id' in selection
-          ? query.where('id', '=', selection.id)
-          : query.where('id', '>', selection.after).limit(selection.limit)
-      ).execute();
-      return rows.map(({ id, workId, ...properties }) => ({
-        id,
-        links: [workId],
-        properties,
-      }));
-    }
-    case 'work': {
-      const query = database
-        .selectFrom('work')
-        .select(['id', 'medium', 'title', 'titleLanguage'])
-        .orderBy('id');
-      const rows = await (
-        'id' in selection
-          ? query.where('id', '=', selection.id)
-          : query.where('id', '>', selection.after).limit(selection.limit)
-      ).execute();
-      return rows.map(({ id, ...properties }) => ({
-        id,
-        links: [],
-        properties,
-      }));
-    }
-  }
+  return rowReaders[entity](database, selection);
 }
+
+/**
+Reads characters or people, which have the same columns and no links.
+*/
+async function readNamedRows(
+  database: Kysely<Database>,
+  entity: 'character' | 'person',
+  selection: RowSelection,
+): Promise<ProjectedRow[]> {
+  const query = database
+    .selectFrom(entity)
+    .select(['id', 'name', 'nameLanguage'])
+    .orderBy('id');
+  const rows = await (
+    'id' in selection
+      ? query.where('id', '=', selection.id)
+      : query.where('id', '>', selection.after).limit(selection.limit)
+  ).execute();
+  return rows.map(({ id, ...properties }) => ({
+    id,
+    links: [],
+    properties,
+  }));
+}
+
+/**
+The reader of each table that the graph carries.
+*/
+const rowReaders = {
+  character: async (database, selection) =>
+    readNamedRows(database, 'character', selection),
+  credit: async (database, selection) => {
+    const query = database
+      .selectFrom('credit')
+      .select([
+        'id',
+        'characterId',
+        'creditedAs',
+        'personId',
+        'productionId',
+        'role',
+      ])
+      .orderBy('id');
+    const rows = await (
+      'id' in selection
+        ? query.where('id', '=', selection.id)
+        : query.where('id', '>', selection.after).limit(selection.limit)
+    ).execute();
+    return rows.map(
+      ({ characterId, id, personId, productionId, ...properties }) => ({
+        id,
+        links: [personId, characterId, productionId],
+        properties,
+      }),
+    );
+  },
+  person: async (database, selection) =>
+    readNamedRows(database, 'person', selection),
+  production: async (database, selection) => {
+    const query = database
+      .selectFrom('production')
+      .select(['id', 'isOriginal', 'language', 'name', 'workId'])
+      .orderBy('id');
+    const rows = await (
+      'id' in selection
+        ? query.where('id', '=', selection.id)
+        : query.where('id', '>', selection.after).limit(selection.limit)
+    ).execute();
+    return rows.map(({ id, workId, ...properties }) => ({
+      id,
+      links: [workId],
+      properties,
+    }));
+  },
+  work: async (database, selection) => {
+    const query = database
+      .selectFrom('work')
+      .select(['id', 'medium', 'title', 'titleLanguage'])
+      .orderBy('id');
+    const rows = await (
+      'id' in selection
+        ? query.where('id', '=', selection.id)
+        : query.where('id', '>', selection.after).limit(selection.limit)
+    ).execute();
+    return rows.map(({ id, ...properties }) => ({
+      id,
+      links: [],
+      properties,
+    }));
+  },
+} satisfies Record<GraphEntity, RowReader>;

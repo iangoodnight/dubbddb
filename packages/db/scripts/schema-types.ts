@@ -3,7 +3,6 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 
 /**
@@ -27,8 +26,7 @@ export async function generateSchemaTypes(url: string): Promise<string> {
   const directory = await mkdtemp(path.join(tmpdir(), 'dubbddb-codegen-'));
   try {
     const outFile = path.join(directory, 'schema.ts');
-    await promisify(execFile)(process.execPath, [
-      codegenCli,
+    await runCodegen([
       '--camel-case',
       '--dialect',
       'postgres',
@@ -47,4 +45,20 @@ export async function generateSchemaTypes(url: string): Promise<string> {
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
+}
+
+/**
+Runs kysely-codegen's command-line entry with Node, and fails unless it
+succeeds.
+*/
+async function runCodegen(cliArguments: readonly string[]): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    execFile(process.execPath, [codegenCli, ...cliArguments], (error) => {
+      if (error === null) {
+        resolve();
+      } else {
+        reject(new Error('kysely-codegen failed.', { cause: error }));
+      }
+    });
+  });
 }

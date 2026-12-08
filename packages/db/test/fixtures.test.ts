@@ -40,7 +40,7 @@ describe('loadFixtures', () => {
             },
           ],
         }),
-      ).rejects.toThrow(/unknown character: nobody/);
+      ).rejects.toThrow(/unknown character: nobody/v);
     });
   });
 });
