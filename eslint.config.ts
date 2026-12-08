@@ -151,6 +151,12 @@ export default defineConfig(
       // Neo4j is a name, not an abbreviation. Without this exception the rule
       // reads its "j" as short for "index" in file and identifier names.
       'unicorn/name-replacements': ['error', { ignore: [/neo4j/iv] }],
+      // Every number of four digits or more is grouped in threes, as in 1_000,
+      // where the preset starts at five digits.
+      'unicorn/numeric-separators-style': [
+        'error',
+        { number: { groupLength: 3, minimumDigits: 4 } },
+      ],
     },
   },
   {
