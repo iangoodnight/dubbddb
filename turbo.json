@@ -38,14 +38,16 @@
     },
     "test": {
       "dependsOn": ["transit"],
-      // Tests that use Testcontainers run the image the local stack pins, the
-      // API's tests check that .env.example satisfies it, and the tests that
-      // compare a generated file with its committed copy format it with the
-      // root Prettier config.
+      // Tests that use Testcontainers run the images the local stack pins, and
+      // a test checks that staging's Neo4j runs the same one. The API's tests
+      // check that .env.example satisfies the API, and the tests that compare
+      // a generated file with its committed copy format it with the root
+      // Prettier config.
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.env.example",
         "$TURBO_ROOT$/infra/compose.yaml",
+        "$TURBO_ROOT$/infra/fly/staging/neo4j.toml",
         "$TURBO_ROOT$/pnpm-workspace.yaml",
         "$TURBO_ROOT$/prettier.config.ts"
       ],

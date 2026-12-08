@@ -201,7 +201,9 @@ proposes updates every Monday, once a release is three days old. It
 skips new major versions of Postgres, which need a data migration and
 are upgraded on purpose. Neo4j holds only a read model, so after a
 Neo4j upgrade its data can be deleted and rebuilt from Postgres with
-`pnpm graph:rebuild`.
+`pnpm graph:rebuild`. Staging runs the same Neo4j image, and a test
+fails until `infra/fly/staging/neo4j.toml` names it too;
+[Staging](staging.md) covers deploying it.
 
 The root `Dockerfile` builds the images that staging runs, on a Node
 image that Dependabot updates the same way, apart from new major

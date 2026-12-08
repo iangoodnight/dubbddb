@@ -74,6 +74,8 @@ updates:
       include: scope
     # Postgres and Neo4j update separately, each in its own pull request. A new
     # Postgres major needs a data migration, so it waits for a planned upgrade.
+    # Staging's Neo4j runs the same image, and a test fails until
+    # infra/fly/staging/neo4j.toml names the new one too.
     ignore:
       - dependency-name: 'postgres'
         update-types: ['version-update:semver-major']

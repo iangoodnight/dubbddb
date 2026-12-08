@@ -1,0 +1,59 @@
+# Staging's API and graph worker: one Fly app that runs the Dockerfile's `api`
+# image as two process groups. CI deploys it from `main`
+# (.github/workflows/ci.yml), and docs/recipes/staging.md covers setting it up.
+app = 'dubbddb-staging-api'
+primary_region = 'iad'
+# On SIGINT, the API finishes the requests in flight within 10 seconds
+# (apps/api/src/server.ts), and the worker finishes its job. Fly kills a
+# process 5 seconds after the signal unless told to wait longer.
+kill_timeout = '15s'
+
+[deploy]
+  # Before any machine is updated, a machine of its own applies the new
+  # image's Postgres migrations. If they fail, the deploy stops, and the
+  # machines already running keep serving. The worker applies the graph's
+  # schema each time it starts, so Neo4j needs no step here.
+  release_command = 'node packages/db/src/migrate.ts'
+
+[env]
+  # The web app's origin, whose pages may call the API.
+  CORS_ORIGINS = 'https://dubbddb-staging-web.fly.dev'
+  # Neo4j runs as an app of its own, reached over Fly's private network.
+  # DATABASE_URL and NEO4J_PASSWORD are secrets.
+  NEO4J_URI = 'bolt://dubbddb-staging-neo4j.internal:7687'
+  NEO4J_USERNAME = 'neo4j'
+
+[processes]
+  api = 'node apps/api/src/server.ts'
+  worker = 'node packages/graph/scripts/worker.ts'
+
+[http_service]
+  # The image's PORT.
+  internal_port = 8080
+  force_https = true
+  processes = ['api']
+  # Fly stops the API's machine when no requests come and starts it again on
+  # the next one. The worker serves no requests, so it keeps running.
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+  # Fly routes requests only to a machine whose check passes, and a deploy
+  # fails when a new machine's check doesn't pass.
+  [[http_service.checks]]
+    grace_period = '10s'
+    interval = '30s'
+    method = 'GET'
+    path = '/health'
+    timeout = '5s'
+
+# The worker restarts whenever it stops, as a crash or a lost connection can
+# stop it.
+[[restart]]
+  policy = 'always'
+  processes = ['worker']
+
+[[vm]]
+  cpu_kind = 'shared'
+  cpus = 1
+  memory = '512mb'

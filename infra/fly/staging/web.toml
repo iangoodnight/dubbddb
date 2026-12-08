@@ -1,0 +1,32 @@
+# Staging's web app: the Dockerfile's `web` image, built with the address of
+# staging's API, https://dubbddb-staging-api.fly.dev. CI deploys it from `main`
+# (.github/workflows/ci.yml), and docs/recipes/staging.md covers setting it up.
+app = 'dubbddb-staging-web'
+primary_region = 'iad'
+# On SIGINT, srvx finishes the requests in flight within 5 seconds. Fly kills
+# the process 5 seconds after the signal unless told to wait longer.
+kill_timeout = '10s'
+
+[http_service]
+  # The image's PORT.
+  internal_port = 8080
+  force_https = true
+  # Fly stops the machine when no requests come and starts it again on the
+  # next one.
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+  # The home page renders without calling the API, so the check fails only
+  # when the web app does.
+  [[http_service.checks]]
+    grace_period = '10s'
+    interval = '30s'
+    method = 'GET'
+    path = '/'
+    timeout = '5s'
+
+[[vm]]
+  cpu_kind = 'shared'
+  cpus = 1
+  memory = '512mb'
