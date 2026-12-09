@@ -7,9 +7,11 @@ the plan changes as the project does.
 
 ## M0: Walking skeleton (0.1.0)
 
-The thinnest version of every layer, connected end to end and deployed
-to staging: a person and their neighborhood, read from both databases
-and drawn as a graph.
+Released as 0.1.0. The thinnest version of every layer, connected end
+to end and deployed to staging: a person and their neighborhood, read
+from both databases and drawn as a graph. The
+[API's](../apps/api/CHANGELOG.md) and the
+[web app's](../apps/web/CHANGELOG.md) changelogs list what it holds.
 
 ### Done
 
@@ -46,10 +48,6 @@ and drawn as a graph.
 - **Staging:** the API, the graph worker, Neo4j, and the web app on
   Fly.io, with Fly's managed Postgres 18, deployed from `main`
   ([ADR 0013](decisions/0013-staging-on-fly.md)).
-
-### Next
-
-The 0.1.0 release.
 
 ## M1: Curators' beta (0.2.0)
 

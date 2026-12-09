@@ -8,7 +8,7 @@
     "description": "The API behind dubbddb, a fan-curated database of anime dub voice actors, explored as a graph.",
     "license": { "identifier": "MIT", "name": "MIT" },
     "title": "dubbddb API",
-    "version": "0.0.0"
+    "version": "0.1.0"
   },
   "components": {
     "schemas": {
