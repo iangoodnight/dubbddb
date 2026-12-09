@@ -61,3 +61,4 @@ fine.
 | [0011](0011-web-app-layout.md)                   | The web app's code is organized by feature, with enforced import boundaries    | accepted |
 | [0012](0012-ruleset-on-main.md)                  | A ruleset on `main` enforces the merge and check rules                         | accepted |
 | [0013](0013-staging-on-fly.md)                   | Staging runs on Fly.io, the web app included                                   | accepted |
+| [0014](0014-changesets-and-one-version.md)       | Changesets record each change, and the API and the web app share one version   | accepted |
