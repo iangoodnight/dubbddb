@@ -145,6 +145,67 @@ every review thread is resolved, and every commit is signed. Set up
 [commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
 before you open a pull request: an unsigned commit blocks the merge.
 
+## Releases
+
+dubbddb releases at the end of each milestone
+([ADR 0007](docs/decisions/0007-branches-and-releases.md)): 0.1.0 for
+the walking skeleton, a new minor version for each milestone after it,
+patch releases for fixes in between, and 1.0.0 at the public launch.
+The API and the web app share the version, and the other packages stay
+at 0.0.0
+([ADR 0014](docs/decisions/0014-changesets-and-one-version.md)).
+
+### Changesets
+
+A pull request that changes the API or the web app adds a changeset, a
+note of the change that goes into the app's changelog at the next
+release:
+
+```sh
+pnpm changeset
+```
+
+Pick the app it changes, or both, and choose `patch`. Then write what
+a reader of that app would notice: for the API, what its clients see;
+for the web app, what its readers see. Changesets saves the note in
+`.changeset/`, and the commit with the change includes it. A change
+with nothing to note gets an empty changeset, from
+`pnpm changeset --empty`. CI fails a pull request that changes either
+app without one.
+
+Changes to docs, CI, or the internal packages alone need no changeset.
+If a reader would notice one anyway, write its changeset for the app
+it reaches.
+
+### Cutting a release
+
+1. File an issue for the release, and branch
+   `chore/<issue>-release-<version>` from `main`.
+2. At the end of a milestone, add a changeset that bumps both apps
+   `minor` and describes the milestone.
+3. Run `pnpm changeset version`. It moves both apps to the new
+   version, turns the changesets into entries in
+   `apps/api/CHANGELOG.md` and `apps/web/CHANGELOG.md`, and deletes
+   them. Then run `pnpm api:openapi`, since the OpenAPI document
+   carries the version, and bring the roadmap, the README, and
+   `SECURITY.md` up to date.
+4. Title the pull request `chore(release): <version>`. CI skips the
+   changeset check for that title, since the release has used the
+   changesets up. Merge it once CI passes.
+5. Tag the merge commit with a signed, annotated tag, and push the
+   tag:
+
+   ```sh
+   git switch main
+   git pull
+   git tag --sign v<version> --message 'dubbddb <version>'
+   git push origin v<version>
+   ```
+
+6. Publish a GitHub Release for the tag, with the version's entries
+   from both changelogs as its notes. Once production exists,
+   publishing it deploys there.
+
 ## License
 
 By contributing, you agree that your contributions are licensed under

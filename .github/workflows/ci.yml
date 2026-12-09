@@ -35,6 +35,9 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The whole history, so the changeset check can compare a pull
+          # request with main.
+          fetch-depth: 0
           # Nothing in this job pushes, so the token stays out of .git/config.
           persist-credentials: false
 
@@ -52,6 +55,17 @@ jobs:
       # trust policies in pnpm-workspace.yaml.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # A pull request that changes the API or the web app carries a
+      # changeset (ADR 0014). Dependabot's pull requests are exempt, and so
+      # are release pull requests, titled `chore(release): ...`, which use the
+      # changesets up.
+      - name: Check for a changeset
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          !startsWith(github.event.pull_request.title, 'chore(release)')
+        run: pnpm changeset status --since=origin/main
 
       - name: Check formatting, lint, and types
         run: pnpm check

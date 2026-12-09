@@ -11,6 +11,9 @@ catalog:
   # @vitejs/plugin-react can also run a Rust port of the compiler, which is
   # still experimental.
   '@babel/core': 8.1.5
+  # Records each change to the API and the web app, and writes their changelogs
+  # at a release (ADR 0014).
+  '@changesets/cli': 3.1.0
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
   '@commitlint/types': 21.3.0
