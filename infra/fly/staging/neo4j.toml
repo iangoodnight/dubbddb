@@ -1,0 +1,36 @@
+# Staging's Neo4j: one machine, with its data on a volume. It has no services,
+# so it has no public address, and the API and the worker reach it over Fly's
+# private network at dubbddb-staging-neo4j.internal. CI doesn't deploy it;
+# docs/recipes/staging.md covers setting it up and deploying it.
+app = 'dubbddb-staging-neo4j'
+primary_region = 'iad'
+# Neo4j writes a checkpoint as it shuts down.
+kill_timeout = '30s'
+
+[build]
+  # The image the local stack runs (infra/compose.yaml), named by its digest
+  # alone, since Fly rejects a tag and a digest together. A test fails while
+  # the two differ.
+  image = 'neo4j@sha256:b7e43b361ed07269cd64dc00bfc8127f61606062dcf42fbbf12527071419bcd7'
+
+[env]
+  # Fly's private network uses IPv6.
+  NEO4J_server_default__listen__address = '::'
+  # Memory for a 1 GB machine, as `neo4j-admin server memory-recommendation
+  # --memory=1g` suggests. NEO4J_AUTH, which sets the password on the first
+  # start, is a secret.
+  NEO4J_server_memory_heap_initial__size = '307m'
+  NEO4J_server_memory_heap_max__size = '307m'
+  NEO4J_server_memory_pagecache_size = '52m'
+
+[mounts]
+  source = 'neo4j_data'
+  destination = '/data'
+
+[[restart]]
+  policy = 'always'
+
+[[vm]]
+  cpu_kind = 'shared'
+  cpus = 1
+  memory = '1gb'

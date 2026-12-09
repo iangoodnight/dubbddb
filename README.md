@@ -8,19 +8,24 @@ actors, explored as a graph: who voiced whom, in which dub, and how
 any two actors are connected through the shows they share.
 
 > **Status:** early development. The walking skeleton (milestone M0 in
-> the [roadmap](docs/roadmap.md)) is in progress, and nothing is
-> deployed yet.
+> the [roadmap](docs/roadmap.md)) is in place, and every push to
+> `main` deploys to [staging](https://dubbddb-staging-web.fly.dev),
+> which holds fictional data.
 
 ## Stack
 
 TypeScript end to end, in a pnpm workspace:
 
-- **Web:** Vite and React, with Sigma.js drawing the graph.
+- **Web:** React pages rendered on the server with TanStack Start,
+  with Sigma.js drawing the graph.
 - **API:** Fastify, with request and response schemas shared as Zod
   schemas, and described in OpenAPI 3.1 in
   [`apps/api/openapi.json`](apps/api/openapi.json).
 - **Data:** Postgres is the system of record. Neo4j holds a read model
   of the credit graph that can be rebuilt from Postgres at any time.
+- **Hosting:** Fly.io runs the web app, the API, the graph worker, and
+  Neo4j, with Fly's managed Postgres.
+  [Staging](docs/recipes/staging.md) covers setting it up.
 
 The [architecture decision records](docs/decisions/README.md) explain
 each of these choices and the alternatives considered.

@@ -137,7 +137,12 @@ whenever a file under `apps/web/src/app/routes` changes. Commit it
 with the routes: the type check reads it, and it lists every route.
 
 `pnpm build` builds the web app for the server and the browser, as CI
-does.
+does, and `pnpm web:start` serves that build as staging does: srvx
+answers with the files in `apps/web/dist/client` and passes every
+other request to the server build. It listens on port 3000, the API's
+port, unless `PORT` says otherwise, so with the API running, start it
+as `PORT=5173 pnpm web:start`. The build carries `VITE_API_URL` as it
+was when it was built.
 
 ### Where code goes
 
@@ -196,4 +201,10 @@ proposes updates every Monday, once a release is three days old. It
 skips new major versions of Postgres, which need a data migration and
 are upgraded on purpose. Neo4j holds only a read model, so after a
 Neo4j upgrade its data can be deleted and rebuilt from Postgres with
-`pnpm graph:rebuild`.
+`pnpm graph:rebuild`. Staging runs the same Neo4j image, and a test
+fails until `infra/fly/staging/neo4j.toml` names it too;
+[Staging](staging.md) covers deploying it.
+
+The root `Dockerfile` builds the images that staging runs, on a Node
+image that Dependabot updates the same way, apart from new major
+versions of Node, which follow `.nvmrc`.

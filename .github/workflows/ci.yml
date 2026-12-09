@@ -106,6 +106,155 @@ jobs:
           path: e2e/test-results/
           retention-days: 7
 
+  # The images that staging runs (Dockerfile), built and started against
+  # Postgres and Neo4j from the local stack: the migrations, the graph worker,
+  # the API, and the web app. The tests cover what the code does; this covers
+  # what the images hold.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the API image
+        run: |
+          docker build --target api --build-arg COMMIT_SHA="$GITHUB_SHA" \
+            --tag dubbddb-api .
+
+      # The web app's build carries the API's address. The check below asks
+      # for the home page, which calls no API, so this one is never called.
+      - name: Build the web image
+        run: |
+          docker build --target web \
+            --build-arg VITE_API_URL=http://localhost:8080 --tag dubbddb-web .
+
+      - name: Start Postgres and Neo4j
+        run: |
+          docker compose --file infra/compose.yaml --env-file .env.example \
+            up --detach --wait --wait-timeout 180
+
+      # Each container joins the stack's network and takes these settings
+      # from the step's environment: the values in .env.example.
+      - name: Run the images
+        env:
+          DATABASE_URL: postgresql://dubbddb:local-only-postgres@postgres:5432/dubbddb
+          NEO4J_PASSWORD: local-only-neo4j
+          NEO4J_URI: bolt://neo4j:7687
+          NEO4J_USERNAME: neo4j
+        run: |
+          settings=(--network dubbddb_default --env DATABASE_URL
+            --env NEO4J_PASSWORD --env NEO4J_URI --env NEO4J_USERNAME)
+          docker run --rm "${settings[@]}" dubbddb-api \
+            node packages/db/src/migrate.ts
+          docker run --detach --name worker "${settings[@]}" dubbddb-api \
+            node packages/graph/scripts/worker.ts
+          docker run --detach --name api --publish 127.0.0.1:8080:8080 \
+            "${settings[@]}" dubbddb-api
+          docker run --detach --name web --publish 127.0.0.1:8081:8080 \
+            dubbddb-web
+
+      # GET /health answers 200 once the API reaches both databases. While a
+      # server is starting, Docker accepts connections to its port and closes
+      # them, so curl retries on any error.
+      - name: Check that each one is running
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-all-errors \
+            --retry-delay 2 http://127.0.0.1:8080/health
+          curl --fail --silent --show-error --retry 10 --retry-all-errors \
+            --retry-delay 2 --output /dev/null http://127.0.0.1:8081/
+          test "$(docker inspect --format '{{.State.Running}}' worker)" = true
+
+      - name: Show the containers' logs
+        if: failure()
+        run: |
+          for name in api web worker; do
+            echo "::group::$name"
+            docker logs "$name" || true
+            echo '::endgroup::'
+          done
+
+  # Deploys `main` to staging on Fly.io once every check has passed (ADR 0007
+  # and ADR 0013): the API and the worker first, since the web app calls the
+  # API. docs/recipes/staging.md covers the setup it needs.
+  deploy-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, e2e, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    # The environment admits only `main` and holds the Fly deploy tokens, one
+    # for each app.
+    environment:
+      name: staging
+      url: https://dubbddb-staging-web.fly.dev
+    # One deploy at a time. A newer push waits for the deploy in progress
+    # instead of stopping it partway.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    env:
+      API_IMAGE: registry.fly.io/dubbddb-staging-api:${{ github.sha }}
+      WEB_IMAGE: registry.fly.io/dubbddb-staging-web:${{ github.sha }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # flyctl from its GitHub release, checked against the checksum the
+      # release lists, and pinned like the actions.
+      - name: Install flyctl
+        env:
+          FLYCTL_SHA256: 62dd00a7672342d264cf60cedd6fd1082497cf9ba4164d01964308121674e1d5
+          FLYCTL_VERSION: 0.5.27
+        run: |
+          archive="flyctl_${FLYCTL_VERSION}_Linux_x86_64.tar.gz"
+          curl --fail --silent --show-error --location --output "$archive" \
+            "https://github.com/superfly/flyctl/releases/download/v${FLYCTL_VERSION}/${archive}"
+          echo "${FLYCTL_SHA256}  ${archive}" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/flyctl"
+          tar --extract --gzip --file "$archive" \
+            --directory "$RUNNER_TEMP/flyctl" flyctl
+          echo "$RUNNER_TEMP/flyctl" >> "$GITHUB_PATH"
+
+      - name: Build the API image
+        run: |
+          docker build --target api --build-arg COMMIT_SHA="$GITHUB_SHA" \
+            --tag "$API_IMAGE" .
+
+      # Before it updates a machine, the deploy runs the release command, the
+      # Postgres migrations, and stops if they fail
+      # (infra/fly/staging/api.toml).
+      - name: Deploy the API and the worker
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_DEPLOY_TOKEN_API }}
+        run: |
+          flyctl auth docker
+          docker push "$API_IMAGE"
+          flyctl deploy --config infra/fly/staging/api.toml \
+            --image "$API_IMAGE" --ha=false
+
+      - name: Build the web image
+        run: |
+          docker build --target web \
+            --build-arg VITE_API_URL=https://dubbddb-staging-api.fly.dev \
+            --tag "$WEB_IMAGE" .
+
+      - name: Deploy the web app
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_DEPLOY_TOKEN_WEB }}
+        run: |
+          flyctl auth docker
+          docker push "$WEB_IMAGE"
+          flyctl deploy --config infra/fly/staging/web.toml \
+            --image "$WEB_IMAGE" --ha=false
+
   # A database never runs a migration it has applied again, so a change to a
   # merged migration would only reach databases built after it. A merged
   # migration never changes (packages/db/migrations/README.md), and this job

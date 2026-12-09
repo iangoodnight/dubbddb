@@ -570,8 +570,8 @@
   },
   "servers": [
     {
-      "description": "The API on this machine, as `pnpm api:dev` runs it.",
-      "url": "http://localhost:3000"
+      "description": "Staging, which runs the latest `main` on fictional data.",
+      "url": "https://dubbddb-staging-api.fly.dev"
     }
   ],
   "security": [],
