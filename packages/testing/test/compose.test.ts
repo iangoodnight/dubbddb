@@ -22,12 +22,14 @@ describe('composeImage', () => {
   });
 
   // Dependabot updates the local stack's images. An update to Neo4j fails
-  // here until staging's Fly config names the same image.
+  // here until staging's Fly config names the same image, by its digest
+  // alone, since Fly rejects a tag and a digest together.
   it("reads the Neo4j image that staging's Fly config names", async () => {
     const config = await readFile(stagingNeo4j, 'utf8');
     const image = /^\s*image = '(?<image>[^']+)'$/mv.exec(config)?.groups?.[
       'image'
     ];
-    await expect(composeImage('neo4j')).resolves.toBe(image);
+    const stackImage = await composeImage('neo4j');
+    expect(image).toBe(stackImage.replace(/:[^@]+@/v, '@'));
   });
 });

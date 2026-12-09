@@ -147,8 +147,9 @@ fly ssh console --app dubbddb-staging-api --process-group worker \
 
 CI doesn't deploy Neo4j's app. When Dependabot updates the Neo4j image
 in `infra/compose.yaml`, a test fails until
-`infra/fly/staging/neo4j.toml` names the same image, so the pull
-request updates both. Once it merges, deploy Neo4j by hand:
+`infra/fly/staging/neo4j.toml` names the same image, by its digest
+alone (Fly rejects a tag and a digest together), so the pull request
+updates both. Once it merges, deploy Neo4j by hand:
 
 ```sh
 fly deploy --config infra/fly/staging/neo4j.toml --ha=false
