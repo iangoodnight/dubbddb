@@ -1,6 +1,6 @@
 {
   "name": "@dubbddb/web",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "The web app: TanStack Start, rendering the catalog's pages on the server and drawing its graph in the browser.",
   "license": "MIT",

@@ -1,12 +1,13 @@
 # Security policy
 
-dubbddb is in early development and not deployed yet. Once it is, it
-will run a public web app and API backed by Postgres and Neo4j, with
-accounts for the people who curate its data.
+dubbddb is in early development. Its web app and API, backed by
+Postgres and Neo4j, run on staging with fictional data. Production,
+with accounts for the people who curate its data, comes later.
 
 ## Supported versions
 
-dubbddb is pre-1.0 and has no releases yet. Fixes land on `main`.
+dubbddb is pre-1.0, and only its latest release is supported. Fixes
+land on `main` and ship in the next release.
 
 ## Reporting a vulnerability
 

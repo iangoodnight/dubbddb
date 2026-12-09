@@ -13,5 +13,6 @@ Closes #
 ## Checklist
 
 - [ ] Each commit ends with a `Refs: #<issue>` trailer.
+- [ ] A change to the API or the web app has a changeset (`pnpm changeset`).
 - [ ] New behavior has tests.
 - [ ] Docs and ADRs are up to date.

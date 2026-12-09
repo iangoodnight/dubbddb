@@ -18,6 +18,7 @@
     "api:dev": "pnpm --filter @dubbddb/api run dev",
     "api:openapi": "pnpm --filter @dubbddb/api run openapi",
     "build": "turbo run build",
+    "changeset": "changeset",
     "check": "turbo run format lint lint:openapi lint:root typecheck typecheck:root",
     "db:codegen": "pnpm --filter @dubbddb/db run codegen",
     "db:fixtures": "pnpm --filter @dubbddb/db run fixtures",
@@ -43,6 +44,7 @@
     "web:start": "pnpm --filter @dubbddb/web run start"
   },
   "devDependencies": {
+    "@changesets/cli": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@commitlint/types": "catalog:",
