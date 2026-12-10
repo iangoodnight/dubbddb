@@ -368,6 +368,44 @@ export default defineConfig(
     },
   },
   {
+    // The rules in unicorn's and eslint-plugin-regexp's full sets, beyond their
+    // recommended presets, that find nothing in this code. The others in the
+    // full sets find code to change, so they aren't on yet.
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      'regexp/grapheme-string-literal': 'error',
+      'regexp/hexadecimal-escape': 'error',
+      'regexp/no-control-character': 'error',
+      'regexp/no-octal': 'error',
+      'regexp/no-standalone-backslash': 'error',
+      'regexp/prefer-escape-replacement-dollar-char': 'error',
+      'regexp/prefer-named-backreference': 'error',
+      'regexp/prefer-named-replacement': 'error',
+      'regexp/prefer-quantifier': 'error',
+      'regexp/prefer-regexp-exec': 'error',
+      'regexp/prefer-regexp-test': 'error',
+      'regexp/prefer-result-array-groups': 'error',
+      'regexp/unicode-escape': 'error',
+      'regexp/unicode-property': 'error',
+      'unicorn/consistent-destructuring': 'error',
+      // Every option of this rule defaults to ignore, so it checks nothing
+      // until it's configured.
+      'unicorn/consistent-function-style': 'error',
+      'unicorn/iteration-fallback-style': 'error',
+      'unicorn/no-array-front-mutation': 'error',
+      'unicorn/no-async-promise-finally': 'error',
+      'unicorn/no-invalid-file-input-accept': 'error',
+      'unicorn/no-missing-local-resource': 'error',
+      'unicorn/no-repeated-call-wrappers': 'error',
+      'unicorn/no-unnecessary-default-arguments': 'error',
+      'unicorn/no-unused-properties': 'error',
+      'unicorn/prefer-json-import': 'error',
+      'unicorn/require-post-message-target-origin': 'error',
+      // This one checks nothing until it's given patterns to replace.
+      'unicorn/string-content': 'error',
+    },
+  },
+  {
     // A merged migration never changes (packages/db/migrations/README.md), so
     // these two keep the loops they were merged with. Later migrations follow
     // the rule.
