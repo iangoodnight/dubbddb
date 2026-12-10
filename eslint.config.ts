@@ -174,6 +174,12 @@ export default defineConfig(
 
       // Core rules that eslint:recommended leaves off.
 
+      // A setter has a getter, in classes, object literals, and TypeScript
+      // types alike.
+      'accessor-pairs': ['error', { enforceForTSTypes: true }],
+      // A callback whose result is used returns one, and a forEach callback
+      // returns nothing.
+      'array-callback-return': ['error', { checkForEach: true }],
       // A function's cyclomatic complexity is at most 10, with each case of a
       // switch counted. This rule, like every other, is broken at one site
       // only, a line or a function, and never for a file or the whole
@@ -185,9 +191,26 @@ export default defineConfig(
       complexity: ['error', { max: 10, variant: 'classic' }],
       'default-case-last': 'error',
       eqeqeq: ['error', 'always'],
+      // A getter comes right before its setter, in TypeScript types too.
+      'grouped-accessor-pairs': [
+        'error',
+        'getBeforeSet',
+        { enforceForTSTypes: true },
+      ],
+      'guard-for-in': 'error',
       // unicorn/logical-assignment-operators, below, runs in its place, with
       // the same options, so the two never report the same line twice.
       'logical-assignment-operators': 'off',
+      'max-classes-per-file': ['error', { max: 1 }],
+      // Nesting is capped beside complexity: blocks at three levels deep, and
+      // callbacks at four, counting those passed to a constructor, as in new
+      // Promise(). Like complexity, these give way only at one site.
+      'max-depth': ['error', { max: 3 }],
+      'max-nested-callbacks': [
+        'error',
+        { checkConstructorCallCallbacks: true, max: 4 },
+      ],
+      'no-alert': 'error',
       // Steps that must run one at a time go through inOrder from @dubbddb/db,
       // which holds this rule's only override and says at each call site that
       // the order matters. Steps that can overlap run with Promise.all.
@@ -195,25 +218,45 @@ export default defineConfig(
       'no-caller': 'error',
       'no-console': 'error',
       'no-constructor-return': 'error',
+      // One statement imports from a module, and one re-exports from it, apart
+      // from an `import type` beside the import of its values, the form that
+      // consistent-type-imports writes.
+      'no-duplicate-imports': [
+        'error',
+        { allowSeparateTypeImports: true, includeExports: true },
+      ],
       'no-else-return': ['error', { allowElseIf: false }],
+      'no-eval': 'error',
       'no-extend-native': 'error',
+      'no-extra-bind': 'error',
       'no-implicit-coercion': 'error',
+      'no-iterator': 'error',
+      'no-labels': 'error',
+      'no-lone-blocks': 'error',
       'no-lonely-if': 'error',
+      'no-multi-assign': 'error',
+      'no-multi-str': 'error',
       // unicorn's preset turns this off for its own version, which allows a
       // ternary nested in parentheses; eslint-config-prettier then turns that
       // one off, since Prettier removes the parentheses.
       'no-nested-ternary': 'error',
+      'no-new': 'error',
       'no-new-wrappers': 'error',
+      'no-object-constructor': 'error',
+      'no-octal-escape': 'error',
       'no-param-reassign': ['error', { props: true }],
       'no-promise-executor-return': 'error',
       'no-proto': 'error',
       'no-return-assign': ['error', 'always'],
+      'no-script-url': 'error',
       'no-self-compare': 'error',
       'no-sequences': 'error',
       'no-template-curly-in-string': 'error',
+      'no-undef-init': 'error',
       'no-unmodified-loop-condition': 'error',
       'no-unneeded-ternary': ['error', { defaultAssignment: false }],
       'no-unreachable-loop': 'error',
+      'no-useless-call': 'error',
       'no-useless-computed-key': 'error',
       'no-useless-concat': 'error',
       'no-useless-rename': 'error',
@@ -224,7 +267,11 @@ export default defineConfig(
         { location: 'anywhere', terms: ['todo', 'fixme'] },
       ],
       'object-shorthand': 'error',
+      'operator-assignment': 'error',
+      // A callback is an arrow function, even one that uses `this`.
+      'prefer-arrow-callback': ['error', { allowUnboundThis: false }],
       'prefer-exponentiation-operator': 'error',
+      'prefer-numeric-literals': 'error',
       'prefer-object-has-own': 'error',
       'prefer-object-spread': 'error',
       // eslint-plugin-regexp's preset turns this on; RegExp() around a regex
@@ -236,6 +283,7 @@ export default defineConfig(
       // also checks its syntax more strictly than the u flag.
       'require-unicode-regexp': ['error', { requireFlag: 'v' }],
       'symbol-description': 'error',
+      'unicode-bom': 'error',
 
       // unicorn's version of the core rule, which stays off above. It also
       // asks for an if statement that only assigns to be an assignment.
@@ -253,6 +301,7 @@ export default defineConfig(
         'error',
         { number: { groupLength: 3, minimumDigits: 4 } },
       ],
+      yoda: 'error',
     },
   },
   {

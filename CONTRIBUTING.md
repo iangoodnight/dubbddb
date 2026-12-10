@@ -69,8 +69,9 @@ conventions are worth knowing before the linters point them out:
 - **Numbers:** every number gets a name, as a `const` or as the key of
   an object literal. Only -1, 0, and 1 go without one. HTTP status
   codes come from `HttpStatus` in `@dubbddb/contracts`.
-- **Complexity:** a function's cyclomatic complexity is at most 10, in
-  tests too. Split a function that grows past it.
+- **Complexity:** a function's cyclomatic complexity is at most 10,
+  its blocks nest at most three deep, and callbacks nest at most four
+  deep, in tests too. Split a function that grows past these.
 - **Loops that await:** `await` inside a loop is an error. Steps that
   must run one at a time, such as rows that later rows point to or
   statements in one transaction, go through `inOrder` from
