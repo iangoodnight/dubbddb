@@ -37,6 +37,21 @@ export default defineConfig({
     env: { VITE_API_URL: 'https://api.dubbddb.test' },
     environment: 'jsdom',
     include: ['test/**/*.test.{ts,tsx}'],
-    setupFiles: ['test/support/setup.ts'],
+    // Each test starts from the same state, whatever ran before it: before
+    // every test, Vitest resets mocks and restores spies, and puts back
+    // stubbed environment variables and globals (unstubEnvs and
+    // unstubGlobals, below).
+    mockReset: true,
+    restoreMocks: true,
+    // Files, and the tests in each, run in a random order, so a test that
+    // depends on what another left behind fails. A run prints its seed, and
+    // --sequence.seed=<seed> replays it.
+    sequence: { shuffle: { files: true, tests: true } },
+    // A test that writes to console.error or console.warn fails, unless it
+    // takes what it wrote and asserts it. That check comes first, so it runs
+    // after the cleanup in the app's own setup.
+    setupFiles: ['@dubbddb/testing/console', 'test/support/setup.ts'],
+    unstubEnvs: true,
+    unstubGlobals: true,
   },
 });

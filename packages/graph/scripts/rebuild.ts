@@ -48,7 +48,7 @@ if (missing.length > 0) {
       ) as pending
     `.execute(database);
     process.stdout.write(
-      rows[0]?.pending === true
+      (rows[0]?.pending ?? false)
         ? 'Queued a rebuild. The graph worker that holds the queue will run it.\n'
         : 'Rebuilt the graph.\n',
     );

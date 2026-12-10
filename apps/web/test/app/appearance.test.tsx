@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   appearanceScript,
@@ -16,7 +16,6 @@ function SystemAppearance() {
 const root = document.documentElement;
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   root.className = '';
 });
 

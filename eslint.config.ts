@@ -128,14 +128,41 @@ export default defineConfig(
       '@eslint-community/eslint-comments/require-description': 'error',
 
       // typescript-eslint rules that the strict and stylistic presets leave
-      // off.
+      // off, and stricter options for some that they turn on.
+
+      // A method that never uses `this` belongs outside the class, or is
+      // static.
+      '@typescript-eslint/class-methods-use-this': 'error',
       '@typescript-eslint/consistent-return': 'error',
+      // No `as` but `as const`: satisfies, an annotation, or a type guard
+      // proves a type instead of asserting it.
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        { assertionStyle: 'never' },
+      ],
       '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/default-param-last': 'error',
-      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      // Exports state their types in full, also for a function that returns a
+      // function or an `as const` value, or that is assigned to a typed
+      // variable.
+      '@typescript-eslint/explicit-module-boundary-types': [
+        'error',
+        {
+          allowDirectConstAssertionInArrowFunctions: false,
+          allowHigherOrderFunctions: false,
+          allowTypedFunctionExpressions: false,
+        },
+      ],
+      // Past four parameters, an options object names each value.
+      '@typescript-eslint/max-params': ['error', { max: 4 }],
       '@typescript-eslint/method-signature-style': 'error',
       '@typescript-eslint/naming-convention': ['error', ...namingConvention],
+      // Any thenable, not only a Promise, is awaited or handled.
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { checkThenables: true },
+      ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-loop-func': 'error',
       // A number gets a name: a const, or the key of an object literal. Only
@@ -145,9 +172,45 @@ export default defineConfig(
         { enforceConst: true, ignore: [-1, 0, 1] },
       ],
       '@typescript-eslint/no-shadow': 'error',
+      // A nullable boolean gets its default from ??, as in `done ?? false`,
+      // the one form that strict-boolean-expressions also accepts, rather than
+      // from a comparison with true or false.
+      '@typescript-eslint/no-unnecessary-boolean-literal-compare': [
+        'error',
+        {
+          allowComparingNullableBooleansToFalse: false,
+          allowComparingNullableBooleansToTrue: false,
+        },
+      ],
       '@typescript-eslint/no-unnecessary-qualifier': 'error',
+      // `as const` counts as unnecessary too on a literal that already has its
+      // literal type.
+      '@typescript-eslint/no-unnecessary-type-assertion': [
+        'error',
+        { checkLiteralConstAssertions: true },
+      ],
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
+      // Every parameter is checked. One that has to stay for its position is
+      // named with a leading underscore, and that name fails once the
+      // parameter is used. Nothing else gets the underscore: a catch clause
+      // can drop its binding, an array pattern can skip an element, and an
+      // unused variable can go.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { args: 'all', argsIgnorePattern: '^_', reportUsedIgnorePattern: true },
+      ],
       '@typescript-eslint/no-useless-empty-export': 'error',
+      // Only an Error is thrown, and a value typed any or unknown isn't taken
+      // to be one. A caught value can still be rethrown as it is.
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        { allowThrowingAny: false, allowThrowingUnknown: false },
+      ],
+      // ?? rather than || supplies a default, inside conditions too.
+      '@typescript-eslint/prefer-nullish-coalescing': [
+        'error',
+        { ignoreConditionalTests: false },
+      ],
       '@typescript-eslint/prefer-readonly': 'error',
       '@typescript-eslint/promise-function-async': 'error',
       // Even strings: their default order compares UTF-16 code units, which
@@ -174,6 +237,12 @@ export default defineConfig(
 
       // Core rules that eslint:recommended leaves off.
 
+      // A setter has a getter, in classes, object literals, and TypeScript
+      // types alike.
+      'accessor-pairs': ['error', { enforceForTSTypes: true }],
+      // A callback whose result is used returns one, and a forEach callback
+      // returns nothing.
+      'array-callback-return': ['error', { checkForEach: true }],
       // A function's cyclomatic complexity is at most 10, with each case of a
       // switch counted. This rule, like every other, is broken at one site
       // only, a line or a function, and never for a file or the whole
@@ -185,9 +254,26 @@ export default defineConfig(
       complexity: ['error', { max: 10, variant: 'classic' }],
       'default-case-last': 'error',
       eqeqeq: ['error', 'always'],
+      // A getter comes right before its setter, in TypeScript types too.
+      'grouped-accessor-pairs': [
+        'error',
+        'getBeforeSet',
+        { enforceForTSTypes: true },
+      ],
+      'guard-for-in': 'error',
       // unicorn/logical-assignment-operators, below, runs in its place, with
       // the same options, so the two never report the same line twice.
       'logical-assignment-operators': 'off',
+      'max-classes-per-file': ['error', { max: 1 }],
+      // Nesting is capped beside complexity: blocks at three levels deep, and
+      // callbacks at four, counting those passed to a constructor, as in new
+      // Promise(). Like complexity, these give way only at one site.
+      'max-depth': ['error', { max: 3 }],
+      'max-nested-callbacks': [
+        'error',
+        { checkConstructorCallCallbacks: true, max: 4 },
+      ],
+      'no-alert': 'error',
       // Steps that must run one at a time go through inOrder from @dubbddb/db,
       // which holds this rule's only override and says at each call site that
       // the order matters. Steps that can overlap run with Promise.all.
@@ -195,25 +281,45 @@ export default defineConfig(
       'no-caller': 'error',
       'no-console': 'error',
       'no-constructor-return': 'error',
+      // One statement imports from a module, and one re-exports from it, apart
+      // from an `import type` beside the import of its values, the form that
+      // consistent-type-imports writes.
+      'no-duplicate-imports': [
+        'error',
+        { allowSeparateTypeImports: true, includeExports: true },
+      ],
       'no-else-return': ['error', { allowElseIf: false }],
+      'no-eval': 'error',
       'no-extend-native': 'error',
+      'no-extra-bind': 'error',
       'no-implicit-coercion': 'error',
+      'no-iterator': 'error',
+      'no-labels': 'error',
+      'no-lone-blocks': 'error',
       'no-lonely-if': 'error',
+      'no-multi-assign': 'error',
+      'no-multi-str': 'error',
       // unicorn's preset turns this off for its own version, which allows a
       // ternary nested in parentheses; eslint-config-prettier then turns that
       // one off, since Prettier removes the parentheses.
       'no-nested-ternary': 'error',
+      'no-new': 'error',
       'no-new-wrappers': 'error',
+      'no-object-constructor': 'error',
+      'no-octal-escape': 'error',
       'no-param-reassign': ['error', { props: true }],
       'no-promise-executor-return': 'error',
       'no-proto': 'error',
       'no-return-assign': ['error', 'always'],
+      'no-script-url': 'error',
       'no-self-compare': 'error',
       'no-sequences': 'error',
       'no-template-curly-in-string': 'error',
+      'no-undef-init': 'error',
       'no-unmodified-loop-condition': 'error',
       'no-unneeded-ternary': ['error', { defaultAssignment: false }],
       'no-unreachable-loop': 'error',
+      'no-useless-call': 'error',
       'no-useless-computed-key': 'error',
       'no-useless-concat': 'error',
       'no-useless-rename': 'error',
@@ -224,7 +330,11 @@ export default defineConfig(
         { location: 'anywhere', terms: ['todo', 'fixme'] },
       ],
       'object-shorthand': 'error',
+      'operator-assignment': 'error',
+      // A callback is an arrow function, even one that uses `this`.
+      'prefer-arrow-callback': ['error', { allowUnboundThis: false }],
       'prefer-exponentiation-operator': 'error',
+      'prefer-numeric-literals': 'error',
       'prefer-object-has-own': 'error',
       'prefer-object-spread': 'error',
       // eslint-plugin-regexp's preset turns this on; RegExp() around a regex
@@ -236,6 +346,7 @@ export default defineConfig(
       // also checks its syntax more strictly than the u flag.
       'require-unicode-regexp': ['error', { requireFlag: 'v' }],
       'symbol-description': 'error',
+      'unicode-bom': 'error',
 
       // unicorn's version of the core rule, which stays off above. It also
       // asks for an if statement that only assigns to be an assignment.
@@ -253,6 +364,45 @@ export default defineConfig(
         'error',
         { number: { groupLength: 3, minimumDigits: 4 } },
       ],
+      yoda: 'error',
+    },
+  },
+  {
+    // The rules in unicorn's and eslint-plugin-regexp's full sets, beyond their
+    // recommended presets, that find nothing in this code. The others in the
+    // full sets find code to change, so they aren't on yet.
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      'regexp/grapheme-string-literal': 'error',
+      'regexp/hexadecimal-escape': 'error',
+      'regexp/no-control-character': 'error',
+      'regexp/no-octal': 'error',
+      'regexp/no-standalone-backslash': 'error',
+      'regexp/prefer-escape-replacement-dollar-char': 'error',
+      'regexp/prefer-named-backreference': 'error',
+      'regexp/prefer-named-replacement': 'error',
+      'regexp/prefer-quantifier': 'error',
+      'regexp/prefer-regexp-exec': 'error',
+      'regexp/prefer-regexp-test': 'error',
+      'regexp/prefer-result-array-groups': 'error',
+      'regexp/unicode-escape': 'error',
+      'regexp/unicode-property': 'error',
+      'unicorn/consistent-destructuring': 'error',
+      // Every option of this rule defaults to ignore, so it checks nothing
+      // until it's configured.
+      'unicorn/consistent-function-style': 'error',
+      'unicorn/iteration-fallback-style': 'error',
+      'unicorn/no-array-front-mutation': 'error',
+      'unicorn/no-async-promise-finally': 'error',
+      'unicorn/no-invalid-file-input-accept': 'error',
+      'unicorn/no-missing-local-resource': 'error',
+      'unicorn/no-repeated-call-wrappers': 'error',
+      'unicorn/no-unnecessary-default-arguments': 'error',
+      'unicorn/no-unused-properties': 'error',
+      'unicorn/prefer-json-import': 'error',
+      'unicorn/require-post-message-target-origin': 'error',
+      // This one checks nothing until it's given patterns to replace.
+      'unicorn/string-content': 'error',
     },
   },
   {
@@ -302,6 +452,7 @@ export default defineConfig(
         ...namingConvention,
       ],
       // TanStack Router's notFound() and redirect() are made to be thrown.
+      // This replaces the shared setting, so it repeats the shared options.
       '@typescript-eslint/only-throw-error': [
         'error',
         {
@@ -312,6 +463,8 @@ export default defineConfig(
               package: '@tanstack/router-core',
             },
           ],
+          allowThrowingAny: false,
+          allowThrowingUnknown: false,
         },
       ],
       // Route options keep the order that TanStack Router's own rule sets,

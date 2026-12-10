@@ -22,6 +22,20 @@ hooks. The hooks run on every commit and push:
 Docker through Testcontainers, apart from the local stack, so Docker
 has to be running. CI runs them on every pull request.
 
+Each test starts from the same state, whatever ran before it: before
+every test, Vitest resets mocks, restores spies, and puts back stubbed
+globals and environment variables. Test files, and the tests in each,
+run in a random order. A run prints its seed, and
+`pnpm exec vitest run --sequence.seed=<seed>` in the package's folder
+replays a failure that depends on the order.
+
+A test that writes to `console.error` or `console.warn` fails, with
+what it wrote, and so does a web app test in which jsdom reports
+something it can't do. React and the libraries report problems there,
+and a test that passes would let them scroll by unread. A test that
+expects output takes it with `takeConsoleCalls` from
+`@dubbddb/testing/console`, and asserts it.
+
 `pnpm test` also measures coverage: how much of each package's `src`
 its tests run, apart from generated files and entry points such as the
 API's `server.ts`. Each package prints the files that its tests don't
@@ -69,8 +83,9 @@ conventions are worth knowing before the linters point them out:
 - **Numbers:** every number gets a name, as a `const` or as the key of
   an object literal. Only -1, 0, and 1 go without one. HTTP status
   codes come from `HttpStatus` in `@dubbddb/contracts`.
-- **Complexity:** a function's cyclomatic complexity is at most 10, in
-  tests too. Split a function that grows past it.
+- **Complexity:** a function's cyclomatic complexity is at most 10,
+  its blocks nest at most three deep, and callbacks nest at most four
+  deep, in tests too. Split a function that grows past these.
 - **Loops that await:** `await` inside a loop is an error. Steps that
   must run one at a time, such as rows that later rows point to or
   statements in one transaction, go through `inOrder` from

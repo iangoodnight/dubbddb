@@ -1,8 +1,15 @@
+import { takeConsoleCalls } from '@dubbddb/testing/console';
 import { RouterProvider } from '@tanstack/react-router';
-import { render, type RenderResult, screen } from '@testing-library/react';
+import {
+  render,
+  type RenderOptions,
+  type RenderResult,
+  screen,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getRouter } from '../../../../src/app/router.ts';
+import { ApiProblem } from '../../../../src/lib/api-client.ts';
 import { m } from '../../../../src/lib/paraglide/messages.js';
 import { failWith } from '../../../support/api-mock.ts';
 import { ids } from '../../../support/fixtures.ts';
@@ -37,11 +44,11 @@ vi.mock(
 );
 
 /**
-Renders the app's router at `path`.
+Renders the app's router at `path`, with `options` for React's root.
 */
-function renderAt(path: string): RenderResult {
+function renderAt(path: string, options?: RenderOptions): RenderResult {
   globalThis.history.replaceState(undefined, '', path);
-  return render(<RouterProvider router={getRouter()} />);
+  return render(<RouterProvider router={getRouter()} />, options);
 }
 
 describe("a person's route", () => {
@@ -54,10 +61,22 @@ describe("a person's route", () => {
   });
 
   it('shows the error page when the person fails to load', async () => {
-    failWith('unavailable');
-    renderAt(`/people/${ids.wren}`);
+    const problem = failWith('unavailable');
+    const caught: unknown[] = [];
+    renderAt(`/people/${ids.wren}`, {
+      // React hands the error that the error page caught to this, instead of
+      // logging it to the console.
+      onCaughtError: (error) => {
+        caught.push(error);
+      },
+    });
     expect(
       await screen.findByRole('heading', { level: 1, name: m.errorTitle() }),
     ).toBeInTheDocument();
+    expect(caught).toStrictEqual([new ApiProblem(problem)]);
+    // While in development, the router also warns about the failed match.
+    expect(takeConsoleCalls('warn')).toStrictEqual([
+      [expect.stringMatching(/^Warning: Error in route match: /v)],
+    ]);
   });
 });
