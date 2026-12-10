@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 
 import { overwriteGetLocale } from '../../src/lib/paraglide/runtime.js';
 import { api, requests } from './api-mock.ts';
@@ -14,6 +14,13 @@ overwriteGetLocale(() => 'en-XA');
 // answer for fails the test.
 beforeAll(() => {
   api.listen({ onUnhandledFrame: 'error' });
+});
+
+// The router scrolls to the top of the page after each navigation, and jsdom,
+// which has no layout, can't scroll. A scrollTo that does nothing takes its
+// place; Chrome runs the real one in the end-to-end tests.
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn());
 });
 
 afterEach(() => {
