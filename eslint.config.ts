@@ -128,14 +128,41 @@ export default defineConfig(
       '@eslint-community/eslint-comments/require-description': 'error',
 
       // typescript-eslint rules that the strict and stylistic presets leave
-      // off.
+      // off, and stricter options for some that they turn on.
+
+      // A method that never uses `this` belongs outside the class, or is
+      // static.
+      '@typescript-eslint/class-methods-use-this': 'error',
       '@typescript-eslint/consistent-return': 'error',
+      // No `as` but `as const`: satisfies, an annotation, or a type guard
+      // proves a type instead of asserting it.
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        { assertionStyle: 'never' },
+      ],
       '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/default-param-last': 'error',
-      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      // Exports state their types in full, also for a function that returns a
+      // function or an `as const` value, or that is assigned to a typed
+      // variable.
+      '@typescript-eslint/explicit-module-boundary-types': [
+        'error',
+        {
+          allowDirectConstAssertionInArrowFunctions: false,
+          allowHigherOrderFunctions: false,
+          allowTypedFunctionExpressions: false,
+        },
+      ],
+      // Past four parameters, an options object names each value.
+      '@typescript-eslint/max-params': ['error', { max: 4 }],
       '@typescript-eslint/method-signature-style': 'error',
       '@typescript-eslint/naming-convention': ['error', ...namingConvention],
+      // Any thenable, not only a Promise, is awaited or handled.
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { checkThenables: true },
+      ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-loop-func': 'error',
       // A number gets a name: a const, or the key of an object literal. Only
@@ -145,9 +172,45 @@ export default defineConfig(
         { enforceConst: true, ignore: [-1, 0, 1] },
       ],
       '@typescript-eslint/no-shadow': 'error',
+      // A nullable boolean gets its default from ??, as in `done ?? false`,
+      // the one form that strict-boolean-expressions also accepts, rather than
+      // from a comparison with true or false.
+      '@typescript-eslint/no-unnecessary-boolean-literal-compare': [
+        'error',
+        {
+          allowComparingNullableBooleansToFalse: false,
+          allowComparingNullableBooleansToTrue: false,
+        },
+      ],
       '@typescript-eslint/no-unnecessary-qualifier': 'error',
+      // `as const` counts as unnecessary too on a literal that already has its
+      // literal type.
+      '@typescript-eslint/no-unnecessary-type-assertion': [
+        'error',
+        { checkLiteralConstAssertions: true },
+      ],
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
+      // Every parameter is checked. One that has to stay for its position is
+      // named with a leading underscore, and that name fails once the
+      // parameter is used. Nothing else gets the underscore: a catch clause
+      // can drop its binding, an array pattern can skip an element, and an
+      // unused variable can go.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { args: 'all', argsIgnorePattern: '^_', reportUsedIgnorePattern: true },
+      ],
       '@typescript-eslint/no-useless-empty-export': 'error',
+      // Only an Error is thrown, and a value typed any or unknown isn't taken
+      // to be one. A caught value can still be rethrown as it is.
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        { allowThrowingAny: false, allowThrowingUnknown: false },
+      ],
+      // ?? rather than || supplies a default, inside conditions too.
+      '@typescript-eslint/prefer-nullish-coalescing': [
+        'error',
+        { ignoreConditionalTests: false },
+      ],
       '@typescript-eslint/prefer-readonly': 'error',
       '@typescript-eslint/promise-function-async': 'error',
       // Even strings: their default order compares UTF-16 code units, which
@@ -351,6 +414,7 @@ export default defineConfig(
         ...namingConvention,
       ],
       // TanStack Router's notFound() and redirect() are made to be thrown.
+      // This replaces the shared setting, so it repeats the shared options.
       '@typescript-eslint/only-throw-error': [
         'error',
         {
@@ -361,6 +425,8 @@ export default defineConfig(
               package: '@tanstack/router-core',
             },
           ],
+          allowThrowingAny: false,
+          allowThrowingUnknown: false,
         },
       ],
       // Route options keep the order that TanStack Router's own rule sets,

@@ -51,8 +51,8 @@ function listParts(names: readonly ListedName[], locale: string): Part[] {
     if (part.type === 'literal') {
       return { key: `separator ${String(index)}`, text: part.value };
     }
-    const { done, value: name } = remaining.next();
-    if (done === true) {
+    const { value: name } = remaining.next();
+    if (name === undefined) {
       throw new Error('The formatted list has more names than it was given.');
     }
     return { key: name.id, language: name.language, text: part.value };

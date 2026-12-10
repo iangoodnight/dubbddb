@@ -35,7 +35,7 @@ if (connectionString === undefined || connectionString === '') {
         or exists (select from source)
       ) as empty
     `.execute(database);
-    if (isReset || rows[0]?.empty === true) {
+    if (isReset || (rows[0]?.empty ?? false)) {
       const counts = await database
         .transaction()
         .execute(async (transaction) => {

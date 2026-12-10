@@ -42,7 +42,7 @@ export function NeighborhoodGraph({
   readonly personId: string;
 }): React.JSX.Element {
   const { isDarkMode } = useTheme();
-  const isMotionReduced = usePrefersReducedMotion() !== false;
+  const isMotionReduced = usePrefersReducedMotion() ?? true;
   const graph = useMemo(() => {
     const built = buildGraph(neighborhood, personId);
     if (isMotionReduced) {
