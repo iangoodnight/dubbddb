@@ -58,4 +58,8 @@ check.
 
 ## License
 
-[MIT](LICENSE)
+This repository is under the [MIT License](LICENSE). The data that
+curators contribute to dubbddb's catalog is released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), as
+[ADR 0015](docs/decisions/0015-contributed-data-under-cc0.md)
+explains.
