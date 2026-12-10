@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# check=error=true
 
 # The images that run dubbddb, built from the repository root, which holds the
 # workspace's lockfile:
@@ -10,6 +11,9 @@
 # every environment. `web` serves the web app's production build, which carries
 # the address of the API it calls. docs/recipes/staging.md covers deploying
 # them.
+#
+# Docker checks this file on every build, and the check=error=true directive
+# above makes anything it finds fail the build instead of printing a warning.
 
 # Node 26 on Debian's slim image, pinned to a digest, which a moved tag cannot
 # change. Dependabot updates the tag and the digest together.
