@@ -223,5 +223,10 @@ it reaches.
 
 ## License
 
-By contributing, you agree that your contributions are licensed under
-the [MIT License](LICENSE), the license of this repository.
+By contributing to this repository, you agree that your contributions
+are licensed under the [MIT License](LICENSE), the license of this
+repository. Data contributed to the catalog through dubbddb's editor
+is released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) instead,
+as [ADR 0015](docs/decisions/0015-contributed-data-under-cc0.md)
+explains.
