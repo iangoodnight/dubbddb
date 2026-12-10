@@ -38,6 +38,7 @@
   },
   "devDependencies": {
     "@babel/core": "catalog:",
+    "@dubbddb/testing": "workspace:*",
     "@inlang/paraglide-js": "catalog:",
     "@inlang/plugin-message-format": "catalog:",
     "@rolldown/plugin-babel": "catalog:",

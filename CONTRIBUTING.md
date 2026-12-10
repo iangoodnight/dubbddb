@@ -29,6 +29,13 @@ run in a random order. A run prints its seed, and
 `pnpm exec vitest run --sequence.seed=<seed>` in the package's folder
 replays a failure that depends on the order.
 
+A test that writes to `console.error` or `console.warn` fails, with
+what it wrote, and so does a web app test in which jsdom reports
+something it can't do. React and the libraries report problems there,
+and a test that passes would let them scroll by unread. A test that
+expects output takes it with `takeConsoleCalls` from
+`@dubbddb/testing/console`, and asserts it.
+
 `pnpm test` also measures coverage: how much of each package's `src`
 its tests run, apart from generated files and entry points such as the
 API's `server.ts`. Each package prints the files that its tests don't

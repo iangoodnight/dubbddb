@@ -47,7 +47,10 @@ export default defineConfig({
     // depends on what another left behind fails. A run prints its seed, and
     // --sequence.seed=<seed> replays it.
     sequence: { shuffle: { files: true, tests: true } },
-    setupFiles: ['test/support/setup.ts'],
+    // A test that writes to console.error or console.warn fails, unless it
+    // takes what it wrote and asserts it. That check comes first, so it runs
+    // after the cleanup in the app's own setup.
+    setupFiles: ['@dubbddb/testing/console', 'test/support/setup.ts'],
     unstubEnvs: true,
     unstubGlobals: true,
   },

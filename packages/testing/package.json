@@ -2,11 +2,12 @@
   "name": "@dubbddb/testing",
   "version": "0.0.0",
   "private": true,
-  "description": "Test helpers that start the local stack's databases with Testcontainers.",
+  "description": "Test helpers: the local stack's databases, started with Testcontainers, and a check that fails a test that writes to the console.",
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./console": "./src/console.ts"
   },
   "scripts": {
     "lint": "eslint --max-warnings 0 .",

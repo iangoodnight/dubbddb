@@ -34,6 +34,9 @@ export default defineConfig({
     // depends on what another left behind fails. A run prints its seed, and
     // --sequence.seed=<seed> replays it.
     sequence: { shuffle: { files: true, tests: true } },
+    // A test that writes to console.error or console.warn fails, unless it
+    // takes what it wrote and asserts it.
+    setupFiles: ['@dubbddb/testing/console'],
     unstubEnvs: true,
     unstubGlobals: true,
   },
