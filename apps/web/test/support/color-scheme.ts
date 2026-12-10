@@ -15,7 +15,8 @@ const darkQuery = '(prefers-color-scheme: dark)';
 
 /**
 Replaces `matchMedia` with one that reports `scheme` and the changes that
-`change` makes. `vi.unstubAllGlobals()` restores the original.
+`change` makes. Vitest puts the original back before the next test
+(`unstubGlobals` in vitest.config.ts).
 */
 export function stubColorScheme(scheme: ColorScheme): FakeColorScheme {
   let current = scheme;

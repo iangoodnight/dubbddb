@@ -22,6 +22,13 @@ hooks. The hooks run on every commit and push:
 Docker through Testcontainers, apart from the local stack, so Docker
 has to be running. CI runs them on every pull request.
 
+Each test starts from the same state, whatever ran before it: before
+every test, Vitest resets mocks, restores spies, and puts back stubbed
+globals and environment variables. Test files, and the tests in each,
+run in a random order. A run prints its seed, and
+`pnpm exec vitest run --sequence.seed=<seed>` in the package's folder
+replays a failure that depends on the order.
+
 `pnpm test` also measures coverage: how much of each package's `src`
 its tests run, apart from generated files and entry points such as the
 API's `server.ts`. Each package prints the files that its tests don't

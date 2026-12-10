@@ -23,8 +23,20 @@ export default defineConfig({
     globalSetup: ['test/global-setup.ts'],
     hookTimeout: 180_000,
     include: ['test/**/*.test.ts'],
+    // Each test starts from the same state, whatever ran before it: before
+    // every test, Vitest resets mocks and restores spies, and puts back
+    // stubbed environment variables and globals (unstubEnvs and
+    // unstubGlobals, below).
+    mockReset: true,
+    restoreMocks: true,
+    // Files, and the tests in each, run in a random order, so a test that
+    // depends on what another left behind fails. A run prints its seed, and
+    // --sequence.seed=<seed> replays it.
+    sequence: { shuffle: { files: true, tests: true } },
     // Tests wait on real databases, which answer slowly while other packages'
     // tests start their own.
     testTimeout: 30_000,
+    unstubEnvs: true,
+    unstubGlobals: true,
   },
 });
