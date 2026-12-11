@@ -101,6 +101,45 @@ conventions are worth knowing before the linters point them out:
   Performance is a reason, and an override for it cites the benchmark
   that shows the difference.
 
+## GitHub Actions
+
+CI's `workflows` job checks the workflow files in `.github/workflows/`
+and Dependabot's config with two tools.
+[actionlint](https://github.com/rhysd/actionlint) checks the
+workflows' syntax and expressions, and the scripts in `run` steps,
+through shellcheck. [zizmor](https://docs.zizmor.sh) looks for
+security problems, such as template injection, permissions broader
+than a job needs, and actions that a moved tag can change, at its
+strictest persona, `auditor`. The git hooks don't run them. To run
+them by hand from the repository's root, with Docker running and the
+[GitHub CLI](https://cli.github.com) signed in:
+
+```sh
+GH_TOKEN="$(gh auth token)" uvx zizmor@1.33.1 --persona auditor --strict-collection .
+docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+```
+
+`uvx` comes with [uv](https://docs.astral.sh/uv/). zizmor's online
+audits, which look up each action's pin, its version comment, and its
+advisories on GitHub, need the token; without one, zizmor skips them
+without a word. The commands run the versions CI runs. When the
+`workflows` job moves to a new actionlint image, or Dependabot moves
+`zizmor-action` to a release that installs a newer zizmor, update them
+here too.
+
+zizmor reads its settings from `.github/zizmor.yml`. When a finding is
+wrong for its line, ignore it on that line, with the reason in the
+same comment, such as `# zizmor: ignore[artipacked] <why>`. Never
+ignore one in `zizmor.yml`, where the reason would sit far from the
+line.
+
+The tools don't check everything. A job's `name` is its check's name,
+and the ruleset on `main` requires checks by name, so renaming a
+required job means changing the ruleset with it. Each job sets
+`timeout-minutes` to a few times its usual run, five minutes at least.
+And each permission a job asks for has a comment saying why,
+`contents: read` included.
+
 ## Workflow
 
 Each piece of work starts as an issue, opened from one of the forms:
@@ -154,8 +193,8 @@ their signatures, and a squash merge folds them into one.
 
 A ruleset on `main` enforces this
 ([ADR 0012](docs/decisions/0012-ruleset-on-main.md)): the only merge
-method is a merge commit, the `check`, `e2e`, `images`, and
-`migrations` jobs pass on a branch that is up to date with `main`,
+method is a merge commit, the `check`, `e2e`, `images`, `migrations`,
+and `workflows` jobs pass on a branch that is up to date with `main`,
 every review thread is resolved, and every commit is signed. Set up
 [commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
 before you open a pull request: an unsigned commit blocks the merge.
