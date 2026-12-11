@@ -121,11 +121,11 @@ docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934
 
 `uvx` comes with [uv](https://docs.astral.sh/uv/). zizmor's online
 audits, which look up each action's pin, its version comment, and its
-advisories on GitHub, need the token; without one, zizmor skips them
-without a word. The commands run the versions CI runs. When the
-`workflows` job moves to a new actionlint image, or Dependabot moves
-`zizmor-action` to a release that installs a newer zizmor, update them
-here too.
+advisories on GitHub, need the token. Without one, zizmor skips them,
+and says so only in a one-line warning about offline mode. The
+commands run the versions CI runs. When the `workflows` job moves to a
+new actionlint image, or Dependabot moves `zizmor-action` to a release
+that installs a newer zizmor, update them here too.
 
 zizmor reads its settings from `.github/zizmor.yml`. When a finding is
 wrong for its line, ignore it on that line, with the reason in the
