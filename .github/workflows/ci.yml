@@ -8,7 +8,7 @@ on:
 # A newer push to a pull request cancels the run still going for the older
 # one. Runs for main are never stopped midway.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The workflow token starts with no permissions; each job asks for what it
@@ -22,13 +22,16 @@ env:
   # Turborepo sends anonymous usage data unless this is set.
   TURBO_TELEMETRY_DISABLED: '1'
 
+# A job times out after a few times its usual run, five minutes at the least,
+# so a stuck one fails within minutes instead of after GitHub's default of six
+# hours.
 jobs:
   check:
+    name: check
     runs-on: ubuntu-latest
-    # Fail a stuck run after 15 minutes instead of GitHub's six-hour default.
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
-      contents: read
+      contents: read # to check out the repository
     steps:
       # Actions are pinned to full commit SHAs, which a moved tag cannot
       # change. Dependabot updates each SHA together with its version comment.
@@ -82,10 +85,11 @@ jobs:
   # The Playwright smoke tests: the web app's production build in Chrome,
   # against the API and both databases with the fixtures loaded.
   e2e:
+    name: e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
-      contents: read
+      contents: read # to check out the repository
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -125,10 +129,11 @@ jobs:
   # the API, and the web app. The tests cover what the code does; this covers
   # what the images hold.
   images:
+    name: images
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
-      contents: read
+      contents: read # to check out the repository
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -196,12 +201,16 @@ jobs:
   # and ADR 0013): the API and the worker first, since the web app calls the
   # API. docs/recipes/staging.md covers the setup it needs.
   deploy-staging:
+    name: deploy-staging
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check, e2e, images]
     runs-on: ubuntu-latest
+    # Longer than flyctl's own waits, up to five minutes for the release command
+    # and five for each machine it updates, so a slow deploy finishes or fails
+    # on its own instead of stopping partway.
     timeout-minutes: 30
     permissions:
-      contents: read
+      contents: read # to check out the repository
     # The environment admits only `main` and holds the Fly deploy tokens, one
     # for each app.
     environment:
@@ -274,11 +283,12 @@ jobs:
   # migration never changes (packages/db/migrations/README.md), and this job
   # fails a pull request that changes one.
   migrations:
+    name: migrations
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
+      contents: read # to check out the repository
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
