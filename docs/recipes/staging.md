@@ -82,12 +82,12 @@ Once, in this order.
 ## Deploying
 
 CI's `deploy-staging` job (`.github/workflows/ci.yml`) runs after
-every push to `main` once `check`, `e2e`, and `images` pass. It builds
-the `api` image, pushes it to Fly's registry, and deploys it, then
-does the same for the `web` image. Before it updates a machine, the
-API's deploy runs its release command, the Postgres migrations, on a
-machine of its own. If they fail, the deploy stops, and the machines
-already running keep serving.
+every push to `main` once `check`, `e2e`, `images`, and `workflows`
+pass. It builds the `api` image, pushes it to Fly's registry, and
+deploys it, then does the same for the `web` image. Before it updates
+a machine, the API's deploy runs its release command, the Postgres
+migrations, on a machine of its own. If they fail, the deploy stops,
+and the machines already running keep serving.
 
 To deploy by hand, build each image for Fly's x86 machines, tagged
 with the commit, then push and deploy it:
