@@ -184,3 +184,11 @@ verifyDepsBeforeRun: error
 # Types never reach the runtime.
 overrides:
   'graphile-config>@types/node': 'catalog:'
+  # katex has a low-severity advisory, GHSA-238p-pmpm-9mq7, fixed in 0.18.2.
+  # It comes in through @eslint/markdown and micromark-extension-math, which
+  # asks for katex 0.16, and no release of micromark-extension-math accepts a
+  # fixed katex yet. ESLint loads katex this way but never calls it. pnpm
+  # applies this override to every range that reaches an affected release,
+  # even one that also accepts a fixed release, so it doesn't lapse on its own:
+  # delete it once micromark-extension-math accepts katex 0.18.2 or later.
+  'katex@>=0.11.0 <0.18.2': 0.18.2
