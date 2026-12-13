@@ -64,3 +64,4 @@ fine.
 | [0014](0014-changesets-and-one-version.md)       | Changesets record each change, and the API and the web app share one version   | accepted |
 | [0015](0015-contributed-data-under-cc0.md)       | Contributed data is released under CC0 1.0                                     | accepted |
 | [0016](0016-accounts-and-sign-in.md)             | Better Auth in the API signs people in by GitHub, Discord, or an emailed code  | accepted |
+| [0017](0017-edits-review-and-history.md)         | Every change is a cited edit, reviewed unless trusted, and kept as revisions   | accepted |
