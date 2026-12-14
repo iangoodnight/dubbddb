@@ -231,7 +231,7 @@ jobs:
     # for each app.
     environment:
       name: staging
-      url: https://dubbddb-staging-web.fly.dev
+      url: https://staging.dubbddb.com
     # One deploy at a time. A newer push waits for the deploy in progress
     # instead of stopping it partway.
     concurrency:
@@ -282,7 +282,7 @@ jobs:
       - name: Build the web image
         run: |
           docker build --target web \
-            --build-arg VITE_API_URL=https://dubbddb-staging-api.fly.dev \
+            --build-arg VITE_API_URL=https://api.staging.dubbddb.com \
             --tag "$WEB_IMAGE" .
 
       - name: Deploy the web app

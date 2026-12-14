@@ -7,8 +7,8 @@ up, deploying by hand, loading data, and rolling back.
 
 | What                | Where                                                                    |
 | ------------------- | ------------------------------------------------------------------------ |
-| The web app         | `dubbddb-staging-web`, at https://dubbddb-staging-web.fly.dev            |
-| The API and worker  | `dubbddb-staging-api`, at https://dubbddb-staging-api.fly.dev            |
+| The web app         | `dubbddb-staging-web`, at https://staging.dubbddb.com                    |
+| The API and worker  | `dubbddb-staging-api`, at https://api.staging.dubbddb.com                |
 | Neo4j               | `dubbddb-staging-neo4j`, at `dubbddb-staging-neo4j.internal` (private)   |
 | Postgres            | Managed Postgres cluster `dubbddb-staging`, reachable only on Fly        |
 | Their configuration | [`infra/fly/staging`](../../infra/fly/staging) and the root `Dockerfile` |
@@ -64,7 +64,40 @@ Once, in this order.
    fly deploy --config infra/fly/staging/neo4j.toml --ha=false
    ```
 
-5. In the repository's settings on GitHub, under **Environments**,
+5. Give the API and the web app the secret with which the web server
+   passes along the reader it renders a page for, so the API's rate
+   limit counts each reader
+   ([ADR 0019](../decisions/0019-production-on-fly.md)). Only the two
+   apps use it, so it needs no copy in a password manager:
+
+   ```sh
+   secret="$(openssl rand -base64 32)"
+   printf 'READER_FORWARDING_SECRET=%s\n' "$secret" |
+     fly secrets import --stage --app dubbddb-staging-api
+   printf 'READER_FORWARDING_SECRET=%s\n' "$secret" |
+     fly secrets import --stage --app dubbddb-staging-web
+   unset secret
+   ```
+
+   Run it again to change the secret, and deploy both apps.
+
+6. Give each app its hostname. Ask Fly for the certificates, and list
+   each app's addresses:
+
+   ```sh
+   fly certs add staging.dubbddb.com --app dubbddb-staging-web
+   fly certs add api.staging.dubbddb.com --app dubbddb-staging-api
+   fly ips list --app dubbddb-staging-web
+   fly ips list --app dubbddb-staging-api
+   ```
+
+   In dubbddb.com's DNS, give each hostname an A record for its app's
+   shared IPv4 address and an AAAA record for its IPv6 address, never
+   a CNAME ([ADR 0016](../decisions/0016-accounts-and-sign-in.md)).
+   Fly issues the certificates once the records resolve, which
+   `fly certs check <hostname> --app <app>` reports.
+
+7. In the repository's settings on GitHub, under **Environments**,
    create `staging`, and limit its deployment branches to `main`. Add
    a deploy token for each app as an environment secret. Each token
    goes straight from `fly` to `gh`, and lasts a year:
@@ -76,7 +109,7 @@ Once, in this order.
      gh secret set FLY_DEPLOY_TOKEN_WEB --env staging
    ```
 
-6. Deploy the API and the web app, by pushing to `main` or by hand, as
+8. Deploy the API and the web app, by pushing to `main` or by hand, as
    the next section shows. Then load the fixtures.
 
 ## Deploying
@@ -102,7 +135,7 @@ docker push "$api"
 fly deploy --config infra/fly/staging/api.toml --image "$api" --ha=false
 web="registry.fly.io/dubbddb-staging-web:$commit"
 docker build --platform linux/amd64 --target web \
-  --build-arg VITE_API_URL=https://dubbddb-staging-api.fly.dev \
+  --build-arg VITE_API_URL=https://api.staging.dubbddb.com \
   --tag "$web" .
 docker push "$web"
 fly deploy --config infra/fly/staging/web.toml --image "$web" --ha=false
@@ -131,7 +164,7 @@ DATABASE_URL='postgresql://<user>:<password>@127.0.0.1:16380/<database>' \
 
 Each row it loads queues a job that the worker on Fly runs, so the
 graph fills within seconds. A person's page is then at
-`https://dubbddb-staging-web.fly.dev/people/<id>`, with an id from the
+`https://staging.dubbddb.com/people/<id>`, with an id from the
 `person` table. To replace what's there, add `--reset`; it empties the
 tables without queueing jobs, so rebuild the graph afterward.
 
@@ -163,7 +196,7 @@ volume, create a new volume, deploy, and rebuild the graph.
 ```sh
 fly logs --app dubbddb-staging-api
 fly status --app dubbddb-staging-api
-curl https://dubbddb-staging-api.fly.dev/health
+curl https://api.staging.dubbddb.com/health
 ```
 
 `/health` reports the commit the API runs and whether it reaches both
@@ -171,8 +204,10 @@ databases.
 
 ## Rolling back
 
-Deploy an earlier commit's images, which stay in Fly's registry under
-the commit's hash:
+Deploy an earlier commit's images, tagged in Fly's registry with the
+commit's hash. Fly keeps the images that machines run and may delete
+the others, so an old one may be gone; then build it again from its
+commit, as under Deploying.
 
 ```sh
 fly deploy --config infra/fly/staging/api.toml \
