@@ -32,6 +32,9 @@ const environmentSchema = z
     COMMIT_SHA: z.string().min(1).optional(),
     // Origins whose pages may call the API, separated by commas.
     CORS_ORIGINS: z.string().default('http://localhost:5173'),
+    // The most connections the API holds open to Postgres. node-postgres's
+    // default, 10, when unset.
+    DATABASE_POOL_SIZE: z.coerce.number().int().min(1).optional(),
     DATABASE_URL: z.url(),
     HOST: z.string().min(1).default('127.0.0.1'),
     LOG_LEVEL: z.enum(logLevels).default('info'),
@@ -48,6 +51,7 @@ const environmentSchema = z
     corsOrigins: variables.CORS_ORIGINS.split(',')
       .map((origin) => origin.trim())
       .filter((origin) => origin !== ''),
+    databasePoolSize: variables.DATABASE_POOL_SIZE,
     databaseUrl: variables.DATABASE_URL,
     graph: {
       password: variables.NEO4J_PASSWORD,

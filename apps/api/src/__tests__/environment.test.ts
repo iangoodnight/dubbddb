@@ -26,6 +26,7 @@ describe('parseEnvironment', () => {
     expect(parseEnvironment(required)).toStrictEqual({
       commit: undefined,
       corsOrigins: ['http://localhost:5173'],
+      databasePoolSize: undefined,
       databaseUrl: required.DATABASE_URL,
       graph: {
         password: required.NEO4J_PASSWORD,
@@ -53,6 +54,21 @@ describe('parseEnvironment', () => {
     ]);
     expect(settings.port).toBe(port);
     expect(settings.trustProxy).toBe(true);
+  });
+
+  it('reads the size of the Postgres pool', () => {
+    const poolSize = 5;
+    const settings = parseEnvironment({
+      ...required,
+      DATABASE_POOL_SIZE: String(poolSize),
+    });
+    expect(settings.databasePoolSize).toBe(poolSize);
+  });
+
+  it('refuses a Postgres pool with no connections', () => {
+    expect(() =>
+      parseEnvironment({ ...required, DATABASE_POOL_SIZE: '0' }),
+    ).toThrow(/DATABASE_POOL_SIZE/v);
   });
 
   it('names every missing variable', () => {

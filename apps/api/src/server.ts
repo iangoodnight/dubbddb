@@ -16,7 +16,9 @@ How long the API waits for requests in flight before it exits anyway.
 const closeWithin = 10_000;
 
 async function start(settings: Settings): Promise<void> {
-  const database = createDatabase(settings.databaseUrl);
+  const database = createDatabase(settings.databaseUrl, {
+    maxConnections: settings.databasePoolSize,
+  });
   const graph = createGraph(settings.graph);
   const app = await buildApp({
     commit: settings.commit,
