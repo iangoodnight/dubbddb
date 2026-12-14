@@ -1,21 +1,9 @@
 import type { Neighborhood } from '@dubbddb/contracts';
 
-import Graph from 'graphology';
-
-/**
-How Sigma draws a node: where, how big, in what color, and with what label.
-Credits have no label, since they only join a person, a character, and a
-production. Every person but the one in the center links to their own page.
-*/
-export interface GraphNode {
-  readonly color: string;
-  readonly isLink: boolean;
-  readonly kind: NodeKind;
-  readonly label: string | undefined;
-  readonly size: number;
-  readonly x: number;
-  readonly y: number;
-}
+import type {
+  DrawingEdge,
+  DrawingNode,
+} from '../../../lib/graph-drawing/graph.ts';
 
 /**
 What a node of the neighborhood is.
@@ -47,34 +35,32 @@ const nodeSizes = {
 } as const satisfies Record<'center' | NodeKind, number>;
 
 /**
-The neighborhood as a graphology graph for Sigma, with the person whose id is
-`personId` in the center. Nodes start at random positions, for the layout to
-move.
+The neighborhood as nodes and edges to draw, with the person whose id is
+`personId` in the center. Each node is colored by its kind. Credits have no
+label, since they only join a person, a character, and a production, and every
+person but the one in the center can be clicked, to open their page.
 */
-export function buildGraph(
+export function drawNeighborhood(
   neighborhood: Neighborhood,
   personId: string,
-): Graph<GraphNode> {
-  const graph = new Graph<GraphNode>({
-    allowSelfLoops: false,
-    multi: false,
-    type: 'directed',
-  });
-  for (const { attributes, key } of neighborhood.nodes) {
-    graph.addNode(key, {
+): {
+  readonly edges: readonly DrawingEdge[];
+  readonly nodes: readonly DrawingNode[];
+} {
+  return {
+    edges: neighborhood.edges.map(({ key, source, target }) => ({
+      id: key,
+      source,
+      target,
+    })),
+    nodes: neighborhood.nodes.map(({ attributes, key }) => ({
       color: nodeColors[attributes.kind],
-      isLink: attributes.kind === 'person' && key !== personId,
-      kind: attributes.kind,
+      id: key,
+      isClickable: attributes.kind === 'person' && key !== personId,
       label: labelOf(attributes),
       size: key === personId ? nodeSizes.center : nodeSizes[attributes.kind],
-      x: Math.random(),
-      y: Math.random(),
-    });
-  }
-  for (const { key, source, target } of neighborhood.edges) {
-    graph.addDirectedEdgeWithKey(key, source, target);
-  }
-  return graph;
+    })),
+  };
 }
 
 function labelOf(attributes: NodeAttributes): string | undefined {

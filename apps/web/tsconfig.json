@@ -12,10 +12,13 @@
     "target": "es2024",
     "types": ["vite/client"]
   },
+  // The scripts' tests read the app's messages through Vite's
+  // import.meta.glob, so they're checked with the app rather than with the
+  // scripts, which run on Node.
   "include": [
     "project.inlang/paraglide.config.ts",
+    "scripts/__tests__",
     "src",
-    "test",
     "vite.config.ts",
     "vitest.config.ts"
   ]

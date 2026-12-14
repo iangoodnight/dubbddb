@@ -1,6 +1,5 @@
-import type { Database } from '@dubbddb/db';
-import type { Kysely } from 'kysely';
-import type { Driver } from 'neo4j-driver';
+import type { Database, Kysely } from '@dubbddb/db';
+import type { Driver } from '@dubbddb/graph';
 
 import {
   type HealthReport,
@@ -8,7 +7,8 @@ import {
   HttpStatus,
   problemSchema,
 } from '@dubbddb/contracts';
-import { sql } from 'kysely';
+import { pingDatabase } from '@dubbddb/db';
+import { pingGraph } from '@dubbddb/graph';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import type { App } from './app.ts';
@@ -85,8 +85,8 @@ export function healthRoute(
     },
     async (request, reply) => {
       const [postgres, neo4j] = await Promise.all([
-        check(async () => sql`select 1`.execute(database)),
-        check(async () => askGraph(graph)),
+        check(async () => pingDatabase(database)),
+        check(async () => pingGraph(graph)),
       ]);
       const isOk = postgres === 'up' && neo4j === 'up';
       if (!isOk) {
@@ -103,20 +103,6 @@ export function healthRoute(
         .send(report);
     },
   );
-}
-
-/**
-Runs a trivial query on Neo4j. It runs as an auto-commit query, which the
-driver doesn't retry, so an unreachable Neo4j fails at once instead of after
-the driver's retries.
-*/
-async function askGraph(graph: Driver): Promise<void> {
-  const session = graph.session();
-  try {
-    await session.run('return 1');
-  } finally {
-    await session.close();
-  }
 }
 
 /**

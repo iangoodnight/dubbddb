@@ -1,4 +1,4 @@
-import { CamelCasePlugin, Kysely, PostgresDialect } from 'kysely';
+import { CamelCasePlugin, Kysely, PostgresDialect, sql } from 'kysely';
 import { Pool } from 'pg';
 
 import type { DB } from './schema.ts';
@@ -24,4 +24,11 @@ export function createDatabase(connectionString: string): Kysely<Database> {
     dialect: new PostgresDialect({ pool: new Pool({ connectionString }) }),
     plugins: [new CamelCasePlugin()],
   });
+}
+
+/**
+Runs a trivial query, which fails when Postgres doesn't answer.
+*/
+export async function pingDatabase(database: Kysely<Database>): Promise<void> {
+  await sql`select 1`.execute(database);
 }

@@ -1,5 +1,5 @@
 export { cypher } from './cypher.ts';
-export { createGraph, type GraphConnection } from './driver.ts';
+export { createGraph, type GraphConnection, pingGraph } from './driver.ts';
 export { readNeighborhood } from './neighborhood.ts';
 export {
   graphEntities,
@@ -21,3 +21,6 @@ export {
   runGraphJobs,
   startGraphWorker,
 } from './worker.ts';
+// The type of what createGraph returns. The package is the apps' only way to the
+// Neo4j driver (ADR 0018).
+export type { Driver } from 'neo4j-driver';

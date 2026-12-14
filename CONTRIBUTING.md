@@ -20,7 +20,10 @@ hooks. The hooks run on every commit and push:
 
 `pnpm test` runs the tests. They start their own Postgres and Neo4j in
 Docker through Testcontainers, apart from the local stack, so Docker
-has to be running. CI runs them on every pull request.
+has to be running. CI runs them on every pull request. Each test sits
+in a `__tests__` folder beside the code it tests, and a package's test
+setup and helpers in its `src/testing`
+([ADR 0018](docs/decisions/0018-tests-beside-code-and-libraries-behind-seams.md)).
 
 Each test starts from the same state, whatever ran before it: before
 every test, Vitest resets mocks, restores spies, and puts back stubbed
@@ -71,6 +74,15 @@ installs a release only once it is three days old, except for
 `@goodnight-dev` packages, and refuses a release whose trust level is
 lower than the package's earlier releases. Dependabot proposes updates
 every Monday.
+
+The apps import an outside package only through a seam: a folder in
+`src/lib`, named for what it does, which exports an interface of the
+app's own, or `src/components/ui`, which wraps the UI kit. Only the
+frameworks each app is written in, listed in `eslint.config.ts`, are
+imported anywhere, and only tests import the tools that run tests. The
+lint refuses any other import, so a new library comes with its seam,
+or with a line on that list, in the pull request that brings it
+([ADR 0018](docs/decisions/0018-tests-beside-code-and-libraries-behind-seams.md)).
 
 ## Code style
 

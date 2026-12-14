@@ -7,12 +7,5 @@
     "target": "es2025",
     "types": ["node"]
   },
-  "include": [
-    "fixtures",
-    "migrations",
-    "scripts",
-    "src",
-    "test",
-    "vitest.config.ts"
-  ]
+  "include": ["fixtures", "migrations", "scripts", "src", "vitest.config.ts"]
 }

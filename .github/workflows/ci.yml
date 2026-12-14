@@ -152,6 +152,22 @@ jobs:
           docker build --target web \
             --build-arg VITE_API_URL=http://localhost:8080 --tag dubbddb-web .
 
+      # .dockerignore leaves out the tests and the helpers that only tests use
+      # (ADR 0018), so neither image holds one. Dependencies ship tests of
+      # their own, which aren't ours to remove.
+      - name: Check that neither image holds a test
+        run: |
+          for image in dubbddb-api dubbddb-web; do
+            tests=$(docker run --rm --entrypoint find "$image" /app \
+              -name node_modules -prune -o \( -name __tests__ \
+              -o -path '*/src/testing' -o -name '*.test.*' \) -print)
+            if [ -n "$tests" ]; then
+              echo "::error::$image holds tests:"
+              echo "$tests"
+              exit 1
+            fi
+          done
+
       - name: Start Postgres and Neo4j
         run: |
           docker compose --file infra/compose.yaml --env-file .env.example \

@@ -1,7 +1,8 @@
-import { Container, Heading, Link, Text } from '@radix-ui/themes';
 import { Link as RouterLink } from '@tanstack/react-router';
 
 import { m } from '../lib/paraglide/messages.js';
+import { Container } from './ui/layout.ts';
+import { Heading, Link, Text } from './ui/typography.ts';
 
 /**
 The page for an address that matches no route. The server sends it with a 404

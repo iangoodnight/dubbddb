@@ -1,6 +1,7 @@
-import { Container, Heading, Text } from '@radix-ui/themes';
 import { createFileRoute } from '@tanstack/react-router';
 
+import { Container } from '../../components/ui/layout.ts';
+import { Heading, Text } from '../../components/ui/typography.ts';
 import { m } from '../../lib/paraglide/messages.js';
 
 export const Route = createFileRoute('/')({

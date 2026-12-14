@@ -86,6 +86,82 @@ function raiseWarnings(config: Config): Config {
   return { ...config, rules: Object.fromEntries(rules) };
 }
 
+// The outside packages that each app's code may import anywhere: the
+// frameworks it is written in, which a seam would only repeat, and the
+// workspace's own packages, each the seam for the libraries it wraps. Any other
+// package comes in through a seam: a folder in src/lib, or src/components/ui
+// for the UI kit (ADR 0018). A new one gets a seam, or a line here, in the pull
+// request that brings it.
+const frameworks = {
+  api: [
+    '@dubbddb/contracts',
+    '@dubbddb/db',
+    '@dubbddb/graph',
+    '@fastify/cors',
+    '@fastify/helmet',
+    '@fastify/rate-limit',
+    '@fastify/swagger',
+    '@fastify/under-pressure',
+    'fastify',
+    'fastify-type-provider-zod',
+    'zod',
+  ],
+  web: [
+    '@dubbddb/contracts',
+    '@tanstack/react-query',
+    '@tanstack/react-router',
+    '@tanstack/react-router-ssr-query',
+    '@tanstack/react-start',
+    'react',
+    'react-dom',
+    'zod',
+  ],
+};
+
+// The tools that run tests, which only tests, and the helpers in src/testing,
+// import.
+const testTools = [
+  '@dubbddb/testing',
+  '@testing-library/jest-dom',
+  '@testing-library/react',
+  'msw',
+  'vitest',
+];
+
+/**
+The policies that keep an app's outside packages in its seams (ADR 0018). The
+last policy that matches an import decides, so the first refuses every outside
+package, and the rest allow Node's own modules and `allowed` anywhere, and any
+package in a seam, but the test tools only in tests.
+*/
+function seamPolicies(allowed: readonly string[]) {
+  return [
+    {
+      disallow: { to: { module: { origin: 'external' } } },
+      message:
+        '{{ to.module.source }} is an outside package: import it through a seam in src/lib or src/components/ui, or add it to the frameworks in eslint.config.ts (ADR 0018).',
+    },
+    { allow: { to: { module: { origin: 'core' } } } },
+    { allow: { to: { module: { origin: 'external', source: [...allowed] } } } },
+    {
+      allow: { to: { module: { origin: 'external' } } },
+      from: { element: { type: 'seam' } },
+    },
+    {
+      disallow: { to: { module: { origin: 'external', source: testTools } } },
+      message:
+        '{{ to.module.source }} runs tests, so only tests and the helpers in src/testing import it (ADR 0018).',
+    },
+    {
+      allow: { to: { module: { origin: 'external', source: testTools } } },
+      from: [
+        { file: { categories: 'test' } },
+        { element: { type: 'testing' } },
+      ],
+    },
+  ];
+}
+
 export default defineConfig(
   // Anything git ignores, ESLint ignores too.
   includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
@@ -497,8 +573,11 @@ export default defineConfig(
   },
   {
     // UI text comes from messages (ADR 0006): text in JSX, and the attributes
-    // that a person reads or hears, such as alt text and labels.
+    // that a person reads or hears, such as alt text and labels. Tests sit
+    // beside the code (ADR 0018), and the markup they render in place of a
+    // component is never shown to a reader.
     files: ['apps/web/src/**/*.tsx'],
+    ignores: ['apps/web/src/**/__tests__/**', 'apps/web/src/testing/**'],
     plugins: { i18next },
     rules: {
       'i18next/no-literal-string': [
@@ -526,22 +605,44 @@ export default defineConfig(
     // The web app's layout (ADR 0011). Shared code imports only shared code, a
     // feature imports only shared code, and the app layer imports both. Imports
     // within one folder go unchecked, and every file in src has to belong to
-    // one of these folders.
+    // one of these folders. Tests sit in __tests__ folders beside the code they
+    // test, and they alone import the helpers in src/testing, which may import
+    // anything in src. The seams in src/lib and src/components/ui are shared
+    // code, and the only code that imports outside packages, apart from the
+    // frameworks (ADR 0018).
     files: ['apps/web/src/**/*.{ts,tsx}'],
     rules: {
       'boundaries/dependencies': [
         'error',
         {
+          checkAllOrigins: true,
           default: 'disallow',
           policies: [
             {
-              allow: { to: { element: { type: ['feature', 'shared'] } } },
+              allow: {
+                to: { element: { type: ['feature', 'seam', 'shared'] } },
+              },
               from: { element: { type: 'app' } },
             },
             {
-              allow: { to: { element: { type: 'shared' } } },
-              from: { element: { type: ['feature', 'shared'] } },
+              allow: { to: { element: { type: ['seam', 'shared'] } } },
+              from: { element: { type: ['feature', 'seam', 'shared'] } },
             },
+            {
+              allow: { to: { element: { type: 'testing' } } },
+              from: { file: { categories: 'test' } },
+            },
+            {
+              allow: {
+                to: {
+                  element: {
+                    type: ['app', 'feature', 'seam', 'shared', 'testing'],
+                  },
+                },
+              },
+              from: { element: { type: 'testing' } },
+            },
+            ...seamPolicies(frameworks.web),
           ],
         },
       ],
@@ -556,12 +657,64 @@ export default defineConfig(
           type: 'feature',
         },
         {
+          pattern: 'apps/web/src/{components/ui,lib/!(__tests__)}',
+          type: 'seam',
+        },
+        {
           pattern:
             'apps/web/src/{components,config,hooks,lib,messages,styles,utils}',
           type: 'shared',
         },
+        { pattern: 'apps/web/src/testing', type: 'testing' },
+      ],
+      'boundaries/files': [
+        { category: 'test', pattern: 'apps/web/src/**/__tests__/**' },
       ],
       'boundaries/include': ['apps/web/src/**'],
+      // Patterns start at the repository's root, whichever folder ESLint runs
+      // from.
+      'boundaries/root-path': import.meta.dirname,
+    },
+  }),
+  createConfig({
+    // The API reaches outside packages only through its seams, in src/lib, and
+    // the frameworks (ADR 0018). Tests sit in __tests__ folders beside the code
+    // they test, and they alone import the helpers in src/testing.
+    files: ['apps/api/src/**/*.ts'],
+    rules: {
+      'boundaries/dependencies': [
+        'error',
+        {
+          checkAllOrigins: true,
+          default: 'disallow',
+          policies: [
+            {
+              allow: { to: { element: { type: 'seam' } } },
+              from: { element: { type: ['app', 'seam'] } },
+            },
+            {
+              allow: { to: { element: { type: 'testing' } } },
+              from: { file: { categories: 'test' } },
+            },
+            {
+              allow: { to: { element: { type: ['app', 'seam', 'testing'] } } },
+              from: { element: { type: 'testing' } },
+            },
+            ...seamPolicies(frameworks.api),
+          ],
+        },
+      ],
+    },
+    settings: {
+      'boundaries/elements': [
+        { pattern: 'apps/api/src/lib/!(__tests__)', type: 'seam' },
+        { pattern: 'apps/api/src/testing', type: 'testing' },
+        { pattern: 'apps/api/src', type: 'app' },
+      ],
+      'boundaries/files': [
+        { category: 'test', pattern: 'apps/api/src/**/__tests__/**' },
+      ],
+      'boundaries/include': ['apps/api/src/**'],
       // Patterns start at the repository's root, whichever folder ESLint runs
       // from.
       'boundaries/root-path': import.meta.dirname,
@@ -603,6 +756,19 @@ export default defineConfig(
     // tsconfig and turbo.json files allow comments.
     files: ['**/tsconfig.json', '**/tsconfig.*.json', '**/turbo.json'],
     language: 'json/jsonc',
+  },
+  {
+    // Test folders are named __tests__ (ADR 0018), which isn't kebab case.
+    // Each one sits beside the code it tests, whose files check the folders
+    // above it, so the check starts below it; the test files' own names are
+    // still checked.
+    files: ['**/__tests__/**/*.{ts,tsx}'],
+    rules: {
+      'unicorn/filename-case': [
+        'error',
+        { case: 'kebabCase', directoryRoots: [/(?:^|\/)__tests__$/v] },
+      ],
+    },
   },
   {
     // inlang names each message file for its locale, as in en-XA.json.

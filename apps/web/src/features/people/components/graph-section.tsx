@@ -1,9 +1,11 @@
 import type { Neighborhood } from '@dubbddb/contracts';
 
-import { Box, Card, Flex, Text } from '@radix-ui/themes';
 import { ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 
+import { Card } from '../../../components/ui/card.ts';
+import { Box, Flex } from '../../../components/ui/layout.ts';
+import { Text } from '../../../components/ui/typography.ts';
 import { m } from '../../../lib/paraglide/messages.js';
 import { nodeColors, type NodeKind } from '../utils/graph.ts';
 

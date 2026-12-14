@@ -3,7 +3,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     coverage: {
-      // The package's own code: tests and scripts aren't measured.
+      // The package's own code: tests, their helpers, and scripts aren't
+      // measured.
+      exclude: ['src/**/__tests__/**', 'src/testing/**'],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
       // What the tests cover, rounded down to a whole percent, so it can't
@@ -21,9 +23,9 @@ export default defineConfig({
     fileParallelism: false,
     // One Neo4j and one Postgres container serve the whole run. They take a
     // while to start, longer the first time, when Docker pulls the images.
-    globalSetup: ['test/global-setup.ts'],
+    globalSetup: ['src/testing/global-setup.ts'],
     hookTimeout: 180_000,
-    include: ['test/**/*.test.ts'],
+    include: ['src/**/__tests__/**/*.test.ts'],
     // Each test starts from the same state, whatever ran before it: before
     // every test, Vitest resets mocks and restores spies, and puts back
     // stubbed environment variables and globals (unstubEnvs and

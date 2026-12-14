@@ -29,9 +29,11 @@ infra
 apps/web/src/lib/paraglide
 apps/web/project.inlang/cache
 
-# Tests and their output. The end-to-end package's manifest stays, since the
-# install checks every workspace manifest against the lockfile.
-**/test
+# Tests, the helpers only tests use, and the tests' output (ADR 0018). The
+# end-to-end package's manifest stays, since the install checks every
+# workspace manifest against the lockfile.
+**/__tests__
+**/src/testing
 e2e/tests
 **/playwright-report
 **/test-results

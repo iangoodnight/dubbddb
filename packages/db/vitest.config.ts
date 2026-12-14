@@ -3,26 +3,33 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     coverage: {
-      // The package's own code: tests and scripts aren't measured. Neither is
-      // migrate.ts, which only runs the migrator from the command line, nor the
-      // types that kysely-codegen writes.
-      exclude: ['src/migrate.ts', 'src/schema.ts'],
+      // The package's own code: tests, their helpers, and scripts aren't
+      // measured. Neither is migrate.ts, which only runs the migrator from the
+      // command line, nor the types that kysely-codegen writes.
+      exclude: [
+        'src/**/__tests__/**',
+        'src/migrate.ts',
+        'src/schema.ts',
+        'src/testing/**',
+      ],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
       // What the tests cover, rounded down to a whole percent, so it can't
       // slip. Raise them as the tests cover more.
       thresholds: {
         branches: 28,
-        functions: 85,
-        lines: 82,
-        statements: 83,
+        functions: 87,
+        lines: 83,
+        statements: 84,
       },
     },
     // One Postgres container serves the whole run. The first start can take a
     // while, because Docker pulls the image.
-    globalSetup: ['test/global-setup.ts'],
+    globalSetup: ['src/testing/global-setup.ts'],
     hookTimeout: 120_000,
-    include: ['test/**/*.test.ts'],
+    // Tests sit beside what they test: the fixtures and the scripts have
+    // their own.
+    include: ['{fixtures,scripts,src}/**/__tests__/**/*.test.ts'],
     // Each test starts from the same state, whatever ran before it: before
     // every test, Vitest resets mocks and restores spies, and puts back
     // stubbed environment variables and globals (unstubEnvs and

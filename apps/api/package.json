@@ -26,8 +26,6 @@
     "close-with-grace": "catalog:",
     "fastify": "catalog:",
     "fastify-type-provider-zod": "catalog:",
-    "kysely": "catalog:",
-    "neo4j-driver": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
