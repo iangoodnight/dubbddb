@@ -22,3 +22,17 @@ export function createGraph({
 }: GraphConnection): Driver {
   return driver(url, auth.basic(username, password));
 }
+
+/**
+Runs a trivial query, which fails when Neo4j doesn't answer. It runs as an
+auto-commit query, which the driver doesn't retry, so an unreachable Neo4j
+fails at once instead of after the driver's retries.
+*/
+export async function pingGraph(graph: Driver): Promise<void> {
+  const session = graph.session();
+  try {
+    await session.run('return 1');
+  } finally {
+    await session.close();
+  }
+}

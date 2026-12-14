@@ -4,11 +4,11 @@
 // from the repository root, which reads `.env` and restarts on changes.
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
-import closeWithGrace from 'close-with-grace';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from './app.ts';
 import { parseEnvironment, type Settings } from './environment.ts';
+import { closeOnExit } from './lib/shutdown/shutdown.ts';
 
 /**
 How long the API waits for requests in flight before it exits anyway.
@@ -37,9 +37,9 @@ async function start(settings: Settings): Promise<void> {
     await close();
     throw error;
   }
-  closeWithGrace({ delay: closeWithin, logger: app.log }, async ({ err }) => {
-    if (err !== undefined) {
-      app.log.error({ err }, 'Closing after an uncaught error.');
+  closeOnExit({ delay: closeWithin, logger: app.log }, async (error) => {
+    if (error !== undefined) {
+      app.log.error({ err: error }, 'Closing after an uncaught error.');
     }
     await close();
   });

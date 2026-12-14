@@ -1,6 +1,5 @@
-import type { Database } from '@dubbddb/db';
-import type { Kysely } from 'kysely';
-import type { Driver } from 'neo4j-driver';
+import type { Database, Kysely } from '@dubbddb/db';
+import type { Driver } from '@dubbddb/graph';
 
 import {
   HttpStatus,

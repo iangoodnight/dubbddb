@@ -1,4 +1,4 @@
-export { createDatabase, type Database } from './database.ts';
+export { createDatabase, type Database, pingDatabase } from './database.ts';
 export { inOrder } from './in-order.ts';
 export {
   createMigrator,
@@ -6,3 +6,6 @@ export {
   migrateToLatest,
   migrationFolder,
 } from './migrator.ts';
+// The type of what createDatabase returns. The package is the apps' only way to
+// Kysely (ADR 0018).
+export type { Kysely } from 'kysely';
