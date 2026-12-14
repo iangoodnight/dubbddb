@@ -28,7 +28,8 @@ TypeScript end to end, in a pnpm workspace:
   of the credit graph that can be rebuilt from Postgres at any time.
 - **Hosting:** Fly.io runs the web app, the API, the graph worker, and
   Neo4j, with Fly's managed Postgres.
-  [Staging](docs/recipes/staging.md) covers setting it up.
+  [Staging](docs/recipes/staging.md) and
+  [production](docs/recipes/production.md) cover setting them up.
 
 The [architecture decision records](docs/decisions/README.md) explain
 each of these choices and the alternatives considered.
