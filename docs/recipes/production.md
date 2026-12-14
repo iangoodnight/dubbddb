@@ -268,7 +268,40 @@ databases.
 Each procedure is rehearsed before it's needed, and the table records
 when.
 
-| Rehearsal                                                                               | Last run |
-| --------------------------------------------------------------------------------------- | -------- |
-| A migration made to fail on staging stops the deploy, and the old machines keep serving | not yet  |
-| A `Fly-Client-IP` header sent to staging is replaced with the sender's address          | not yet  |
+| Rehearsal                                                                               | Last run   |
+| --------------------------------------------------------------------------------------- | ---------- |
+| A migration made to fail on staging stops the deploy, and the old machines keep serving | 2026-12-14 |
+| A `Fly-Client-IP` header sent to staging is replaced with the sender's address          | not yet    |
+
+### A failing migration
+
+Build staging's running API image again with one more migration, in
+`packages/db/migrations/`, that creates a table and then fails:
+
+```ts
+import { type Kysely, sql } from 'kysely';
+
+export async function up(database: Kysely<unknown>): Promise<void> {
+  await sql`create table rehearsal_marker (id integer)`.execute(
+    database,
+  );
+  await sql`select 1 / 0`.execute(database);
+}
+```
+
+A Dockerfile of two lines does it: `FROM` the image that
+`fly status --app dubbddb-staging-api` names, and `COPY` the migration
+into `packages/db/migrations/`. Push it, and deploy it with the
+staging config from `main`, while checking `/health` every few
+seconds. The deploy should stop at the release command, the machines
+should keep their version and serve throughout, and afterward the
+database should hold neither the table nor the migration in
+`kysely_migration`.
+
+On 2026-12-14, against staging at `02dae93`: the release command
+failed with Postgres's division by zero (`22012`), and Fly aborted the
+deploy, recording release v13 as failed. Both machines stayed at
+version 12, on `02dae93`, and `/health` answered `200` to all 21
+checks over the 44 seconds of the deploy. Afterward,
+`rehearsal_marker` didn't exist, and `kysely_migration` listed only
+`0001-catalog` and `0002-graph-sync`.
