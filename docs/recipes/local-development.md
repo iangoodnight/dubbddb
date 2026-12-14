@@ -190,8 +190,13 @@ afterward. The tests never touch the stack's data.
 Google Chrome. It starts throwaway containers as well, loads the
 fixtures, builds the graph, starts the API, and builds and serves the
 web app as it runs in production, each on a free port. Every test runs
-in English and again in the pseudo-locale, and fails if the page logs
-an error. A failed test keeps a trace in `e2e/test-results`, which
+in English and again in the pseudo-locale. Specs take `test` from
+`e2e/test.ts`, whose page fails the test if it logs an error, or if
+axe finds that the page the test ends on breaks WCAG 2.2 at level A or
+AA, or one of axe's best practices. A test that moves through several
+pages also calls `checkAccessibility`, from the same file, on each
+page before it leaves. A failed test keeps a trace in
+`e2e/test-results`, which
 `pnpm --filter @dubbddb/e2e exec playwright show-trace` replays.
 
 ## Image updates
