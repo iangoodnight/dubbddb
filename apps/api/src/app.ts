@@ -26,6 +26,7 @@ import { healthRoute } from './health.ts';
 import { describeRoutes } from './openapi.ts';
 import { peopleRoutes } from './people.ts';
 import { handleError, handlePressure } from './problems.ts';
+import { readerAddress, type ReaderOptions } from './readers.ts';
 
 /**
 The Fastify app, typed for Zod schemas.
@@ -63,7 +64,11 @@ export interface AppOptions {
   milliseconds.
   */
   readonly rateLimit?: { readonly max: number; readonly timeWindow: number };
-  readonly trustProxy?: boolean;
+  /**
+  How the rate limit tells readers apart. Left out, as in tests, it counts the
+  address each request was connected from.
+  */
+  readonly readers?: ReaderOptions;
   readonly version: string;
 }
 
@@ -88,7 +93,6 @@ export async function buildApp(options: AppOptions): Promise<App> {
     genReqId: () => randomUUID(),
     logger:
       options.logLevel === undefined ? false : { level: options.logLevel },
-    trustProxy: options.trustProxy ?? false,
   }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -106,7 +110,11 @@ export async function buildApp(options: AppOptions): Promise<App> {
     maxEventLoopUtilization: 0.98,
     pressureHandler: handlePressure,
   });
-  await app.register(rateLimit, options.rateLimit ?? defaultRateLimit);
+  const readers = options.readers ?? {};
+  await app.register(rateLimit, {
+    ...(options.rateLimit ?? defaultRateLimit),
+    keyGenerator: (request) => readerAddress(request, readers),
+  });
   await describeRoutes(app, options.version);
   applyConventions(app);
   healthRoute(app, {

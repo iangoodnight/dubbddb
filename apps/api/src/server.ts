@@ -26,7 +26,7 @@ async function start(settings: Settings): Promise<void> {
     database,
     graph,
     logLevel: settings.logLevel,
-    trustProxy: settings.trustProxy,
+    readers: settings.readers,
     version: packageJson.version,
   });
   const close = async (): Promise<void> => {

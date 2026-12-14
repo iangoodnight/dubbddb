@@ -25,3 +25,4 @@ export {
   problemSchema,
   problemTypes,
 } from './problem.ts';
+export { readerHeaders } from './readers.ts';

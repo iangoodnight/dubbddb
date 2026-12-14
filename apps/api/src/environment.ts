@@ -23,11 +23,21 @@ The highest TCP port.
 const highestPort = 65_535;
 
 /**
+The fewest characters a shared secret may have: as many as 32 random bytes in
+base64, which `openssl rand -base64 32` prints.
+*/
+const minimumSecretLength = 44;
+
+/**
 The variables the API reads from its environment. `.env.example` sets them for
 the local stack.
 */
 const environmentSchema = z
   .object({
+    // The header in which a proxy in front of the API, such as Fly.io's, puts
+    // the address of each client: `fly-client-ip` on Fly.io. Unset, the rate
+    // limit counts the address the API was connected from.
+    CLIENT_ADDRESS_HEADER: z.string().min(1).toLowerCase().optional(),
     // Present when a build knows the commit it came from.
     COMMIT_SHA: z.string().min(1).optional(),
     // Origins whose pages may call the API, separated by commas.
@@ -42,9 +52,10 @@ const environmentSchema = z
     NEO4J_URI: z.url(),
     NEO4J_USERNAME: z.string().min(1),
     PORT: z.coerce.number().int().min(1).max(highestPort).default(defaultPort),
-    // Whether a proxy in front of the API, such as a load balancer, sets the
-    // client's address in X-Forwarded-For.
-    TRUST_PROXY: z.stringbool().default(false),
+    // The secret the web server sends with the address of the reader it
+    // renders a page for, so the rate limit counts that reader. The web server
+    // has the same one. Unset, the API ignores addresses passed along.
+    READER_FORWARDING_SECRET: z.string().min(minimumSecretLength).optional(),
   })
   .transform((variables) => ({
     commit: variables.COMMIT_SHA,
@@ -61,7 +72,10 @@ const environmentSchema = z
     host: variables.HOST,
     logLevel: variables.LOG_LEVEL,
     port: variables.PORT,
-    trustProxy: variables.TRUST_PROXY,
+    readers: {
+      clientAddressHeader: variables.CLIENT_ADDRESS_HEADER,
+      forwardingSecret: variables.READER_FORWARDING_SECRET,
+    },
   }));
 
 /**
