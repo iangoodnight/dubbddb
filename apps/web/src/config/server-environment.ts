@@ -16,6 +16,8 @@ const serverEnvironmentSchema = z
     // The header in which the proxy in front of the web server, such as
     // Fly.io's, puts the address of each reader: `fly-client-ip` on Fly.io.
     CLIENT_ADDRESS_HEADER: z.string().min(1).toLowerCase().optional(),
+    // Whether every page asks search engines not to index it.
+    NOINDEX: z.stringbool().default(false),
     // The secret the web server sends to the API with the address of the
     // reader it renders a page for. The API has the same one.
     READER_FORWARDING_SECRET: z.string().min(minimumSecretLength).optional(),
@@ -23,6 +25,7 @@ const serverEnvironmentSchema = z
   .transform((variables) => ({
     clientAddressHeader: variables.CLIENT_ADDRESS_HEADER,
     forwardingSecret: variables.READER_FORWARDING_SECRET,
+    noindex: variables.NOINDEX,
   }));
 
 /**

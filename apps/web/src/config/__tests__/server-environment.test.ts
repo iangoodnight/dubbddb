@@ -13,6 +13,7 @@ describe('parseServerEnvironment', () => {
     expect(parseServerEnvironment({})).toStrictEqual({
       clientAddressHeader: undefined,
       forwardingSecret: undefined,
+      noindex: false,
     });
   });
 
@@ -25,7 +26,12 @@ describe('parseServerEnvironment', () => {
     ).toStrictEqual({
       clientAddressHeader: 'fly-client-ip',
       forwardingSecret,
+      noindex: false,
     });
+  });
+
+  it('reads whether to ask search engines not to index', () => {
+    expect(parseServerEnvironment({ NOINDEX: 'true' }).noindex).toBe(true);
   });
 
   it('refuses a secret shorter than 32 random bytes', () => {
@@ -44,6 +50,7 @@ describe('readServerEnvironment', () => {
     expect(readServerEnvironment()).toStrictEqual({
       clientAddressHeader: 'fly-client-ip',
       forwardingSecret,
+      noindex: false,
     });
   });
 });

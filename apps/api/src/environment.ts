@@ -51,6 +51,8 @@ const environmentSchema = z
     NEO4J_PASSWORD: z.string().min(1),
     NEO4J_URI: z.url(),
     NEO4J_USERNAME: z.string().min(1),
+    // Whether every response asks search engines not to index it.
+    NOINDEX: z.stringbool().default(false),
     PORT: z.coerce.number().int().min(1).max(highestPort).default(defaultPort),
     // The secret the web server sends with the address of the reader it
     // renders a page for, so the rate limit counts that reader. The web server
@@ -71,6 +73,7 @@ const environmentSchema = z
     },
     host: variables.HOST,
     logLevel: variables.LOG_LEVEL,
+    noindex: variables.NOINDEX,
     port: variables.PORT,
     readers: {
       clientAddressHeader: variables.CLIENT_ADDRESS_HEADER,

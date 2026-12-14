@@ -60,6 +60,11 @@ export interface AppOptions {
   */
   readonly logLevel?: LogLevel;
   /**
+  Whether every response asks search engines not to index it, as staging's do,
+  and production's until the release candidate (ADR 0019).
+  */
+  readonly noindex?: boolean;
+  /**
   How many requests a client may make in each window of `timeWindow`
   milliseconds.
   */
@@ -105,6 +110,12 @@ export async function buildApp(options: AppOptions): Promise<App> {
     preflight: false,
   });
   await app.register(helmet);
+  if (options.noindex ?? false) {
+    app.addHook('onSend', async (_request, reply, payload) => {
+      void reply.header('x-robots-tag', 'noindex');
+      return payload;
+    });
+  }
   await app.register(underPressure, {
     maxEventLoopDelay: 1_000,
     maxEventLoopUtilization: 0.98,

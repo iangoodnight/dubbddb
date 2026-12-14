@@ -26,6 +26,7 @@ async function start(settings: Settings): Promise<void> {
     database,
     graph,
     logLevel: settings.logLevel,
+    noindex: settings.noindex,
     readers: settings.readers,
     version: packageJson.version,
   });

@@ -38,6 +38,7 @@ describe('parseEnvironment', () => {
       },
       host: '127.0.0.1',
       logLevel: 'info',
+      noindex: false,
       port: 3_000,
       readers: { clientAddressHeader: undefined, forwardingSecret: undefined },
     });
@@ -70,6 +71,12 @@ describe('parseEnvironment', () => {
         READER_FORWARDING_SECRET: forwardingSecret.slice(1),
       }),
     ).toThrow(/READER_FORWARDING_SECRET/v);
+  });
+
+  it('reads whether to ask search engines not to index', () => {
+    expect(parseEnvironment({ ...required, NOINDEX: 'true' }).noindex).toBe(
+      true,
+    );
   });
 
   it('reads the size of the Postgres pool', () => {
