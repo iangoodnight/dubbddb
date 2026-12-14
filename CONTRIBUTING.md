@@ -67,6 +67,15 @@ installs a release only once it is three days old, except for
 lower than the package's earlier releases. Dependabot proposes updates
 every Monday.
 
+The apps import an outside package only through a seam: a folder in
+`src/lib`, named for what it does, which exports an interface of the
+app's own, or `src/components/ui`, which wraps the UI kit. Only the
+frameworks each app is written in, listed in `eslint.config.ts`, are
+imported anywhere, and only tests import the tools that run tests. The
+lint refuses any other import, so a new library comes with its seam,
+or with a line on that list, in the pull request that brings it
+([ADR 0018](docs/decisions/0018-tests-beside-code-and-libraries-behind-seams.md)).
+
 ## Code style
 
 ESLint and Prettier settle most questions of style, at their strictest

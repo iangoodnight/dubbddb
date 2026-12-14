@@ -155,6 +155,10 @@ than one feature uses goes in `components`, `config`, `lib`,
 `messages`, or `styles`. A feature imports only that shared code and
 its own files, and only `app` imports features. Tests sit beside the
 code they test, and the helpers that only tests use go in `testing`.
+An outside package comes in through a seam: a folder in `lib`, such as
+`lib/graph-drawing`, which draws graphs with Sigma, or
+`components/ui`, which re-exports Radix Themes
+([ADR 0018](../decisions/0018-tests-beside-code-and-libraries-behind-seams.md)).
 The lint fails on an import that breaks these rules, and on a file
 outside these folders.
 
