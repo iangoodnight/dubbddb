@@ -39,6 +39,9 @@ export default defineConfig({
     // A test that writes to console.error or console.warn fails, unless it
     // takes what it wrote and asserts it.
     setupFiles: ['@dubbddb/testing/console'],
+    // Tests wait on real databases, which answer slowly while other packages'
+    // tests start their own.
+    testTimeout: 30_000,
     unstubEnvs: true,
     unstubGlobals: true,
   },
