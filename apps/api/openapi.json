@@ -570,8 +570,12 @@
   },
   "servers": [
     {
+      "description": "Production, which runs the latest release.",
+      "url": "https://api.dubbddb.com"
+    },
+    {
       "description": "Staging, which runs the latest `main` on fictional data.",
-      "url": "https://dubbddb-staging-api.fly.dev"
+      "url": "https://api.staging.dubbddb.com"
     }
   ],
   "security": [],

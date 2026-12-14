@@ -103,13 +103,17 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
       // No operation needs credentials yet. One that does will name the scheme
       // it needs.
       security: [],
-      // Staging runs the tip of `main` (ADR 0007), with fictional data.
-      // Production joins it with the first release.
+      // Production runs the latest release, and staging the tip of `main`
+      // (ADR 0007), with fictional data.
       servers: [
+        {
+          description: 'Production, which runs the latest release.',
+          url: 'https://api.dubbddb.com',
+        },
         {
           description:
             'Staging, which runs the latest `main` on fictional data.',
-          url: 'https://dubbddb-staging-api.fly.dev',
+          url: 'https://api.staging.dubbddb.com',
         },
       ],
       tags,
