@@ -1,6 +1,7 @@
 # 0011. The web app's code is organized by feature, with enforced import boundaries
 
-- Status: accepted
+- Status: accepted, its rule on tests superseded by
+  [0018](0018-tests-beside-code-and-libraries-behind-seams.md)
 - Date: 2026-12-06
 
 ## Context
