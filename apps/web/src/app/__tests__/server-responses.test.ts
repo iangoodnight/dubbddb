@@ -1,6 +1,31 @@
+import { HttpStatus } from '@dubbddb/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { withNoindex } from '../server-responses.ts';
+import { bareDomainRedirect, withNoindex } from '../server-responses.ts';
+
+describe('bareDomainRedirect', () => {
+  it('sends www to the same path on the bare domain, over HTTPS', () => {
+    const response = bareDomainRedirect(
+      new Request('https://www.dubbddb.com/people/wren?view=graph'),
+    );
+    expect(response?.status).toBe(HttpStatus.PERMANENT_REDIRECT);
+    expect(response?.headers.get('location')).toBe(
+      'https://dubbddb.com/people/wren?view=graph',
+    );
+  });
+
+  it('leaves every other host alone', () => {
+    expect(
+      bareDomainRedirect(new Request('https://dubbddb.com/')),
+    ).toBeUndefined();
+    expect(
+      bareDomainRedirect(new Request('https://staging.dubbddb.com/')),
+    ).toBeUndefined();
+    expect(
+      bareDomainRedirect(new Request('http://localhost:5173/')),
+    ).toBeUndefined();
+  });
+});
 
 describe('withNoindex', () => {
   it('asks search engines not to index the response, and keeps the rest', async () => {
