@@ -11,10 +11,12 @@
     "typecheck": "tsc --project tsconfig.json"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
     "@dubbddb/contracts": "workspace:*",
     "@dubbddb/db": "workspace:*",
     "@dubbddb/testing": "workspace:*",
     "@playwright/test": "catalog:",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "playwright-core": "catalog:"
   }
 }
