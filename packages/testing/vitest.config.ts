@@ -3,7 +3,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     coverage: {
-      // The package's own code: tests and scripts aren't measured.
+      // The package's own code: tests, their helpers, and scripts aren't
+      // measured.
+      exclude: ['src/**/__tests__/**', 'src/testing/**'],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
       // What the tests covered when coverage started, rounded down to a whole
@@ -15,7 +17,7 @@ export default defineConfig({
         statements: 70,
       },
     },
-    include: ['test/**/*.test.ts'],
+    include: ['src/**/__tests__/**/*.test.ts'],
     // Each test starts from the same state, whatever ran before it: before
     // every test, Vitest resets mocks and restores spies, and puts back
     // stubbed environment variables and globals (unstubEnvs and

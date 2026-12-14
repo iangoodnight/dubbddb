@@ -153,8 +153,10 @@ entry. Each feature, such as `people`, has a folder in `features` with
 its API calls, components, utilities, and messages. Code that more
 than one feature uses goes in `components`, `config`, `lib`,
 `messages`, or `styles`. A feature imports only that shared code and
-its own files, and only `app` imports features. The lint fails on an
-import that breaks these rules, and on a file outside these folders.
+its own files, and only `app` imports features. Tests sit beside the
+code they test, and the helpers that only tests use go in `testing`.
+The lint fails on an import that breaks these rules, and on a file
+outside these folders.
 
 ### Messages
 
@@ -181,6 +183,12 @@ document.cookie = 'PARAGLIDE_LOCALE=en-XA; path=/';
 ```
 
 ## Tests
+
+Each test sits in a `__tests__` folder beside the code it tests, in
+every package, and a package's test setup and helpers sit in its
+`src/testing`, which only tests import
+([ADR 0018](../decisions/0018-tests-beside-code-and-libraries-behind-seams.md)).
+The images leave both out.
 
 `pnpm test` starts throwaway Postgres and Neo4j containers through
 Testcontainers, from the same images as the stack, and removes them

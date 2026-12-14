@@ -497,8 +497,11 @@ export default defineConfig(
   },
   {
     // UI text comes from messages (ADR 0006): text in JSX, and the attributes
-    // that a person reads or hears, such as alt text and labels.
+    // that a person reads or hears, such as alt text and labels. Tests sit
+    // beside the code (ADR 0018), and the markup they render in place of a
+    // component is never shown to a reader.
     files: ['apps/web/src/**/*.tsx'],
+    ignores: ['apps/web/src/**/__tests__/**', 'apps/web/src/testing/**'],
     plugins: { i18next },
     rules: {
       'i18next/no-literal-string': [
@@ -526,7 +529,9 @@ export default defineConfig(
     // The web app's layout (ADR 0011). Shared code imports only shared code, a
     // feature imports only shared code, and the app layer imports both. Imports
     // within one folder go unchecked, and every file in src has to belong to
-    // one of these folders.
+    // one of these folders. Tests sit in __tests__ folders beside the code they
+    // test, and they alone import the helpers in src/testing, which may import
+    // anything in src (ADR 0018).
     files: ['apps/web/src/**/*.{ts,tsx}'],
     rules: {
       'boundaries/dependencies': [
@@ -541,6 +546,18 @@ export default defineConfig(
             {
               allow: { to: { element: { type: 'shared' } } },
               from: { element: { type: ['feature', 'shared'] } },
+            },
+            {
+              allow: { to: { element: { type: 'testing' } } },
+              from: { file: { categories: 'test' } },
+            },
+            {
+              allow: {
+                to: {
+                  element: { type: ['app', 'feature', 'shared', 'testing'] },
+                },
+              },
+              from: { element: { type: 'testing' } },
             },
           ],
         },
@@ -560,6 +577,10 @@ export default defineConfig(
             'apps/web/src/{components,config,hooks,lib,messages,styles,utils}',
           type: 'shared',
         },
+        { pattern: 'apps/web/src/testing', type: 'testing' },
+      ],
+      'boundaries/files': [
+        { category: 'test', pattern: 'apps/web/src/**/__tests__/**' },
       ],
       'boundaries/include': ['apps/web/src/**'],
       // Patterns start at the repository's root, whichever folder ESLint runs
@@ -603,6 +624,19 @@ export default defineConfig(
     // tsconfig and turbo.json files allow comments.
     files: ['**/tsconfig.json', '**/tsconfig.*.json', '**/turbo.json'],
     language: 'json/jsonc',
+  },
+  {
+    // Test folders are named __tests__ (ADR 0018), which isn't kebab case.
+    // Each one sits beside the code it tests, whose files check the folders
+    // above it, so the check starts below it; the test files' own names are
+    // still checked.
+    files: ['**/__tests__/**/*.{ts,tsx}'],
+    rules: {
+      'unicorn/filename-case': [
+        'error',
+        { case: 'kebabCase', directoryRoots: [/(?:^|\/)__tests__$/v] },
+      ],
+    },
   },
   {
     // inlang names each message file for its locale, as in en-XA.json.

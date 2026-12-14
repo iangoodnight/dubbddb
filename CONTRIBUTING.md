@@ -20,7 +20,10 @@ hooks. The hooks run on every commit and push:
 
 `pnpm test` runs the tests. They start their own Postgres and Neo4j in
 Docker through Testcontainers, apart from the local stack, so Docker
-has to be running. CI runs them on every pull request.
+has to be running. CI runs them on every pull request. Each test sits
+in a `__tests__` folder beside the code it tests, and a package's test
+setup and helpers in its `src/testing`
+([ADR 0018](docs/decisions/0018-tests-beside-code-and-libraries-behind-seams.md)).
 
 Each test starts from the same state, whatever ran before it: before
 every test, Vitest resets mocks, restores spies, and puts back stubbed

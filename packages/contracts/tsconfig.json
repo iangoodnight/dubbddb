@@ -8,5 +8,5 @@
     "target": "es2025",
     "types": ["node"]
   },
-  "include": ["src", "test", "vitest.config.ts"]
+  "include": ["src", "vitest.config.ts"]
 }

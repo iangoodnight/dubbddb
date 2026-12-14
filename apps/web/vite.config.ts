@@ -24,6 +24,10 @@ export default defineConfig({
         addExtensions: true,
         entry: 'app/router',
         generatedRouteTree: 'app/routeTree.gen.ts',
+        // Tests sit in __tests__ folders beside the routes (ADR 0018). The
+        // router reads every file in the routes directory as a route, and
+        // warns on every build that a test exports none.
+        routeFileIgnorePattern: '__tests__',
         routesDirectory: 'app/routes',
       },
       server: { entry: 'app/server' },

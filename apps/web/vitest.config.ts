@@ -8,16 +8,19 @@ export default defineConfig({
   plugins: [react()],
   test: {
     coverage: {
-      // Generated code isn't measured: Paraglide compiles the messages, and the
-      // router plugin writes the route tree, whose components are measured on
-      // their own. Neither is server.ts, which only hands each request to
-      // Start inside Paraglide's middleware, nor the graph that Sigma draws
-      // with WebGL, which jsdom lacks; the end-to-end test draws it.
+      // Tests and their helpers aren't measured, and neither is generated
+      // code: Paraglide compiles the messages, and the router plugin writes the
+      // route tree, whose components are measured on their own. Neither is
+      // server.ts, which only hands each request to Start inside Paraglide's
+      // middleware, nor the graph that Sigma draws with WebGL, which jsdom
+      // lacks; the end-to-end test draws it.
       exclude: [
+        'src/**/__tests__/**',
         'src/app/routeTree.gen.ts',
         'src/app/server.ts',
         'src/features/people/components/neighborhood-graph.tsx',
         'src/lib/paraglide/**',
+        'src/testing/**',
       ],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
@@ -36,7 +39,8 @@ export default defineConfig({
     // The tests stub fetch, so nothing calls this address.
     env: { VITE_API_URL: 'https://api.dubbddb.test' },
     environment: 'jsdom',
-    include: ['test/**/*.test.{ts,tsx}'],
+    // Tests sit beside what they test: the scripts have their own.
+    include: ['{scripts,src}/**/__tests__/**/*.test.{ts,tsx}'],
     // Each test starts from the same state, whatever ran before it: before
     // every test, Vitest resets mocks and restores spies, and puts back
     // stubbed environment variables and globals (unstubEnvs and
@@ -50,7 +54,7 @@ export default defineConfig({
     // A test that writes to console.error or console.warn fails, unless it
     // takes what it wrote and asserts it. That check comes first, so it runs
     // after the cleanup in the app's own setup.
-    setupFiles: ['@dubbddb/testing/console', 'test/support/setup.ts'],
+    setupFiles: ['@dubbddb/testing/console', 'src/testing/setup.ts'],
     unstubEnvs: true,
     unstubGlobals: true,
   },
