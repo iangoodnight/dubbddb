@@ -10,8 +10,8 @@ any two actors are connected through the shows they share.
 > **Status:** early development. Version 0.1.0, the walking skeleton
 > (milestone M0 in the [roadmap](docs/roadmap.md)), is released, and
 > every push to `main` deploys to
-> [staging](https://dubbddb-staging-web.fly.dev), which holds
-> fictional data. The [API's](apps/api/CHANGELOG.md) and the
+> [staging](https://staging.dubbddb.com), which holds fictional data.
+> The [API's](apps/api/CHANGELOG.md) and the
 > [web app's](apps/web/CHANGELOG.md) changelogs list what each release
 > changed.
 
@@ -28,7 +28,8 @@ TypeScript end to end, in a pnpm workspace:
   of the credit graph that can be rebuilt from Postgres at any time.
 - **Hosting:** Fly.io runs the web app, the API, the graph worker, and
   Neo4j, with Fly's managed Postgres.
-  [Staging](docs/recipes/staging.md) covers setting it up.
+  [Staging](docs/recipes/staging.md) and
+  [production](docs/recipes/production.md) cover setting them up.
 
 The [architecture decision records](docs/decisions/README.md) explain
 each of these choices and the alternatives considered.

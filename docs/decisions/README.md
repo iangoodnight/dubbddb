@@ -66,3 +66,4 @@ fine.
 | [0016](0016-accounts-and-sign-in.md)                         | Better Auth in the API signs people in by GitHub, Discord, or an emailed code  | accepted                            |
 | [0017](0017-edits-review-and-history.md)                     | Every change is a cited edit, reviewed unless trusted, and kept as revisions   | accepted                            |
 | [0018](0018-tests-beside-code-and-libraries-behind-seams.md) | Tests sit beside their code, and outside libraries behind seams                | accepted                            |
+| [0019](0019-production-on-fly.md)                            | Production runs on Fly.io in its own organization, deployed from releases      | accepted                            |

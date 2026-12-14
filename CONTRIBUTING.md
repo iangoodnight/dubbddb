@@ -276,9 +276,12 @@ it reaches.
    git push origin v<version>
    ```
 
-6. Publish a GitHub Release for the tag, with the version's entries
-   from both changelogs as its notes. Once production exists,
-   publishing it deploys there.
+6. Take a dump of production's database, as
+   [Production](docs/recipes/production.md#backups) shows. Then
+   publish a GitHub Release for the tag, with the version's entries
+   from both changelogs as its notes. Publishing it deploys
+   production, and a failed deploy is tried again from the release's
+   run in the Actions tab.
 
 ## License
 

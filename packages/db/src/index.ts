@@ -1,4 +1,9 @@
-export { createDatabase, type Database, pingDatabase } from './database.ts';
+export {
+  createDatabase,
+  type Database,
+  type DatabaseOptions,
+  pingDatabase,
+} from './database.ts';
 export { inOrder } from './in-order.ts';
 export {
   createMigrator,

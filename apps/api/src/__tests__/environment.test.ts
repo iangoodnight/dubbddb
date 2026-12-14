@@ -11,6 +11,9 @@ const required = {
   NEO4J_USERNAME: 'neo4j',
 };
 
+// As long as `openssl rand -base64 32` prints.
+const forwardingSecret = 'k7Vq0mXr2b9wE4tY6uI8oP1aS3dF5gH7jK9lZ2xC4v0=';
+
 describe('parseEnvironment', () => {
   it('accepts the settings in .env.example', async () => {
     const example = parseEnv(
@@ -26,6 +29,7 @@ describe('parseEnvironment', () => {
     expect(parseEnvironment(required)).toStrictEqual({
       commit: undefined,
       corsOrigins: ['http://localhost:5173'],
+      databasePoolSize: undefined,
       databaseUrl: required.DATABASE_URL,
       graph: {
         password: required.NEO4J_PASSWORD,
@@ -34,25 +38,60 @@ describe('parseEnvironment', () => {
       },
       host: '127.0.0.1',
       logLevel: 'info',
+      noindex: false,
       port: 3_000,
-      trustProxy: false,
+      readers: { clientAddressHeader: undefined, forwardingSecret: undefined },
     });
   });
 
-  it('reads a list of origins, a port, and a proxy setting', () => {
+  it('reads a list of origins, a port, and how to tell readers apart', () => {
     const port = 8_443;
     const settings = parseEnvironment({
       ...required,
+      CLIENT_ADDRESS_HEADER: 'Fly-Client-IP',
       CORS_ORIGINS: 'https://dubbddb.example, https://staging.dubbddb.example',
       PORT: String(port),
-      TRUST_PROXY: 'true',
+      READER_FORWARDING_SECRET: forwardingSecret,
     });
     expect(settings.corsOrigins).toStrictEqual([
       'https://dubbddb.example',
       'https://staging.dubbddb.example',
     ]);
     expect(settings.port).toBe(port);
-    expect(settings.trustProxy).toBe(true);
+    expect(settings.readers).toStrictEqual({
+      clientAddressHeader: 'fly-client-ip',
+      forwardingSecret,
+    });
+  });
+
+  it('refuses a forwarding secret shorter than 32 random bytes', () => {
+    expect(() =>
+      parseEnvironment({
+        ...required,
+        READER_FORWARDING_SECRET: forwardingSecret.slice(1),
+      }),
+    ).toThrow(/READER_FORWARDING_SECRET/v);
+  });
+
+  it('reads whether to ask search engines not to index', () => {
+    expect(parseEnvironment({ ...required, NOINDEX: 'true' }).noindex).toBe(
+      true,
+    );
+  });
+
+  it('reads the size of the Postgres pool', () => {
+    const poolSize = 5;
+    const settings = parseEnvironment({
+      ...required,
+      DATABASE_POOL_SIZE: String(poolSize),
+    });
+    expect(settings.databasePoolSize).toBe(poolSize);
+  });
+
+  it('refuses a Postgres pool with no connections', () => {
+    expect(() =>
+      parseEnvironment({ ...required, DATABASE_POOL_SIZE: '0' }),
+    ).toThrow(/DATABASE_POOL_SIZE/v);
   });
 
   it('names every missing variable', () => {

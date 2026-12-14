@@ -10,6 +10,17 @@ The catalog's tables and columns, generated from the migrated schema by
 export type Database = DB;
 
 /**
+How `createDatabase` connects.
+*/
+export interface DatabaseOptions {
+  /**
+  The most connections the pool holds at once, so that every process on a
+  plan with few connections fits. node-postgres's default, 10, when left out.
+  */
+  readonly maxConnections?: number | undefined;
+}
+
+/**
 Connects to Postgres through a connection pool. Call `destroy()` on the
 result to close the pool.
 
@@ -19,9 +30,17 @@ the keys of every result row, so `name_language` reads as `nameLanguage`.
 Hand-written `sql` still uses Postgres's names, though its rows come back
 camelCased too.
 */
-export function createDatabase(connectionString: string): Kysely<Database> {
+export function createDatabase(
+  connectionString: string,
+  { maxConnections }: DatabaseOptions = {},
+): Kysely<Database> {
   return new Kysely<Database>({
-    dialect: new PostgresDialect({ pool: new Pool({ connectionString }) }),
+    dialect: new PostgresDialect({
+      pool: new Pool({
+        connectionString,
+        ...(maxConnections !== undefined && { max: maxConnections }),
+      }),
+    }),
     plugins: [new CamelCasePlugin()],
   });
 }

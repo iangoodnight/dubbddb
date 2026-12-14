@@ -51,3 +51,30 @@ describe('buildApp', () => {
     );
   });
 });
+
+describe('buildApp with noindex', () => {
+  it('asks search engines not to index any response', async () => {
+    const hidden = await buildApp({
+      corsOrigins: [],
+      database,
+      graph,
+      noindex: true,
+      version: '0.0.0',
+    });
+    try {
+      const [health, missing] = await Promise.all([
+        hidden.inject({ method: 'GET', url: '/health' }),
+        hidden.inject({ method: 'GET', url: '/nowhere' }),
+      ]);
+      expect(health.headers['x-robots-tag']).toBe('noindex');
+      expect(missing.headers['x-robots-tag']).toBe('noindex');
+    } finally {
+      await hidden.close();
+    }
+  });
+
+  it("doesn't by default", async () => {
+    const response = await app.inject({ method: 'GET', url: '/health' });
+    expect(response.headers['x-robots-tag']).toBeUndefined();
+  });
+});

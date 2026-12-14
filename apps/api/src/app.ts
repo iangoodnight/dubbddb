@@ -26,6 +26,7 @@ import { healthRoute } from './health.ts';
 import { describeRoutes } from './openapi.ts';
 import { peopleRoutes } from './people.ts';
 import { handleError, handlePressure } from './problems.ts';
+import { readerAddress, type ReaderOptions } from './readers.ts';
 
 /**
 The Fastify app, typed for Zod schemas.
@@ -59,11 +60,20 @@ export interface AppOptions {
   */
   readonly logLevel?: LogLevel;
   /**
+  Whether every response asks search engines not to index it, as staging's do,
+  and production's until the release candidate (ADR 0019).
+  */
+  readonly noindex?: boolean;
+  /**
   How many requests a client may make in each window of `timeWindow`
   milliseconds.
   */
   readonly rateLimit?: { readonly max: number; readonly timeWindow: number };
-  readonly trustProxy?: boolean;
+  /**
+  How the rate limit tells readers apart. Left out, as in tests, it counts the
+  address each request was connected from.
+  */
+  readonly readers?: ReaderOptions;
   readonly version: string;
 }
 
@@ -88,7 +98,6 @@ export async function buildApp(options: AppOptions): Promise<App> {
     genReqId: () => randomUUID(),
     logger:
       options.logLevel === undefined ? false : { level: options.logLevel },
-    trustProxy: options.trustProxy ?? false,
   }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -101,12 +110,22 @@ export async function buildApp(options: AppOptions): Promise<App> {
     preflight: false,
   });
   await app.register(helmet);
+  if (options.noindex ?? false) {
+    app.addHook('onSend', async (_request, reply, payload) => {
+      void reply.header('x-robots-tag', 'noindex');
+      return payload;
+    });
+  }
   await app.register(underPressure, {
     maxEventLoopDelay: 1_000,
     maxEventLoopUtilization: 0.98,
     pressureHandler: handlePressure,
   });
-  await app.register(rateLimit, options.rateLimit ?? defaultRateLimit);
+  const readers = options.readers ?? {};
+  await app.register(rateLimit, {
+    ...(options.rateLimit ?? defaultRateLimit),
+    keyGenerator: (request) => readerAddress(request, readers),
+  });
   await describeRoutes(app, options.version);
   applyConventions(app);
   healthRoute(app, {
