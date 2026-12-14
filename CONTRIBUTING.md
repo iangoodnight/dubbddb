@@ -49,6 +49,14 @@ so in the commit message. Running a single test file with
 `pnpm exec vitest run` skips coverage, since part of a package's tests
 can't meet its thresholds.
 
+`pnpm e2e` runs the end-to-end tests in Chrome, against the web app's
+production build, the API, and both databases. A test fails if its
+page logs an error, or if axe finds that it breaks WCAG 2.2 at level A
+or AA, or one of axe's best practices, in English or in the
+pseudo-locale.
+[Local development](docs/recipes/local-development.md#tests) has the
+details.
+
 `pnpm check` and `pnpm test` run through Turborepo, which caches each
 package's results in `.turbo/` and reruns a task only when its inputs
 change. Turborepo sends anonymous usage data unless you run

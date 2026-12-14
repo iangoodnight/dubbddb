@@ -1,15 +1,7 @@
 import { HttpStatus } from '@dubbddb/contracts';
-import { test as base, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 
-import peoplePseudo from '../../apps/web/src/features/people/messages/en-XA.json' with { type: 'json' };
-import peopleEnglish from '../../apps/web/src/features/people/messages/en.json' with { type: 'json' };
-import appPseudo from '../../apps/web/src/messages/en-XA.json' with { type: 'json' };
-import appEnglish from '../../apps/web/src/messages/en.json' with { type: 'json' };
-
-// The web app's messages, in English and in the pseudo-locale: those of no one
-// feature, and the people feature's.
-const english = { ...appEnglish, ...peopleEnglish };
-const pseudo = { ...appPseudo, ...peoplePseudo };
+import { test } from '../test.ts';
 
 /**
 The id of Wren Calloway, from the fixtures, which global-setup.ts looks up.
@@ -21,32 +13,6 @@ function personId(): string {
   }
   return id;
 }
-
-const test = base.extend<{ messages: typeof english }>({
-  // The messages in the test's locale, to find text by.
-  messages: async ({ locale }, use) => {
-    await use(locale === 'en-XA' ? pseudo : english);
-  },
-  // Fails a test whose page throws or logs an error, as a hydration mismatch
-  // or a graph that can't draw would. A page's own error status, such as a
-  // 404 that the test expects, is checked by the test instead.
-  page: async ({ page }, use) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => {
-      errors.push(error.message);
-    });
-    page.on('console', (message) => {
-      const isPageStatus =
-        message.location().url === page.url() &&
-        message.text().startsWith('Failed to load resource');
-      if (!isPageStatus && message.type() === 'error') {
-        errors.push(message.text());
-      }
-    });
-    await use(page);
-    expect(errors).toStrictEqual([]);
-  },
-});
 
 test('the home page names the site', async ({ locale, messages, page }) => {
   await page.goto('/');
