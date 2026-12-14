@@ -1,8 +1,8 @@
-import { Theme } from '@radix-ui/themes';
 import { screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import { Theme } from '../../../../components/ui/theme.ts';
 import { m } from '../../../../lib/paraglide/messages.js';
 import { ids, wrenNeighborhood } from '../../../../testing/fixtures.ts';
 import { renderPage } from '../../../../testing/render.tsx';

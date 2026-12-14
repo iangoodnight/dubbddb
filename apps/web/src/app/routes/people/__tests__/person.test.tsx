@@ -19,7 +19,7 @@ import { getRouter } from '../../../router.ts';
 // A root that renders only the route and its head takes its place. The
 // end-to-end tests render the whole document.
 vi.mock(import('../../__root.tsx'), async () => {
-  const { Theme } = await import('@radix-ui/themes');
+  const { Theme } = await import('../../../../components/ui/theme.ts');
   const { createRootRoute, HeadContent, Outlet } =
     await import('@tanstack/react-router');
   return {

@@ -1,5 +1,6 @@
-import { useTheme } from '@goodnight-dev/react-hooks';
 import { useEffect } from 'react';
+
+import { useTheme } from '../lib/preferences/preferences.ts';
 
 /**
 Sets the page's appearance class from the system's color scheme. Radix Themes

@@ -1,4 +1,3 @@
-import { Theme } from '@radix-ui/themes';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -6,6 +5,8 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { render, type RenderResult } from '@testing-library/react';
+
+import { Theme } from '../components/ui/theme.ts';
 
 /**
 Renders `page` inside a router and a theme, as the app renders its pages, so

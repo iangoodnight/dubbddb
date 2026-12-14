@@ -1,7 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-import { Theme } from '@radix-ui/themes';
 import {
   createRootRouteWithContext,
   HeadContent,
@@ -9,6 +8,7 @@ import {
 } from '@tanstack/react-router';
 
 import { NotFound } from '../../components/not-found.tsx';
+import { Theme } from '../../components/ui/theme.ts';
 import { m } from '../../lib/paraglide/messages.js';
 import { getLocale, getTextDirection } from '../../lib/paraglide/runtime.js';
 import stylesheet from '../../styles/global.css?url';

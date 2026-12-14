@@ -12,13 +12,13 @@ export default defineConfig({
       // code: Paraglide compiles the messages, and the router plugin writes the
       // route tree, whose components are measured on their own. Neither is
       // server.ts, which only hands each request to Start inside Paraglide's
-      // middleware, nor the graph that Sigma draws with WebGL, which jsdom
-      // lacks; the end-to-end test draws it.
+      // middleware, nor the component that draws graphs with Sigma in WebGL,
+      // which jsdom lacks; the end-to-end test draws it.
       exclude: [
         'src/**/__tests__/**',
         'src/app/routeTree.gen.ts',
         'src/app/server.ts',
-        'src/features/people/components/neighborhood-graph.tsx',
+        'src/lib/graph-drawing/graph-drawing.tsx',
         'src/lib/paraglide/**',
         'src/testing/**',
       ],
@@ -31,7 +31,7 @@ export default defineConfig({
       // with more names than it was given.
       thresholds: {
         branches: 97,
-        functions: 96,
+        functions: 97,
         lines: 97,
         statements: 97,
       },

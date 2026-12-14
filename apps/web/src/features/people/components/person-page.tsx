@@ -1,18 +1,13 @@
 import type { Neighborhood, Person } from '@dubbddb/contracts';
 
-import {
-  Container,
-  DataList,
-  Heading,
-  Link,
-  Section,
-  Table,
-  Text,
-} from '@radix-ui/themes';
 import { Link as RouterLink } from '@tanstack/react-router';
 import { useId } from 'react';
 
 import { NameList } from '../../../components/name-list.tsx';
+import { DataList } from '../../../components/ui/data-list.ts';
+import { Container, Section } from '../../../components/ui/layout.ts';
+import { Table } from '../../../components/ui/table.ts';
+import { Heading, Link, Text } from '../../../components/ui/typography.ts';
 import { m } from '../../../lib/paraglide/messages.js';
 import { getLocale } from '../../../lib/paraglide/runtime.js';
 import { type Role, type RoleCredit, rolesOf } from '../utils/roles.ts';
