@@ -1,8 +1,11 @@
 import type { z } from 'zod';
 
-import { type Problem, problemSchema } from '@dubbddb/contracts';
+import { type Problem, problemSchema, readerHeaders } from '@dubbddb/contracts';
+import { createIsomorphicFn } from '@tanstack/react-start';
+import { getRequestHeader } from '@tanstack/react-start/server';
 
 import { parseEnvironment } from '../config/environment.ts';
+import { readServerEnvironment } from '../config/server-environment.ts';
 
 /**
 An error response from the API, with its problem details. Components show the
@@ -21,6 +24,29 @@ export class ApiProblem extends Error {
 const { apiUrl } = parseEnvironment(import.meta.env);
 
 /**
+The headers that pass along the reader a page renders for, so the API counts
+each reader rather than the web server against its rate limit (ADR 0019). Only
+the web server sends them, and only when it knows both the reader's address and
+the secret it shares with the API. The browser's own requests carry its
+address.
+*/
+const forwardingHeaders = createIsomorphicFn()
+  .server((): Record<string, string> => {
+    const { clientAddressHeader, forwardingSecret } = readServerEnvironment();
+    const reader =
+      clientAddressHeader === undefined
+        ? undefined
+        : getRequestHeader(clientAddressHeader);
+    return reader === undefined || forwardingSecret === undefined
+      ? {}
+      : {
+          [readerHeaders.address]: reader,
+          [readerHeaders.secret]: forwardingSecret,
+        };
+  })
+  .client(() => ({}));
+
+/**
 Reads `path` from the API and parses the body with `schema`, the response's
 schema from `@dubbddb/contracts` (ADR 0004). Throws an `ApiProblem` for an
 error response, and a Zod error for a body that doesn't match its schema.
@@ -30,7 +56,10 @@ export async function getFromApi<Output>(
   schema: z.ZodType<Output>,
 ): Promise<Output> {
   const response = await fetch(new URL(path, apiUrl), {
-    headers: { accept: 'application/json, application/problem+json' },
+    headers: {
+      accept: 'application/json, application/problem+json',
+      ...forwardingHeaders(),
+    },
   });
   const body: unknown = await response.json();
   if (!response.ok) {

@@ -1,6 +1,7 @@
-import { personSchema } from '@dubbddb/contracts';
+import { personSchema, readerHeaders } from '@dubbddb/contracts';
+import { getRequestHeader } from '@tanstack/react-start/server';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   answerWith,
@@ -12,6 +13,14 @@ import {
 import { ids, wren } from '../../testing/fixtures.ts';
 import { ApiProblem, getFromApi } from '../api-client.ts';
 
+// Outside Start, the server's request isn't there to read, so each test says
+// what its header holds. Left alone, it holds nothing.
+vi.mock('@tanstack/react-start/server', () => ({ getRequestHeader: vi.fn() }));
+
+// As long as `openssl rand -base64 32` prints.
+const forwardingSecret = 'k7Vq0mXr2b9wE4tY6uI8oP1aS3dF5gH7jK9lZ2xC4v0=';
+const reader = '198.51.100.7';
+
 async function caught(promise: Promise<unknown>): Promise<unknown> {
   try {
     await promise;
@@ -19,6 +28,31 @@ async function caught(promise: Promise<unknown>): Promise<unknown> {
     return error;
   }
   throw new Error('The promise resolved.');
+}
+
+/**
+Renders for `reader`, as the proxy's `fly-client-ip` header says, and returns
+the headers of the request the API receives.
+*/
+async function headersSentFor(
+  readerAddress: string | undefined,
+): Promise<Headers> {
+  vi.mocked(getRequestHeader).mockImplementation((name) =>
+    name === 'fly-client-ip' ? readerAddress : undefined,
+  );
+  const sent: Headers[] = [];
+  api.use(
+    http.get(`${apiUrl}/*`, ({ request }) => {
+      sent.push(request.headers);
+      return HttpResponse.json(wren);
+    }),
+  );
+  await getFromApi(`/v1/people/${ids.wren}`, personSchema);
+  const [headers] = sent;
+  if (headers === undefined) {
+    throw new Error('The API received no request.');
+  }
+  return headers;
 }
 
 describe('getFromApi', () => {
@@ -57,5 +91,35 @@ describe('getFromApi', () => {
     await expect(
       getFromApi(`/v1/people/${ids.wren}`, personSchema),
     ).rejects.toThrow('Too small');
+  });
+
+  it('passes along the reader a page renders for, with the secret', async () => {
+    vi.stubEnv('CLIENT_ADDRESS_HEADER', 'fly-client-ip');
+    vi.stubEnv('READER_FORWARDING_SECRET', forwardingSecret);
+    const headers = await headersSentFor(reader);
+    expect(headers.get(readerHeaders.address)).toBe(reader);
+    expect(headers.get(readerHeaders.secret)).toBe(forwardingSecret);
+  });
+
+  it('passes nothing along without the secret', async () => {
+    vi.stubEnv('CLIENT_ADDRESS_HEADER', 'fly-client-ip');
+    const headers = await headersSentFor(reader);
+    expect(headers.has(readerHeaders.address)).toBe(false);
+    expect(headers.has(readerHeaders.secret)).toBe(false);
+  });
+
+  it("passes nothing along without the reader's address", async () => {
+    vi.stubEnv('CLIENT_ADDRESS_HEADER', 'fly-client-ip');
+    vi.stubEnv('READER_FORWARDING_SECRET', forwardingSecret);
+    const headers = await headersSentFor(undefined);
+    expect(headers.has(readerHeaders.address)).toBe(false);
+    expect(headers.has(readerHeaders.secret)).toBe(false);
+  });
+
+  it("passes nothing along without the proxy's header", async () => {
+    vi.stubEnv('READER_FORWARDING_SECRET', forwardingSecret);
+    const headers = await headersSentFor(reader);
+    expect(headers.has(readerHeaders.address)).toBe(false);
+    expect(getRequestHeader).not.toHaveBeenCalled();
   });
 });
