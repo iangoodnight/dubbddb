@@ -1,0 +1,141 @@
+name: Deploy production
+
+# Production follows releases (ADR 0007, ADR 0019). Publishing a GitHub Release
+# for a `vX.Y.Z` tag deploys it, and a deploy that failed is tried again by
+# re-running its jobs. To roll back, run this workflow for an earlier release's
+# tag, which builds that release again and deploys it without its migrations:
+#
+#   gh workflow run deploy-production.yml --ref v<version>
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+# The workflow token starts with no permissions; the job asks for what it
+# needs.
+permissions: {}
+
+jobs:
+  deploy-production:
+    name: deploy-production
+    runs-on: ubuntu-latest
+    # Longer than flyctl's own waits, up to five minutes for the release command
+    # and five for each machine it updates, so a slow deploy finishes or fails
+    # on its own instead of stopping partway.
+    timeout-minutes: 30
+    permissions:
+      contents: read # to check out the tag and read it and `main` through the API
+    # The environment admits only `v*` tags and holds the Fly deploy tokens, one
+    # for each app.
+    environment:
+      name: production
+      url: https://dubbddb.com
+    # One deploy at a time. A newer release waits for the deploy in progress
+    # instead of stopping it partway.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      # Only a release tag on `main` that its maintainer signed reaches
+      # production: an annotated tag whose signature GitHub verified, naming a
+      # commit that `main` holds.
+      - name: Check the release's tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+          [[ "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+            fail "$GITHUB_REF isn't a release tag, vX.Y.Z."
+          ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG")"
+          [[ "$(jq --raw-output .object.type <<<"$ref")" == tag ]] ||
+            fail "$TAG isn't an annotated tag."
+          tag="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$(jq --raw-output .object.sha <<<"$ref")")"
+          [[ "$(jq --raw-output .verification.verified <<<"$tag")" == true ]] ||
+            fail "GitHub hasn't verified $TAG's signature: $(jq --raw-output .verification.reason <<<"$tag")."
+          [[ "$(jq --raw-output .object.type <<<"$tag")" == commit ]] ||
+            fail "$TAG doesn't name a commit."
+          commit="$(jq --raw-output .object.sha <<<"$tag")"
+          # `main` is ahead of the commit, or is the commit, when it holds it.
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$commit...main" --jq .status)"
+          [[ "$status" == ahead || "$status" == identical ]] ||
+            fail "main doesn't hold $TAG's commit, $commit."
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the checkout is the tag's commit
+        env:
+          COMMIT: ${{ steps.tag.outputs.commit }}
+        run: |
+          [[ "$(git rev-parse HEAD)" == "$COMMIT" ]] || {
+            echo "::error::The checkout isn't $TAG's commit, $COMMIT."
+            exit 1
+          }
+
+      # flyctl from its GitHub release, checked against the checksum the
+      # release lists, and pinned like the actions, at the version that CI's
+      # staging deploy uses (ci.yml).
+      - name: Install flyctl
+        env:
+          FLYCTL_SHA256: 62dd00a7672342d264cf60cedd6fd1082497cf9ba4164d01964308121674e1d5
+          FLYCTL_VERSION: 0.5.27
+        run: |
+          archive="flyctl_${FLYCTL_VERSION}_Linux_x86_64.tar.gz"
+          curl --fail --silent --show-error --location --output "$archive" \
+            "https://github.com/superfly/flyctl/releases/download/v${FLYCTL_VERSION}/${archive}"
+          echo "${FLYCTL_SHA256}  ${archive}" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/flyctl"
+          tar --extract --gzip --file "$archive" \
+            --directory "$RUNNER_TEMP/flyctl" flyctl
+          echo "$RUNNER_TEMP/flyctl" >> "$GITHUB_PATH"
+
+      - name: Build the API image
+        env:
+          COMMIT: ${{ steps.tag.outputs.commit }}
+        run: |
+          docker build --target api --build-arg COMMIT_SHA="$COMMIT" \
+            --tag "registry.fly.io/dubbddb-production-api:$TAG" .
+
+      # Before it updates a machine, the deploy runs the release command, the
+      # Postgres migrations, and stops if they fail
+      # (infra/fly/production/api.toml). A rollback skips it: the database
+      # already holds every migration the earlier release knows, and that
+      # release's migrator refuses the newer ones it doesn't.
+      - name: Deploy the API and the worker
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_DEPLOY_TOKEN_API }}
+        run: |
+          image="registry.fly.io/dubbddb-production-api:$TAG"
+          rollback=()
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            rollback=(--skip-release-command)
+          fi
+          flyctl auth docker
+          docker push "$image"
+          flyctl deploy --config infra/fly/production/api.toml \
+            --image "$image" --ha=false "${rollback[@]}"
+
+      - name: Build the web image
+        run: |
+          docker build --target web \
+            --build-arg VITE_API_URL=https://api.dubbddb.com \
+            --tag "registry.fly.io/dubbddb-production-web:$TAG" .
+
+      - name: Deploy the web app
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_DEPLOY_TOKEN_WEB }}
+        run: |
+          image="registry.fly.io/dubbddb-production-web:$TAG"
+          flyctl auth docker
+          docker push "$image"
+          flyctl deploy --config infra/fly/production/web.toml \
+            --image "$image" --ha=false

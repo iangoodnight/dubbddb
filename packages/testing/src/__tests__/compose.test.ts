@@ -3,10 +3,21 @@ import { describe, expect, it } from 'vitest';
 
 import { composeImage } from '../compose.ts';
 
-const stagingNeo4j = new URL(
-  '../../../../infra/fly/staging/neo4j.toml',
-  import.meta.url,
-);
+const flyNeo4j = {
+  production: new URL(
+    '../../../../infra/fly/production/neo4j.toml',
+    import.meta.url,
+  ),
+  staging: new URL('../../../../infra/fly/staging/neo4j.toml', import.meta.url),
+};
+
+/**
+The image that the Fly config at `url` runs.
+*/
+async function flyImage(url: URL): Promise<string | undefined> {
+  const config = await readFile(url, 'utf8');
+  return /^\s*image = '(?<image>[^']+)'$/mv.exec(config)?.groups?.['image'];
+}
 
 describe('composeImage', () => {
   it('reads the Postgres image, pinned to a digest', async () => {
@@ -22,14 +33,16 @@ describe('composeImage', () => {
   });
 
   // Dependabot updates the local stack's images. An update to Neo4j fails
-  // here until staging's Fly config names the same image, by its digest
-  // alone, since Fly rejects a tag and a digest together.
-  it("reads the Neo4j image that staging's Fly config names", async () => {
-    const config = await readFile(stagingNeo4j, 'utf8');
-    const image = /^\s*image = '(?<image>[^']+)'$/mv.exec(config)?.groups?.[
-      'image'
-    ];
-    const stackImage = await composeImage('neo4j');
-    expect(image).toBe(stackImage.replace(/:[^@]+@/v, '@'));
+  // here until staging's and production's Fly configs name the same image, by
+  // its digest alone, since Fly rejects a tag and a digest together.
+  it("reads the Neo4j image that staging's and production's Fly configs name", async () => {
+    const [stackImage, staging, production] = await Promise.all([
+      composeImage('neo4j'),
+      flyImage(flyNeo4j.staging),
+      flyImage(flyNeo4j.production),
+    ]);
+    const byDigest = stackImage.replace(/:[^@]+@/v, '@');
+    expect(staging).toBe(byDigest);
+    expect(production).toBe(byDigest);
   });
 });
