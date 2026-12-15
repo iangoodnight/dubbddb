@@ -199,15 +199,20 @@ candidate:
   fly mpg proxy <cluster-id>
   ```
 
-  In another, with a `pg_dump` from Postgres 18 or later, and the
-  user, password, and database from the connection string that
-  `fly mpg attach` printed:
+  In another, with a `pg_dump` from Postgres 18 or later, give it the
+  connection string that `fly mpg attach` printed, or that
+  `fly ssh console --app dubbddb-production-api --command 'printenv DATABASE_URL'`
+  prints. `read -s` keeps it off the screen and out of the shell's
+  history, and `sed` points it at the proxy, since its own host
+  resolves only inside Fly's network:
 
   ```sh
+  printf 'Connection string: '; read -rs PGURL; echo
+  PGURL=$(printf '%s' "$PGURL" | sed -E 's#@[^/]+/#@127.0.0.1:16380/#')
   dump="dubbddb-production-$(date -u +%Y-%m-%dT%H%MZ).dump"
-  pg_dump --format=custom --file "$dump" \
-    'postgresql://<user>:<password>@127.0.0.1:16380/<database>'
+  pg_dump --format=custom --file "$dump" "$PGURL"
   gpg --symmetric --cipher-algo AES256 "$dump" && rm "$dump"
+  unset PGURL
   ```
 
 Moving to Basic, for restores to a point in time and ten days of
@@ -230,13 +235,22 @@ goes into a new cluster, and a dump into any Postgres 18.
    ```
 
    For a dump, a local Postgres from the image that
-   `infra/compose.yaml` names:
+   `infra/compose.yaml` names. A dump of Fly's Postgres also holds two
+   extensions of Fly's, `pg_stat_monitor` and `pgaudit`, and grants to
+   Fly's roles, which a stock Postgres doesn't have, so the restore
+   leaves them out, and stops at any other error with nothing applied:
 
    ```sh
    gpg --decrypt dubbddb-production-<time>.dump.gpg > restore.dump
    docker run --detach --name dubbddb-restore --publish 55434:5432 \
      --env POSTGRES_PASSWORD=restore <postgres-image>
-   pg_restore --no-owner --dbname \
+   until docker exec dubbddb-restore pg_isready -U postgres -q; do
+     sleep 1
+   done
+   pg_restore --list restore.dump |
+     grep -v -E '\b(pg_stat_monitor|pgaudit)\b' > restore.list
+   pg_restore --no-owner --no-privileges --use-list restore.list \
+     --exit-on-error --single-transaction --dbname \
      'postgresql://postgres:restore@127.0.0.1:55434/postgres' restore.dump
    ```
 
@@ -259,7 +273,8 @@ goes into a new cluster, and a dump into any Postgres 18.
 
 3. If the restore was a rehearsal, remove the scratch database:
    `fly mpg destroy <restored-cluster-id>`, or
-   `docker rm --force dubbddb-restore` and the decrypted dump.
+   `docker rm --force dubbddb-restore`, the decrypted dump, and its
+   list.
 
 To put a restored cluster in production's place, which hasn't been
 rehearsed yet: detach the old cluster from the API's app, attach the
@@ -419,7 +434,7 @@ when.
 | A test error from staging's API and from its pages in a browser reaches Sentry and emails an alert | 2026-12-15 |
 | Staging's API, cordoned, fails the uptime check, which alerts                                      | 2026-12-15 |
 | Staging's daily backup, restored into a new cluster, matches its row counts                        | 2026-12-15 |
-| A dump of staging, restored into a local Postgres, matches its row counts                          | not yet    |
+| A dump of staging, restored into a local Postgres, matches its row counts                          | 2026-12-15 |
 
 ### A failing migration
 
@@ -549,3 +564,10 @@ cluster, ready about two minutes after the restore began. Its ten
 tables held the same rows as staging's (10 people, 9 characters, 9
 productions, 4 works, 22 credits and their 22 citations, 6 sources, 6
 aliases, and the migrations' 3), and the cluster was then destroyed.
+
+The same day, a dump of staging, taken through the proxy with
+`pg_dump` 19 and encrypted, went into a local Postgres 18. Restored as
+this recipe first said, it failed on Fly's two extensions and on
+grants to Fly's roles. Restored with those left out, it ran with no
+error, and its ten tables held the same rows as staging's. The dump,
+the container, and the restored data were then removed.
