@@ -38,8 +38,10 @@ catalog:
   # Drives the installed Google Chrome, so it downloads no browsers.
   '@playwright/test': 1.66.0
   '@radix-ui/themes': 3.3.0
-  # Reports the API's errors to Sentry (ADR 0020).
+  # Report errors to Sentry from the API and the web app (ADR 0020). They are
+  # released together, so they move together.
   '@sentry/node': 11.27.0
+  '@sentry/tanstackstart-react': 11.27.0
   # The person page's graph: Sigma draws it with WebGL, and ForceAtlas2 lays it
   # out in a web worker.
   '@react-sigma/core': 6.0.0

@@ -1,12 +1,15 @@
 import type { Problem, ProblemCode } from '@dubbddb/contracts';
 
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ApiProblem } from '../../lib/api-client.ts';
+import { reportError } from '../../lib/monitoring/browser.ts';
 import { m } from '../../lib/paraglide/messages.js';
 import { renderPage } from '../../testing/render.tsx';
 import { ErrorPage } from '../error-page.tsx';
+
+vi.mock('../../lib/monitoring/browser.ts', () => ({ reportError: vi.fn() }));
 
 function problem(code: ProblemCode): ApiProblem {
   const details: Problem = {
@@ -27,5 +30,18 @@ describe('the error page', () => {
     );
     expect(screen.getByText(m.problemUnavailable())).toBeInTheDocument();
     expect(screen.queryByText('In English, for developers.')).toBeNull();
+  });
+
+  it('reports an unexpected error', async () => {
+    const error = problem('unavailable');
+    renderPage(<ErrorPage error={error} />);
+    await screen.findByRole('main');
+    expect(reportError).toHaveBeenCalledWith(error);
+  });
+
+  it("doesn't report an entry that isn't there", async () => {
+    renderPage(<ErrorPage error={problem('not_found')} />);
+    await screen.findByRole('main');
+    expect(reportError).not.toHaveBeenCalled();
   });
 });

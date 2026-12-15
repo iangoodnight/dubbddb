@@ -9,8 +9,24 @@ const environmentSchema = z
   .object({
     // The API's address, without a trailing path.
     VITE_API_URL: z.url({ protocol: /^https?$/v }),
+    // The Sentry project's key, where the web app reports its errors from the
+    // server and the browser (ADR 0020). A key only lets a browser send
+    // reports, so it can be built into the code. Unset, as in development and
+    // the tests, the app reports nothing.
+    VITE_SENTRY_DSN: z.url().optional(),
+    // The environment its reports are tagged with: staging or production.
+    VITE_SENTRY_ENVIRONMENT: z.string().min(1).optional(),
+    // The release they're tagged with, which its source maps belong to.
+    VITE_SENTRY_RELEASE: z.string().min(1).optional(),
   })
-  .transform((variables) => ({ apiUrl: variables.VITE_API_URL }));
+  .transform((variables) => ({
+    apiUrl: variables.VITE_API_URL,
+    monitoring: {
+      dsn: variables.VITE_SENTRY_DSN,
+      environment: variables.VITE_SENTRY_ENVIRONMENT,
+      release: variables.VITE_SENTRY_RELEASE,
+    },
+  }));
 
 /**
 The web app's settings.

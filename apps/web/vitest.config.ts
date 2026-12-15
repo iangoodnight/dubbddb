@@ -10,13 +10,14 @@ export default defineConfig({
     coverage: {
       // Tests and their helpers aren't measured, and neither is generated
       // code: Paraglide compiles the messages, and the router plugin writes the
-      // route tree, whose components are measured on their own. Neither is
-      // server.ts, which only hands each request to Start inside Paraglide's
-      // middleware, nor the component that draws graphs with Sigma in WebGL,
-      // which jsdom lacks; the end-to-end test draws it.
+      // route tree, whose components are measured on their own. Neither are
+      // the entries, client.tsx and server.ts, which start monitoring and hand
+      // each page to Start, nor the component that draws graphs with Sigma in
+      // WebGL, which jsdom lacks; the end-to-end test draws it.
       exclude: [
         'src/**/__tests__/**',
         'src/app/routeTree.gen.ts',
+        'src/app/client.tsx',
         'src/app/server.ts',
         'src/lib/graph-drawing/graph-drawing.tsx',
         'src/lib/paraglide/**',

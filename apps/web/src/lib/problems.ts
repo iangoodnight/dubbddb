@@ -25,3 +25,22 @@ export function problemMessage(error: unknown): string {
     ? problemMessages[error.problem.code]()
     : m.problemUnexpected();
 }
+
+/**
+The problems that come from what the reader asked for, not from a fault: an
+entry that doesn't exist, and the reader's own rate limit.
+*/
+const expectedProblems: ReadonlySet<ProblemCode> = new Set([
+  'not_found',
+  'rate_limited',
+]);
+
+/**
+Whether `error` points to a fault worth reporting (ADR 0020): anything but a
+problem the reader's own request explains.
+*/
+export function isUnexpected(error: unknown): boolean {
+  return !(
+    error instanceof ApiProblem && expectedProblems.has(error.problem.code)
+  );
+}

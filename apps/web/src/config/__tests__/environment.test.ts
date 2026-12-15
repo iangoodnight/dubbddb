@@ -6,7 +6,29 @@ describe('parseEnvironment', () => {
   it("reads the API's address", () => {
     expect(
       parseEnvironment({ VITE_API_URL: 'https://api.dubbddb.example' }),
-    ).toStrictEqual({ apiUrl: 'https://api.dubbddb.example' });
+    ).toStrictEqual({
+      apiUrl: 'https://api.dubbddb.example',
+      monitoring: {
+        dsn: undefined,
+        environment: undefined,
+        release: undefined,
+      },
+    });
+  });
+
+  it("reads Sentry's key, environment, and release", () => {
+    expect(
+      parseEnvironment({
+        VITE_API_URL: 'https://api.dubbddb.example',
+        VITE_SENTRY_DSN: 'https://public@o0.ingest.sentry.io/2',
+        VITE_SENTRY_ENVIRONMENT: 'staging',
+        VITE_SENTRY_RELEASE: '0.1.0+abc1234',
+      }).monitoring,
+    ).toStrictEqual({
+      dsn: 'https://public@o0.ingest.sentry.io/2',
+      environment: 'staging',
+      release: '0.1.0+abc1234',
+    });
   });
 
   it('accepts the settings in .env.example', () => {

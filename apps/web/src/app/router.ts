@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { createRouter } from '@tanstack/react-router';
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
 
+import { ErrorPage } from '../components/error-page.tsx';
 import { routeTree } from './routeTree.gen.ts';
 
 /**
@@ -30,6 +31,8 @@ export function getRouter(): AppRouter {
 function createAppRouter(queryClient: QueryClient) {
   return createRouter({
     context: { queryClient },
+    // Every route shows the same error page, which reports unexpected errors.
+    defaultErrorComponent: ErrorPage,
     // Links start loading their route's data when the pointer rests on them.
     defaultPreload: 'intent',
     // Query, not the router, decides whether preloaded data is still fresh.

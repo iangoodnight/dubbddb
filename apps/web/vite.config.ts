@@ -16,6 +16,7 @@ export default defineConfig({
     // Compiles the messages as project.inlang/paraglide.config.ts says.
     paraglideVitePlugin({ project: './project.inlang' }),
     tanstackStart({
+      client: { entry: 'app/client' },
       // The router, its routes, and the server entry belong to the app layer
       // (ADR 0011).
       router: {
