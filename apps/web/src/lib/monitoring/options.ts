@@ -1,7 +1,13 @@
 import type {
   ExhaustiveDataCollection,
+  getDefaultIntegrations,
   init,
 } from '@sentry/tanstackstart-react';
+
+/**
+Sentry's integrations, as its SDK lists its defaults.
+*/
+export type Integrations = ReturnType<typeof getDefaultIntegrations>;
 
 /**
 Where and how the web app reports its errors (ADR 0020).
@@ -51,8 +57,15 @@ const dataCollection = {
 } satisfies ExhaustiveDataCollection;
 
 /**
+The integrations that report sessions, which Sentry counts for its release
+health: the browser's, which would send Sentry each reader's address with every
+page they load, and a server process's. Errors only (ADR 0020).
+*/
+const sessionIntegrations = new Set(['BrowserSession', 'ProcessSession']);
+
+/**
 Sentry's settings for `settings`, or `undefined` when there's no key to report
-with. Errors only: no tracing, replay, or logs.
+with. Errors only: no tracing, replay, logs, or sessions.
 */
 export function sentryOptions(
   settings: MonitoringSettings,
@@ -64,6 +77,14 @@ export function sentryOptions(
     dataCollection,
     dsn: settings.dsn,
     environment: settings.environment,
+    integrations: withoutSessions,
     release: settings.release,
   };
+}
+
+/**
+`integrations`, less those that report sessions.
+*/
+export function withoutSessions(integrations: Integrations): Integrations {
+  return integrations.filter(({ name }) => !sessionIntegrations.has(name));
 }

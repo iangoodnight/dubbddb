@@ -1,6 +1,11 @@
 import * as Sentry from '@sentry/tanstackstart-react';
 
-import { type MonitoringSettings, sentryOptions } from './options.ts';
+import {
+  type Integrations,
+  type MonitoringSettings,
+  sentryOptions,
+  withoutSessions,
+} from './options.ts';
 
 /**
 Starts reporting the web server's errors to Sentry when `settings.dsn` is set
@@ -9,7 +14,7 @@ Starts reporting the web server's errors to Sentry when `settings.dsn` is set
 export function monitorServer(settings: MonitoringSettings): void {
   const options = sentryOptions(settings);
   if (options !== undefined) {
-    Sentry.init(options);
+    Sentry.init({ ...options, integrations: serverIntegrations });
   }
 }
 
@@ -19,4 +24,17 @@ unless monitoring started.
 */
 export function reportServerError(error: unknown): void {
   Sentry.captureException(error);
+}
+
+/**
+The server's integrations: Sentry's defaults, less those that report sessions,
+and with the HTTP integration, which counts every request as one, replaced by
+one that counts none (ADR 0020).
+*/
+export function serverIntegrations(defaults: Integrations): Integrations {
+  return withoutSessions(defaults).map((integration) =>
+    integration.name === 'Http'
+      ? Sentry.httpIntegration({ sessions: false })
+      : integration,
+  );
 }
