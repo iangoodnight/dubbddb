@@ -16,6 +16,21 @@ describe('parseEnvironment', () => {
     });
   });
 
+  it("reads Sentry's settings set to nothing as unset", () => {
+    expect(
+      parseEnvironment({
+        VITE_API_URL: 'https://api.dubbddb.example',
+        VITE_SENTRY_DSN: '',
+        VITE_SENTRY_ENVIRONMENT: '',
+        VITE_SENTRY_RELEASE: '',
+      }).monitoring,
+    ).toStrictEqual({
+      dsn: undefined,
+      environment: undefined,
+      release: undefined,
+    });
+  });
+
   it("reads Sentry's key, environment, and release", () => {
     expect(
       parseEnvironment({

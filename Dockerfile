@@ -70,14 +70,30 @@ ENV COMMIT_SHA=${COMMIT_SHA}
 CMD ["node", "apps/api/src/server.ts"]
 
 # The web app's build, for the server and the browser. It carries the address
-# of the API it calls, so each environment builds its own.
+# of the API it calls, and where it reports errors, so each environment builds
+# its own.
 FROM workspace AS web-build
 ARG VITE_API_URL
+# Sentry's project key, environment, and release (ADR 0020). Left out, as in
+# pull requests, the app reports nothing.
+ARG VITE_SENTRY_DSN
+ARG VITE_SENTRY_ENVIRONMENT
+ARG VITE_SENTRY_RELEASE
+# Where the build uploads its source maps, with the token that CI's deploys
+# pass as the secret `sentry_auth_token`, which never reaches a layer. Without
+# the token, nothing is uploaded.
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
 RUN test -n "${VITE_API_URL}" \
   || { echo 'Pass the API address: --build-arg VITE_API_URL=<address>.' >&2; exit 1; }
-RUN pnpm install --offline --frozen-lockfile --ignore-scripts \
+# The build deletes the source maps once Sentry has them; the check after it
+# fails the build if any is left to be served.
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+    pnpm install --offline --frozen-lockfile --ignore-scripts \
       --filter @dubbddb/web... \
-  && pnpm --filter @dubbddb/web run build
+  && pnpm --filter @dubbddb/web run build \
+  && { ! find apps/web/dist -name '*.map' | grep --quiet . \
+       || { echo 'The build left source maps to serve.' >&2; exit 1; }; }
 
 # The web app's production dependencies, which its server build imports.
 FROM workspace AS web-dependencies

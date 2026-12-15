@@ -1,8 +1,56 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import babel from '@rolldown/plugin-babel';
+import { sentryTanstackStart } from '@sentry/tanstackstart-react/vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+
+/**
+Sentry's plugin uploads the build's source maps for its release, then deletes
+them, so they're never served (ADR 0020). It runs only in CI's deploys, which
+pass the token, the organization, the project, and the release.
+*/
+function sentrySourceMaps() {
+  const authToken = setting('SENTRY_AUTH_TOKEN');
+  const org = setting('SENTRY_ORG');
+  const project = setting('SENTRY_PROJECT');
+  const release = setting('VITE_SENTRY_RELEASE');
+  if (
+    authToken === undefined ||
+    org === undefined ||
+    project === undefined ||
+    release === undefined
+  ) {
+    return [];
+  }
+  return sentryTanstackStart({
+    authToken,
+    // Errors only: no instrumentation for tracing.
+    autoInstrumentMiddleware: false,
+    buildTimeInstrumentation: false,
+    // A failed upload costs readable stack traces for one release, not the
+    // deploy: the build goes on, and the maps are deleted all the same.
+    errorHandler: (error) => {
+      process.stderr.write(
+        `Sentry's source-map upload failed: ${error.message}\n`,
+      );
+    },
+    org,
+    project,
+    // The app passes the release to Sentry itself, from VITE_SENTRY_RELEASE.
+    release: { inject: false, name: release },
+    sourcemaps: { delete: true },
+    telemetry: false,
+  });
+}
+
+/**
+The environment variable `name`, unless it's unset or empty.
+*/
+function setting(name: string): string | undefined {
+  const value = process.env[name];
+  return value === '' ? undefined : value;
+}
 
 export default defineConfig({
   build: {
@@ -36,6 +84,7 @@ export default defineConfig({
     react(),
     // The React Compiler memoizes components and hooks as it builds them.
     babel({ presets: [reactCompilerPreset()] }),
+    ...sentrySourceMaps(),
   ],
   server: {
     // The API accepts requests from this origin (CORS_ORIGINS in
