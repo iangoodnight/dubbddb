@@ -5,6 +5,7 @@ import { afterAll, describe, expect, inject, it, vi } from 'vitest';
 
 import { buildApp } from '../app.ts';
 import {
+  reportError,
   startMonitoring,
   stopMonitoring,
 } from '../lib/monitoring/monitoring.ts';
@@ -123,5 +124,10 @@ describe('error reports', () => {
     await fetch(`${url}/v1/broken-after-a-refusal`);
     await arrivedReportsOf('Broken after a refusal.');
     await expect(reportsOf('Refused on purpose.')).resolves.toStrictEqual([]);
+  });
+
+  it('report an error sent on purpose', async () => {
+    reportError(new Error('Sent on purpose.'));
+    await expect(arrivedReportsOf('Sent on purpose.')).resolves.toHaveLength(1);
   });
 });

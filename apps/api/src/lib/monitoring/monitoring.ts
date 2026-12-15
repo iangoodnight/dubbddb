@@ -66,6 +66,14 @@ export function releaseName(
 }
 
 /**
+Reports `error` to Sentry, as the test error that rehearses the setup does.
+Does nothing unless monitoring started.
+*/
+export function reportError(error: unknown): void {
+  Sentry.captureException(error);
+}
+
+/**
 Sentry's settings for `options`, or `undefined` when there's no key to report
 with. Errors only: no tracing (ADR 0020).
 */
