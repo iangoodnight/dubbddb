@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ApiProblem } from '../api-client.ts';
 import { m } from '../paraglide/messages.js';
-import { problemMessage } from '../problems.ts';
+import { isUnexpected, problemMessage } from '../problems.ts';
 
 function problem(code: ProblemCode): ApiProblem {
   const details: Problem = {
@@ -33,5 +33,22 @@ describe('problemMessage', () => {
     expect(problemMessage(new TypeError('Failed to fetch'))).toBe(
       m.problemUnexpected(),
     );
+  });
+});
+
+describe('isUnexpected', () => {
+  it.each([
+    ['internal_error', true],
+    ['invalid_request', true],
+    ['method_not_allowed', true],
+    ['not_found', false],
+    ['rate_limited', false],
+    ['unavailable', true],
+  ] as const)('says whether %s is a fault', (code, unexpected) => {
+    expect(isUnexpected(problem(code))).toBe(unexpected);
+  });
+
+  it('counts any other error as a fault', () => {
+    expect(isUnexpected(new Error('Broken.'))).toBe(true);
   });
 });

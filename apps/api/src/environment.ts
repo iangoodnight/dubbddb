@@ -29,6 +29,16 @@ base64, which `openssl rand -base64 32` prints.
 const minimumSecretLength = 44;
 
 /**
+`schema`, or nothing: an unset variable, or one set to nothing.
+*/
+function optional<Schema extends z.ZodType<string>>(schema: Schema) {
+  return z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    schema.optional(),
+  );
+}
+
+/**
 The variables the API reads from its environment. `.env.example` sets them for
 the local stack.
 */
@@ -58,6 +68,11 @@ const environmentSchema = z
     // renders a page for, so the rate limit counts that reader. The web server
     // has the same one. Unset, the API ignores addresses passed along.
     READER_FORWARDING_SECRET: z.string().min(minimumSecretLength).optional(),
+    // The Sentry project's key, where the API reports its errors (ADR 0020).
+    // Unset, as in development and the tests, it reports nothing.
+    SENTRY_DSN: optional(z.url()),
+    // The environment its reports are tagged with: staging or production.
+    SENTRY_ENVIRONMENT: optional(z.string()),
   })
   .transform((variables) => ({
     commit: variables.COMMIT_SHA,
@@ -73,6 +88,10 @@ const environmentSchema = z
     },
     host: variables.HOST,
     logLevel: variables.LOG_LEVEL,
+    monitoring: {
+      dsn: variables.SENTRY_DSN,
+      environment: variables.SENTRY_ENVIRONMENT,
+    },
     noindex: variables.NOINDEX,
     port: variables.PORT,
     readers: {

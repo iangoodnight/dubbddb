@@ -22,6 +22,7 @@
     "@radix-ui/themes": "catalog:",
     "@react-sigma/core": "catalog:",
     "@react-sigma/layout-forceatlas2": "catalog:",
+    "@sentry/tanstackstart-react": "catalog:",
     "@tanstack/query-core": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",

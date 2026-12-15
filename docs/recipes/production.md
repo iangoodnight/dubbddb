@@ -214,6 +214,59 @@ Moving to Basic, for restores to a point in time and ten days of
 backups, is a change of plan in Fly's dashboard. It restarts the
 cluster's nodes, a short outage, so announce it first.
 
+### Restoring a backup
+
+A restore never touches the cluster it comes from: the daily backup
+goes into a new cluster, and a dump into any Postgres 18.
+
+1. Restore into a scratch database. For the daily backup, a new
+   cluster, billed while it exists:
+
+   ```sh
+   fly mpg backup list <cluster-id> --all
+   fly mpg restore <cluster-id> --backup-id <backup-id> \
+     --name dubbddb-production-restored
+   fly mpg status <restored-cluster-id>   # until it's ready
+   ```
+
+   For a dump, a local Postgres from the image that
+   `infra/compose.yaml` names:
+
+   ```sh
+   gpg --decrypt dubbddb-production-<time>.dump.gpg > restore.dump
+   docker run --detach --name dubbddb-restore --publish 55434:5432 \
+     --env POSTGRES_PASSWORD=restore <postgres-image>
+   pg_restore --no-owner --dbname \
+     'postgresql://postgres:restore@127.0.0.1:55434/postgres' restore.dump
+   ```
+
+2. Count each table's rows in the restored database and in the one it
+   came from, and compare them. This query counts them exactly:
+
+   ```sql
+   select table_name, (xpath('/row/n/text()', query_to_xml(
+     format('select count(*) as n from %I.%I', table_schema, table_name),
+     false, true, '')))[1]::text::bigint as row_count
+   from information_schema.tables
+   where table_schema = 'public' and table_type = 'BASE TABLE'
+   order by table_name;
+   ```
+
+   `fly mpg connect <cluster-id> --command '<query>'` runs it on a
+   cluster with the cluster's own credentials; `psql` runs it locally.
+   When `fly mpg connect` or `fly ssh console` times out with "tunnel
+   unavailable", `fly agent restart` brings the tunnel back.
+
+3. If the restore was a rehearsal, remove the scratch database:
+   `fly mpg destroy <restored-cluster-id>`, or
+   `docker rm --force dubbddb-restore` and the decrypted dump.
+
+To put a restored cluster in production's place, which hasn't been
+rehearsed yet: detach the old cluster from the API's app, attach the
+restored one (which sets `DATABASE_URL`), restart the API's machines,
+rebuild the graph (see Neo4j), and keep the old cluster until the site
+is checked.
+
 ## Rolling back
 
 Run the deploy for an earlier release's tag:
@@ -263,15 +316,107 @@ curl https://api.dubbddb.com/health
 `/health` reports the release the API runs and whether it reaches both
 databases.
 
+## Monitoring
+
+Sentry receives the API's and the web app's errors, and UptimeRobot
+checks production every 5 minutes; both email the maintainer
+([ADR 0020](../decisions/0020-monitoring.md)). Development, CI, and
+the tests have no project key, so they report nothing.
+
+### Setting it up
+
+Once, for staging and production together.
+
+1. In Sentry, create an organization on the free Developer plan, with
+   its data stored in the US, which can't change later. Create two
+   projects, `dubbddb-api` for Fastify and `dubbddb-web` for TanStack
+   Start, named exactly so: the deploys upload the web app's source
+   maps to `dubbddb-web` by name. For each, choose error monitoring
+   alone, and set up its alerts later, since none of the alert choices
+   for a new project covers every new issue. In each project's
+   Security & Privacy settings, turn on the option that keeps Sentry
+   from storing IP addresses. Then give each project an issue alert
+   that emails you when a new issue is created.
+2. Give both API apps the `dubbddb-api` project's key, its DSN, which
+   their next deploy applies:
+
+   ```sh
+   fly secrets set --stage SENTRY_DSN='<api-dsn>' --app dubbddb-staging-api
+   fly secrets set --stage SENTRY_DSN='<api-dsn>' \
+     --app dubbddb-production-api
+   ```
+
+3. Give the web app's builds, in both GitHub environments, the
+   `dubbddb-web` project's DSN and the organization's slug (the part
+   of Sentry's address before `.sentry.io`) as variables, and an
+   organization token, which can upload source maps, as a secret.
+   Create the token under Settings, Auth Tokens; Sentry shows it only
+   once. `gh secret set` asks for it once for each environment, so it
+   never appears on a command line:
+
+   ```sh
+   for env in staging production; do
+     gh variable set SENTRY_DSN_WEB --env "$env" --body '<web-dsn>'
+     gh variable set SENTRY_ORG --env "$env" --body '<org-slug>'
+     gh secret set SENTRY_AUTH_TOKEN --env "$env"
+   done
+   ```
+
+4. Once production serves, after its first deploy, create two keyword
+   monitors in UptimeRobot; before then, they would alert from the
+   start. Each checks every 5 minutes and alerts when its keyword is
+   missing, emailing you and notifying the app on your phone:
+
+   | Monitor     | URL                              | Keyword         |
+   | ----------- | -------------------------------- | --------------- |
+   | dubbddb     | `https://dubbddb.com/`           | `dubbddb`       |
+   | dubbddb API | `https://api.dubbddb.com/health` | `"status":"ok"` |
+
+   UptimeRobot's sign-up asks for a first monitor: give it
+   `https://dubbddb.com/`, paused until production serves, and make it
+   the first of the two.
+
+### Answering an alert
+
+**A new error in Sentry.** The email names the project, the
+environment, and the release. Open the issue for its stack trace, the
+path, and the browser, and read the logs around it with `fly logs`. On
+staging, fix it as any bug. On production, roll back to the release
+before if readers can't use the site; otherwise fix it in a patch
+release. Once the fix is out, resolve the issue in Sentry, so it
+alerts again if it comes back.
+
+**A failed check.** Work outward from what failed:
+
+1. `curl https://api.dubbddb.com/health` and open
+   `https://dubbddb.com`. `/health` says which database doesn't
+   answer.
+2. `fly status` and `fly logs` for the app that failed: a machine
+   stopped, restarting, or failing its check. A machine that doesn't
+   come back takes `fly machine restart <machine-id> --app <app>`; a
+   release that broke it, a rollback.
+3. Fly itself, at https://status.flyio.net.
+4. Postgres, with `fly mpg status <cluster-id>`, and its size and
+   connections in Fly's Grafana (`fly dashboard metrics`), against the
+   Developer plan's 5 GB and 20 connections.
+5. Neo4j, with `fly status --app dubbddb-production-neo4j`. A lost
+   graph is rebuilt from Postgres (see Neo4j).
+
+Then file an issue for the cause, with what happened and when.
+
 ## Rehearsals
 
 Each procedure is rehearsed before it's needed, and the table records
 when.
 
-| Rehearsal                                                                               | Last run   |
-| --------------------------------------------------------------------------------------- | ---------- |
-| A migration made to fail on staging stops the deploy, and the old machines keep serving | 2026-12-14 |
-| A `Fly-Client-IP` header sent to staging is replaced with the sender's address          | not yet    |
+| Rehearsal                                                                                          | Last run   |
+| -------------------------------------------------------------------------------------------------- | ---------- |
+| A migration made to fail on staging stops the deploy, and the old machines keep serving            | 2026-12-14 |
+| A `Fly-Client-IP` header sent to staging is replaced with the sender's address                     | 2026-12-14 |
+| A test error from staging's API and from its pages in a browser reaches Sentry and emails an alert | not yet    |
+| Staging's machines, stopped, fail the uptime check, which alerts                                   | not yet    |
+| Staging's daily backup, restored into a new cluster, matches its row counts                        | 2026-12-15 |
+| A dump of staging, restored into a local Postgres, matches its row counts                          | not yet    |
 
 ### A failing migration
 
@@ -305,3 +450,68 @@ version 12, on `02dae93`, and `/health` answered `200` to all 21
 checks over the 44 seconds of the deploy. Afterward,
 `rehearsal_marker` didn't exist, and `kysely_migration` listed only
 `0001-catalog` and `0002-graph-sync`.
+
+### A sent `Fly-Client-IP`
+
+Send four requests to
+`https://api.staging.dubbddb.com/v1/people/<a missing id>` over one
+connection, with curl's `--next`, which `-w '%{num_connects}'` shows
+as 1, then 0. A sender's address can change from one connection to the
+next, so requests over separate connections may count as different
+readers. Send the second and third with `Fly-Client-IP` set to
+documentation addresses, such as `198.51.100.7`, and the fourth with
+`dubbddb-reader-address` and a wrong `dubbddb-forwarding-secret`. Each
+answer's `x-ratelimit-remaining` should fall by one, since every
+request counts against the sender.
+
+On 2026-12-14, against staging at `3a80d49`: `x-ratelimit-remaining`
+fell from 298 to 295 over the four requests, so Fly replaced the
+`Fly-Client-IP` sent, and the API ignored the address passed without
+the secret. Both apps also answered with `X-Robots-Tag: noindex`.
+
+### A test error
+
+For the API, send one from an API machine, which uses the machine's
+own settings:
+
+```sh
+fly ssh console --app dubbddb-staging-api --process-group api \
+  --command 'node apps/api/scripts/report-test-error.ts'
+```
+
+For the web app, open a page on staging, and in the browser's console
+throw an error that nothing catches:
+
+```js
+setTimeout(() => {
+  throw new Error('A test error from the browser.');
+});
+```
+
+Both should appear in Sentry within a minute, tagged `staging` and
+with the release, the browser's with a stack trace that names source
+files, and each should send its email.
+
+### A stopped site
+
+Add a monitor in UptimeRobot for
+`https://api.staging.dubbddb.com/health`, like production's. Stop
+staging's API machine with
+`fly machine stop <machine-id> --app dubbddb-staging-api`, and wait
+for the alert, which comes after the check fails. Start the machine
+again, check that the monitor recovers, then delete the monitor, which
+would otherwise keep staging's machines from stopping.
+
+### A restore
+
+Restore staging's latest daily backup into a new cluster, and a dump
+of staging into a local Postgres, as Restoring a backup says, compare
+each one's row counts with staging's, and remove both. A restored
+cluster has credentials of its own, so query it with
+`fly mpg connect`, not with staging's connection string.
+
+On 2026-12-15, staging's backup of 00:02 UTC that day went into a new
+cluster, ready about two minutes after the restore began. Its ten
+tables held the same rows as staging's (10 people, 9 characters, 9
+productions, 4 works, 22 credits and their 22 citations, 6 sources, 6
+aliases, and the migrations' 3), and the cluster was then destroyed.

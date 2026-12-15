@@ -38,6 +38,7 @@ describe('parseEnvironment', () => {
       },
       host: '127.0.0.1',
       logLevel: 'info',
+      monitoring: { dsn: undefined, environment: undefined },
       noindex: false,
       port: 3_000,
       readers: { clientAddressHeader: undefined, forwardingSecret: undefined },
@@ -71,6 +72,30 @@ describe('parseEnvironment', () => {
         READER_FORWARDING_SECRET: forwardingSecret.slice(1),
       }),
     ).toThrow(/READER_FORWARDING_SECRET/v);
+  });
+
+  it("reads Sentry's key and environment", () => {
+    const settings = parseEnvironment({
+      ...required,
+      SENTRY_DSN: 'https://public@o0.ingest.sentry.io/1',
+      SENTRY_ENVIRONMENT: 'staging',
+    });
+    expect(settings.monitoring).toStrictEqual({
+      dsn: 'https://public@o0.ingest.sentry.io/1',
+      environment: 'staging',
+    });
+  });
+
+  it("reads Sentry's settings set to nothing as unset", () => {
+    const settings = parseEnvironment({
+      ...required,
+      SENTRY_DSN: '',
+      SENTRY_ENVIRONMENT: '',
+    });
+    expect(settings.monitoring).toStrictEqual({
+      dsn: undefined,
+      environment: undefined,
+    });
   });
 
   it('reads whether to ask search engines not to index', () => {

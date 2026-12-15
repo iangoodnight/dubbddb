@@ -67,3 +67,4 @@ fine.
 | [0017](0017-edits-review-and-history.md)                     | Every change is a cited edit, reviewed unless trusted, and kept as revisions   | accepted                            |
 | [0018](0018-tests-beside-code-and-libraries-behind-seams.md) | Tests sit beside their code, and outside libraries behind seams                | accepted                            |
 | [0019](0019-production-on-fly.md)                            | Production runs on Fly.io in its own organization, deployed from releases      | accepted                            |
+| [0020](0020-monitoring.md)                                   | Sentry reports errors, and UptimeRobot checks that production answers          | accepted                            |

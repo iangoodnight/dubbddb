@@ -200,7 +200,8 @@ curl https://api.staging.dubbddb.com/health
 ```
 
 `/health` reports the commit the API runs and whether it reaches both
-databases.
+databases. Staging reports its errors to Sentry, tagged `staging`, as
+production does; [Production](production.md#monitoring) sets up both.
 
 ## Rolling back
 

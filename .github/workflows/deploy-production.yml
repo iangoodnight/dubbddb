@@ -124,10 +124,26 @@ jobs:
           flyctl deploy --config infra/fly/production/api.toml \
             --image "$image" --ha=false "${rollback[@]}"
 
+      # The build reports to Sentry's web project, tagged with this release,
+      # and uploads its source maps with the token (ADR 0020). The key and the
+      # organization are variables of the production environment, and the
+      # token a secret there; without them, the app reports nothing.
       - name: Build the web image
+        env:
+          COMMIT: ${{ steps.tag.outputs.commit }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_DSN_WEB: ${{ vars.SENTRY_DSN_WEB }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
         run: |
+          release="$(jq --raw-output .version apps/web/package.json)+${COMMIT}"
           docker build --target web \
             --build-arg VITE_API_URL=https://api.dubbddb.com \
+            --build-arg VITE_SENTRY_DSN="$SENTRY_DSN_WEB" \
+            --build-arg VITE_SENTRY_ENVIRONMENT=production \
+            --build-arg VITE_SENTRY_RELEASE="$release" \
+            --build-arg SENTRY_ORG="$SENTRY_ORG" \
+            --build-arg SENTRY_PROJECT=dubbddb-web \
+            --secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
             --tag "registry.fly.io/dubbddb-production-web:$TAG" .
 
       - name: Deploy the web app

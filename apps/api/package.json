@@ -23,6 +23,7 @@
     "@fastify/rate-limit": "catalog:",
     "@fastify/swagger": "catalog:",
     "@fastify/under-pressure": "catalog:",
+    "@sentry/node": "catalog:",
     "close-with-grace": "catalog:",
     "fastify": "catalog:",
     "fastify-type-provider-zod": "catalog:",
