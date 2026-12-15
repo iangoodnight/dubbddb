@@ -362,9 +362,12 @@ Once, for staging and production together.
    done
    ```
 
-4. Once production serves, after its first deploy, create two keyword
-   monitors in UptimeRobot; before then, they would alert from the
-   start. Each checks every 5 minutes and alerts when its keyword is
+4. Once production serves, after its first deploy, create two monitors
+   of UptimeRobot's Keyword monitoring type; before then, they would
+   alert from the start. A keyword monitor reads the response, so it
+   also catches a `/health` that answers but reports a database down,
+   which a plain HTTP monitor, checking only the status code, would
+   miss. Each checks every 5 minutes and alerts when its keyword is
    missing, emailing you and notifying the app on your phone:
 
    | Monitor     | URL                              | Keyword         |
@@ -413,8 +416,8 @@ when.
 | -------------------------------------------------------------------------------------------------- | ---------- |
 | A migration made to fail on staging stops the deploy, and the old machines keep serving            | 2026-12-14 |
 | A `Fly-Client-IP` header sent to staging is replaced with the sender's address                     | 2026-12-14 |
-| A test error from staging's API and from its pages in a browser reaches Sentry and emails an alert | not yet    |
-| Staging's machines, stopped, fail the uptime check, which alerts                                   | not yet    |
+| A test error from staging's API and from its pages in a browser reaches Sentry and emails an alert | 2026-12-15 |
+| Staging's API, cordoned, fails the uptime check, which alerts                                      | 2026-12-15 |
 | Staging's daily backup, restored into a new cluster, matches its row counts                        | 2026-12-15 |
 | A dump of staging, restored into a local Postgres, matches its row counts                          | not yet    |
 
@@ -489,18 +492,49 @@ setTimeout(() => {
 ```
 
 Both should appear in Sentry within a minute, tagged `staging` and
-with the release, the browser's with a stack trace that names source
-files, and each should send its email.
+with the release, and each should send its email. The browser's error
+comes from the console, so its stack trace names no source file of the
+app's. The source maps are checked instead where they're uploaded: in
+the deploy's log, where Sentry's Vite plugin reports each upload, and
+in Sentry, where the `dubbddb-web` project's Source Maps settings list
+the release's files.
+
+On 2026-12-15, after #81's merge deployed staging at `baf5347`, the
+API's test error and the browser's both reached Sentry, and each sent
+its email. The web image's build reported two successful uploads of
+its source maps.
 
 ### A stopped site
 
+Staging's machines stop when idle and start again on the next request
+(`auto_start_machines`), so a stopped machine is no outage: the
+monitor's own check starts it again. Instead, cordon the API's
+machine, which keeps it running but takes it out of Fly's routing, so
+requests get no answer.
+
 Add a monitor in UptimeRobot for
-`https://api.staging.dubbddb.com/health`, like production's. Stop
-staging's API machine with
-`fly machine stop <machine-id> --app dubbddb-staging-api`, and wait
-for the alert, which comes after the check fails. Start the machine
-again, check that the monitor recovers, then delete the monitor, which
-would otherwise keep staging's machines from stopping.
+`https://api.staging.dubbddb.com/health`, like production's, and wait
+for it to report up. Then cordon the API's machine, whose id
+`fly machine list --app dubbddb-staging-api` shows:
+
+```sh
+fly machine cordon <machine-id> --app dubbddb-staging-api
+```
+
+Wait for the alert, which comes after the next check fails, up to 5
+minutes later. Then uncordon the machine, check that `/health` answers
+and that the monitor recovers, and delete the monitor, which would
+otherwise keep staging's machines from stopping:
+
+```sh
+fly machine uncordon <machine-id> --app dubbddb-staging-api
+```
+
+On 2026-12-15, at `baf5347`: a stopped API machine was started again
+by the next request, which `/health` answered in 7.2 seconds. Cordoned
+at 18:07 UTC, the API stopped answering, and the monitor's next check
+failed and emailed an alert. Uncordoned at 18:14, it answered in under
+a second, and the monitor recovered.
 
 ### A restore
 
