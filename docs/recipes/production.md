@@ -199,15 +199,20 @@ candidate:
   fly mpg proxy <cluster-id>
   ```
 
-  In another, with a `pg_dump` from Postgres 18 or later, and the
-  user, password, and database from the connection string that
-  `fly mpg attach` printed:
+  In another, with a `pg_dump` from Postgres 18 or later, give it the
+  connection string that `fly mpg attach` printed, or that
+  `fly ssh console --app dubbddb-production-api --command 'printenv DATABASE_URL'`
+  prints. `read -s` keeps it off the screen and out of the shell's
+  history, and `sed` points it at the proxy, since its own host
+  resolves only inside Fly's network:
 
   ```sh
+  printf 'Connection string: '; read -rs PGURL; echo
+  PGURL=$(printf '%s' "$PGURL" | sed -E 's#@[^/]+/#@127.0.0.1:16380/#')
   dump="dubbddb-production-$(date -u +%Y-%m-%dT%H%MZ).dump"
-  pg_dump --format=custom --file "$dump" \
-    'postgresql://<user>:<password>@127.0.0.1:16380/<database>'
+  pg_dump --format=custom --file "$dump" "$PGURL"
   gpg --symmetric --cipher-algo AES256 "$dump" && rm "$dump"
+  unset PGURL
   ```
 
 Moving to Basic, for restores to a point in time and ten days of
@@ -230,13 +235,22 @@ goes into a new cluster, and a dump into any Postgres 18.
    ```
 
    For a dump, a local Postgres from the image that
-   `infra/compose.yaml` names:
+   `infra/compose.yaml` names. A dump of Fly's Postgres also holds two
+   extensions of Fly's, `pg_stat_monitor` and `pgaudit`, and grants to
+   Fly's roles, which a stock Postgres doesn't have, so the restore
+   leaves them out, and stops at any other error with nothing applied:
 
    ```sh
    gpg --decrypt dubbddb-production-<time>.dump.gpg > restore.dump
    docker run --detach --name dubbddb-restore --publish 55434:5432 \
      --env POSTGRES_PASSWORD=restore <postgres-image>
-   pg_restore --no-owner --dbname \
+   until docker exec dubbddb-restore pg_isready -U postgres -q; do
+     sleep 1
+   done
+   pg_restore --list restore.dump |
+     grep -v -E '\b(pg_stat_monitor|pgaudit)\b' > restore.list
+   pg_restore --no-owner --no-privileges --use-list restore.list \
+     --exit-on-error --single-transaction --dbname \
      'postgresql://postgres:restore@127.0.0.1:55434/postgres' restore.dump
    ```
 
@@ -259,7 +273,8 @@ goes into a new cluster, and a dump into any Postgres 18.
 
 3. If the restore was a rehearsal, remove the scratch database:
    `fly mpg destroy <restored-cluster-id>`, or
-   `docker rm --force dubbddb-restore` and the decrypted dump.
+   `docker rm --force dubbddb-restore`, the decrypted dump, and its
+   list.
 
 To put a restored cluster in production's place, which hasn't been
 rehearsed yet: detach the old cluster from the API's app, attach the
@@ -362,9 +377,12 @@ Once, for staging and production together.
    done
    ```
 
-4. Once production serves, after its first deploy, create two keyword
-   monitors in UptimeRobot; before then, they would alert from the
-   start. Each checks every 5 minutes and alerts when its keyword is
+4. Once production serves, after its first deploy, create two monitors
+   of UptimeRobot's Keyword monitoring type; before then, they would
+   alert from the start. A keyword monitor reads the response, so it
+   also catches a `/health` that answers but reports a database down,
+   which a plain HTTP monitor, checking only the status code, would
+   miss. Each checks every 5 minutes and alerts when its keyword is
    missing, emailing you and notifying the app on your phone:
 
    | Monitor     | URL                              | Keyword         |
@@ -413,10 +431,10 @@ when.
 | -------------------------------------------------------------------------------------------------- | ---------- |
 | A migration made to fail on staging stops the deploy, and the old machines keep serving            | 2026-12-14 |
 | A `Fly-Client-IP` header sent to staging is replaced with the sender's address                     | 2026-12-14 |
-| A test error from staging's API and from its pages in a browser reaches Sentry and emails an alert | not yet    |
-| Staging's machines, stopped, fail the uptime check, which alerts                                   | not yet    |
+| A test error from staging's API and from its pages in a browser reaches Sentry and emails an alert | 2026-12-15 |
+| Staging's API, cordoned, fails the uptime check, which alerts                                      | 2026-12-15 |
 | Staging's daily backup, restored into a new cluster, matches its row counts                        | 2026-12-15 |
-| A dump of staging, restored into a local Postgres, matches its row counts                          | not yet    |
+| A dump of staging, restored into a local Postgres, matches its row counts                          | 2026-12-15 |
 
 ### A failing migration
 
@@ -489,18 +507,49 @@ setTimeout(() => {
 ```
 
 Both should appear in Sentry within a minute, tagged `staging` and
-with the release, the browser's with a stack trace that names source
-files, and each should send its email.
+with the release, and each should send its email. The browser's error
+comes from the console, so its stack trace names no source file of the
+app's. The source maps are checked instead where they're uploaded: in
+the deploy's log, where Sentry's Vite plugin reports each upload, and
+in Sentry, where the `dubbddb-web` project's Source Maps settings list
+the release's files.
+
+On 2026-12-15, after #81's merge deployed staging at `baf5347`, the
+API's test error and the browser's both reached Sentry, and each sent
+its email. The web image's build reported two successful uploads of
+its source maps.
 
 ### A stopped site
 
+Staging's machines stop when idle and start again on the next request
+(`auto_start_machines`), so a stopped machine is no outage: the
+monitor's own check starts it again. Instead, cordon the API's
+machine, which keeps it running but takes it out of Fly's routing, so
+requests get no answer.
+
 Add a monitor in UptimeRobot for
-`https://api.staging.dubbddb.com/health`, like production's. Stop
-staging's API machine with
-`fly machine stop <machine-id> --app dubbddb-staging-api`, and wait
-for the alert, which comes after the check fails. Start the machine
-again, check that the monitor recovers, then delete the monitor, which
-would otherwise keep staging's machines from stopping.
+`https://api.staging.dubbddb.com/health`, like production's, and wait
+for it to report up. Then cordon the API's machine, whose id
+`fly machine list --app dubbddb-staging-api` shows:
+
+```sh
+fly machine cordon <machine-id> --app dubbddb-staging-api
+```
+
+Wait for the alert, which comes after the next check fails, up to 5
+minutes later. Then uncordon the machine, check that `/health` answers
+and that the monitor recovers, and delete the monitor, which would
+otherwise keep staging's machines from stopping:
+
+```sh
+fly machine uncordon <machine-id> --app dubbddb-staging-api
+```
+
+On 2026-12-15, at `baf5347`: a stopped API machine was started again
+by the next request, which `/health` answered in 7.2 seconds. Cordoned
+at 18:07 UTC, the API stopped answering, and the monitor's next check
+failed and emailed an alert. Uncordoned at 18:14, it answered in under
+a second, and the monitor recovered.
 
 ### A restore
 
@@ -515,3 +564,10 @@ cluster, ready about two minutes after the restore began. Its ten
 tables held the same rows as staging's (10 people, 9 characters, 9
 productions, 4 works, 22 credits and their 22 citations, 6 sources, 6
 aliases, and the migrations' 3), and the cluster was then destroyed.
+
+The same day, a dump of staging, taken through the proxy with
+`pg_dump` 19 and encrypted, went into a local Postgres 18. Restored as
+this recipe first said, it failed on Fly's two extensions and on
+grants to Fly's roles. Restored with those left out, it ran with no
+error, and its ten tables held the same rows as staging's. The dump,
+the container, and the restored data were then removed.
