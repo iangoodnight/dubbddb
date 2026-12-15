@@ -329,10 +329,14 @@ Once, for staging and production together.
 
 1. In Sentry, create an organization on the free Developer plan, with
    its data stored in the US, which can't change later. Create two
-   projects: `dubbddb-api`, for Node.js, and `dubbddb-web`, for
-   TanStack Start. In each project's Security & Privacy settings, turn
-   on the option that keeps Sentry from storing IP addresses. Each
-   project's alert for a new issue emails you; check that both do.
+   projects, `dubbddb-api` for Fastify and `dubbddb-web` for TanStack
+   Start, named exactly so: the deploys upload the web app's source
+   maps to `dubbddb-web` by name. For each, choose error monitoring
+   alone, and set up its alerts later, since none of the alert choices
+   for a new project covers every new issue. In each project's
+   Security & Privacy settings, turn on the option that keeps Sentry
+   from storing IP addresses. Then give each project an issue alert
+   that emails you when a new issue is created.
 2. Give both API apps the `dubbddb-api` project's key, its DSN, which
    their next deploy applies:
 
@@ -343,10 +347,12 @@ Once, for staging and production together.
    ```
 
 3. Give the web app's builds, in both GitHub environments, the
-   `dubbddb-web` project's DSN and the organization's slug as
-   variables, and an organization token that can upload source maps
-   (Settings, Auth Tokens) as a secret. `gh secret set` asks for the
-   token, so it never appears on a command line:
+   `dubbddb-web` project's DSN and the organization's slug (the part
+   of Sentry's address before `.sentry.io`) as variables, and an
+   organization token, which can upload source maps, as a secret.
+   Create the token under Settings, Auth Tokens; Sentry shows it only
+   once. `gh secret set` asks for it once for each environment, so it
+   never appears on a command line:
 
    ```sh
    for env in staging production; do
@@ -356,14 +362,19 @@ Once, for staging and production together.
    done
    ```
 
-4. In UptimeRobot, create two keyword monitors that alert when their
-   keyword is missing, every 5 minutes, emailing you and notifying the
-   app on your phone:
+4. Once production serves, after its first deploy, create two keyword
+   monitors in UptimeRobot; before then, they would alert from the
+   start. Each checks every 5 minutes and alerts when its keyword is
+   missing, emailing you and notifying the app on your phone:
 
    | Monitor     | URL                              | Keyword         |
    | ----------- | -------------------------------- | --------------- |
    | dubbddb     | `https://dubbddb.com/`           | `dubbddb`       |
    | dubbddb API | `https://api.dubbddb.com/health` | `"status":"ok"` |
+
+   UptimeRobot's sign-up asks for a first monitor: give it
+   `https://dubbddb.com/`, paused until production serves, and make it
+   the first of the two.
 
 ### Answering an alert
 
