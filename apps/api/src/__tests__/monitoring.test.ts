@@ -1,0 +1,127 @@
+import { HttpStatus } from '@dubbddb/contracts';
+import { createDatabase } from '@dubbddb/db';
+import { createGraph } from '@dubbddb/graph';
+import { afterAll, describe, expect, inject, it, vi } from 'vitest';
+
+import { buildApp } from '../app.ts';
+import {
+  startMonitoring,
+  stopMonitoring,
+} from '../lib/monitoring/monitoring.ts';
+import {
+  flushReports,
+  keepReportsIn,
+  type Report,
+} from '../lib/monitoring/testing.ts';
+
+const database = createDatabase(inject('databaseUrl'));
+const graph = createGraph(inject('graphConnection'));
+const reports: Report[] = [];
+
+// Sentry starts before the app is built, as in server.ts, so its Fastify
+// integration attaches to the app.
+startMonitoring({
+  dsn: 'https://public@sentry.invalid/1',
+  environment: 'test',
+  release: '0.0.0+abc1234',
+  transport: keepReportsIn(reports),
+});
+const app = await buildApp({
+  corsOrigins: [],
+  database,
+  graph,
+  version: '0.0.0',
+});
+
+/**
+Adds a route at `path` that fails with `message`, answering with `status`.
+Each test fails with a message of its own, so it finds its own reports.
+*/
+function failingRoute(path: string, message: string, status?: number): void {
+  app.get(path, { config: { cacheControl: 'no-store' } }, () => {
+    throw Object.assign(
+      new Error(message),
+      status === undefined ? {} : { statusCode: status },
+    );
+  });
+}
+
+failingRoute('/v1/broken', 'Broken on purpose.');
+failingRoute('/v1/broken-for-a-reader', 'Broken for a reader.');
+failingRoute('/v1/refused', 'Refused on purpose.', HttpStatus.BAD_REQUEST);
+failingRoute('/v1/broken-after-a-refusal', 'Broken after a refusal.');
+
+// Over HTTP, not `app.inject`, since Sentry reads a request's details from
+// Node's HTTP server, which `inject` bypasses.
+const url = await app.listen({ host: '127.0.0.1', port: 0 });
+
+afterAll(async () => {
+  await app.close();
+  await Promise.all([stopMonitoring(), database.destroy(), graph.close()]);
+});
+
+/**
+The reports for the error whose message is `message`, once at least one has
+arrived. Sentry can capture an error after its response is sent, so a test
+waits for the report rather than flushing once.
+*/
+async function arrivedReportsOf(message: string): Promise<Report[]> {
+  await vi.waitFor(async () => {
+    expect(await reportsOf(message)).not.toHaveLength(0);
+  });
+  return reportsOf(message);
+}
+
+/**
+The reports sent so far for the error whose message is `message`.
+*/
+async function reportsOf(message: string): Promise<Report[]> {
+  await flushReports();
+  return reports.filter(
+    ({ exception }) =>
+      exception?.values.some(({ value }) => value === message) ?? false,
+  );
+}
+
+describe('error reports', () => {
+  it('report an error the API answers with a 5xx', async () => {
+    const response = await fetch(`${url}/v1/broken`);
+    expect(response.status).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
+    const [report] = await arrivedReportsOf('Broken on purpose.');
+    expect(report).toMatchObject({
+      environment: 'test',
+      release: '0.0.0+abc1234',
+    });
+  });
+
+  it('carry nothing that identifies the reader', async () => {
+    await fetch(`${url}/v1/broken-for-a-reader?name=a-readers-query`, {
+      headers: {
+        authorization: 'Bearer a-token',
+        cookie: 'session=a-session',
+        'fly-client-ip': '198.51.100.7',
+        'user-agent': 'a-browser',
+      },
+    });
+    const reported = JSON.stringify(
+      await arrivedReportsOf('Broken for a reader.'),
+    );
+    expect(reported).not.toContain('a-token');
+    expect(reported).not.toContain('a-session');
+    expect(reported).not.toContain('198.51.100.7');
+    expect(reported).not.toContain('a-readers-query');
+    expect(reported).not.toContain('ip_address');
+    // The user agent says which browser broke, and no more.
+    expect(reported).toContain('a-browser');
+  });
+
+  it('leave out an error the API answers with a 4xx', async () => {
+    const response = await fetch(`${url}/v1/refused`);
+    expect(response.status).toBe(HttpStatus.BAD_REQUEST);
+    // Errors are reported in the order they happen, so once a later error's
+    // report arrives, the refusal's would have too.
+    await fetch(`${url}/v1/broken-after-a-refusal`);
+    await arrivedReportsOf('Broken after a refusal.');
+    await expect(reportsOf('Refused on purpose.')).resolves.toStrictEqual([]);
+  });
+});

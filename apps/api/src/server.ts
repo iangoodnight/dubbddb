@@ -8,6 +8,11 @@ import { createGraph } from '@dubbddb/graph';
 import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from './app.ts';
 import { parseEnvironment, type Settings } from './environment.ts';
+import {
+  releaseName,
+  startMonitoring,
+  stopMonitoring,
+} from './lib/monitoring/monitoring.ts';
 import { closeOnExit } from './lib/shutdown/shutdown.ts';
 
 /**
@@ -16,6 +21,11 @@ How long the API waits for requests in flight before it exits anyway.
 const closeWithin = 10_000;
 
 async function start(settings: Settings): Promise<void> {
+  // Before the app is built, so Sentry's Fastify integration attaches to it.
+  startMonitoring({
+    ...settings.monitoring,
+    release: releaseName(packageJson.version, settings.commit),
+  });
   const database = createDatabase(settings.databaseUrl, {
     maxConnections: settings.databasePoolSize,
   });
@@ -32,7 +42,7 @@ async function start(settings: Settings): Promise<void> {
   });
   const close = async (): Promise<void> => {
     await app.close();
-    await Promise.all([database.destroy(), graph.close()]);
+    await Promise.all([database.destroy(), graph.close(), stopMonitoring()]);
   };
   try {
     await app.listen({ host: settings.host, port: settings.port });

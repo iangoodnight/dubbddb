@@ -1,0 +1,104 @@
+import * as Sentry from '@sentry/node';
+
+/**
+Lines of source around each frame of a stack trace. They come from our own
+code, never from a reader's data.
+*/
+const frameContextLines = 5;
+
+/**
+What Sentry may collect about a request, every category named, so an SDK
+update that adds one fails the type check until it's decided here (ADR 0020).
+Nothing identifies a reader: no user, cookies, headers but the user agent,
+bodies, query strings, or local variables.
+*/
+const dataCollection = {
+  cookies: false,
+  databaseQueryData: false,
+  frameContextLines,
+  genAI: { inputs: false, outputs: false },
+  graphQL: { document: false, variables: false },
+  httpBodies: [],
+  httpHeaders: { request: { allow: ['user-agent'] }, response: false },
+  mcp: { inputs: false, outputs: false },
+  queues: false,
+  stackFrameVariables: false,
+  urlQueryParams: false,
+  userInfo: false,
+} satisfies Sentry.ExhaustiveDataCollection;
+
+/**
+How long `stopMonitoring` waits for reports still being sent, in milliseconds.
+*/
+const flushTimeout = 2_000;
+
+/**
+Where and how the API reports its errors.
+*/
+export interface MonitoringOptions {
+  /**
+  The Sentry project's key. Without it, nothing is reported.
+  */
+  readonly dsn?: string | undefined;
+  /**
+  `staging` or `production`.
+  */
+  readonly environment?: string | undefined;
+  /**
+  The running release: its version, and its commit when known.
+  */
+  readonly release: string;
+  /**
+  Where reports go instead of to Sentry, as in tests.
+  */
+  readonly transport?: Sentry.NodeOptions['transport'];
+}
+
+/**
+The release's name in Sentry: the version, and the commit when known, as
+`0.1.0+<commit>`.
+*/
+export function releaseName(
+  version: string,
+  commit: string | undefined,
+): string {
+  return commit === undefined ? version : `${version}+${commit}`;
+}
+
+/**
+Sentry's settings for `options`, or `undefined` when there's no key to report
+with. Errors only: no tracing (ADR 0020).
+*/
+export function sentryOptions(
+  options: MonitoringOptions,
+): Sentry.NodeOptions | undefined {
+  if (options.dsn === undefined) {
+    return undefined;
+  }
+  return {
+    dataCollection,
+    dsn: options.dsn,
+    environment: options.environment,
+    release: options.release,
+    ...(options.transport !== undefined && { transport: options.transport }),
+  };
+}
+
+/**
+Starts reporting the API's errors to Sentry, when `options.dsn` is set. Call it
+before building the Fastify app: Sentry's Fastify integration attaches as the
+app is created, and then reports every error the API answers with a `5xx`.
+*/
+export function startMonitoring(options: MonitoringOptions): void {
+  const settings = sentryOptions(options);
+  if (settings !== undefined) {
+    Sentry.init(settings);
+  }
+}
+
+/**
+Sends the reports still waiting, then stops reporting.
+*/
+export async function stopMonitoring(): Promise<void> {
+  await Sentry.close(flushTimeout);
+}
