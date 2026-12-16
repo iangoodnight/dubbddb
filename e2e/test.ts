@@ -3,13 +3,15 @@ import { test as base, expect, type Page } from '@playwright/test';
 
 import peoplePseudo from '../apps/web/src/features/people/messages/en-XA.json' with { type: 'json' };
 import peopleEnglish from '../apps/web/src/features/people/messages/en.json' with { type: 'json' };
+import privacyPseudo from '../apps/web/src/features/privacy/messages/en-XA.json' with { type: 'json' };
+import privacyEnglish from '../apps/web/src/features/privacy/messages/en.json' with { type: 'json' };
 import appPseudo from '../apps/web/src/messages/en-XA.json' with { type: 'json' };
 import appEnglish from '../apps/web/src/messages/en.json' with { type: 'json' };
 
 // The web app's messages, in English and in the pseudo-locale: those of no one
-// feature, and the people feature's.
-const english = { ...appEnglish, ...peopleEnglish };
-const pseudo = { ...appPseudo, ...peoplePseudo };
+// feature, and each feature's.
+const english = { ...appEnglish, ...peopleEnglish, ...privacyEnglish };
+const pseudo = { ...appPseudo, ...peoplePseudo, ...privacyPseudo };
 
 /**
 The rules the check runs, by axe's tags: WCAG 2.0, 2.1, and 2.2 at levels A and

@@ -192,8 +192,8 @@ candidate:
 - **A dump taken by hand,** before each release is published and
   weekly while the beta runs, kept off Fly. It holds account details,
   so encrypt it before it leaves the dump's folder, keep the
-  passphrase in a password manager, and keep it no longer than the
-  privacy policy says. In one terminal:
+  passphrase in a password manager, and delete it after 30 days, as
+  the privacy policy (`/privacy`) says. In one terminal:
 
   ```sh
   fly mpg proxy <cluster-id>
