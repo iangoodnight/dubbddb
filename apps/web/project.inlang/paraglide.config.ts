@@ -11,6 +11,8 @@ export default defineConfig({
   // load.
   outputStructure: 'message-modules',
   // The reader's saved choice, then the browser's languages, then English
-  // (ADR 0006). URLs carry no locale.
-  strategy: ['cookie', 'preferredLanguage', 'baseLocale'],
+  // (ADR 0006). URLs carry no locale. The saved choice is read by a strategy
+  // of the app's own (src/app/locale.ts), since Paraglide's cookie strategy
+  // saves a locale for every reader at their first visit, chosen or not.
+  strategy: ['custom-savedChoice', 'preferredLanguage', 'baseLocale'],
 });

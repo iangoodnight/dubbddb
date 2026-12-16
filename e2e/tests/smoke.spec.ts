@@ -63,3 +63,11 @@ test('an address with no person is a 404', async ({ messages, page }) => {
     messages.notFoundTitle,
   );
 });
+
+test('a reader gets no cookies', async ({ context, page }) => {
+  await page.goto(`/people/${personId()}`);
+  // The graph draws once the page has hydrated, after the browser's scripts
+  // have settled the page's locale.
+  await expect(page.locator('canvas').first()).toBeVisible();
+  expect(await context.cookies()).toStrictEqual([]);
+});

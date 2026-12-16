@@ -4,14 +4,16 @@ import { parseEnvironment } from '../config/environment.ts';
 import { readServerEnvironment } from '../config/server-environment.ts';
 import { monitorServer, reportServerError } from '../lib/monitoring/server.ts';
 import { paraglideMiddleware } from '../lib/paraglide/server.js';
+import { readSavedChoiceFromRequests } from './locale.ts';
 import { bareDomainRedirect, withNoindex } from './server-responses.ts';
 
 const { noindex } = readServerEnvironment();
 monitorServer(parseEnvironment(import.meta.env).monitoring);
+readSavedChoiceFromRequests();
 
 /**
 Renders the page for `request`. Paraglide picks its locale from the request's
-cookie and Accept-Language header. An error that escapes Start's own handling
+saved choice, in its cookie, then its Accept-Language header. An error that escapes Start's own handling
 goes to Sentry, and srvx then answers with a 500.
 */
 async function render(request: Request): Promise<Response> {
