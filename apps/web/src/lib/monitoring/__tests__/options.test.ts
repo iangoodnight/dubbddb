@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sentryOptions } from '../options.ts';
+import { sentryOptions, withoutSessions } from '../options.ts';
 
 describe('sentryOptions', () => {
   it('reports nothing without a key', () => {
@@ -21,7 +21,7 @@ describe('sentryOptions', () => {
     });
   });
 
-  it('collects nothing that identifies a reader, and no traces', () => {
+  it('collects nothing that identifies a reader, and no traces or sessions', () => {
     const options = sentryOptions({
       dsn: 'https://public@o0.ingest.sentry.io/2',
     });
@@ -34,5 +34,18 @@ describe('sentryOptions', () => {
       userInfo: false,
     });
     expect(options).not.toHaveProperty('tracesSampleRate');
+    expect(options).toHaveProperty('integrations', withoutSessions);
+  });
+});
+
+describe('withoutSessions', () => {
+  it("leaves out the browser's and the process's sessions", () => {
+    expect(
+      withoutSessions([
+        { name: 'BrowserSession' },
+        { name: 'GlobalHandlers' },
+        { name: 'ProcessSession' },
+      ]),
+    ).toStrictEqual([{ name: 'GlobalHandlers' }]);
   });
 });

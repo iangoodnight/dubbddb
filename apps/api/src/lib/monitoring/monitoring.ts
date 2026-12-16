@@ -28,6 +28,27 @@ const dataCollection = {
 } satisfies Sentry.ExhaustiveDataCollection;
 
 /**
+Sentry's integrations, as its SDK lists its defaults.
+*/
+type Integrations = ReturnType<typeof Sentry.getDefaultIntegrations>;
+
+/**
+Sentry's default integrations, less the sessions it counts for its release
+health: the process's own session is left out, and the HTTP integration, which
+counts every request as one, is replaced by one that counts none. Errors only
+(ADR 0020).
+*/
+function withoutSessions(defaults: Integrations): Integrations {
+  return defaults
+    .filter(({ name }) => name !== 'ProcessSession')
+    .map((integration) =>
+      integration.name === 'Http'
+        ? Sentry.httpIntegration({ sessions: false })
+        : integration,
+    );
+}
+
+/**
 How long `stopMonitoring` waits for reports still being sent, in milliseconds.
 */
 const flushTimeout = 2_000;
@@ -75,7 +96,7 @@ export function reportError(error: unknown): void {
 
 /**
 Sentry's settings for `options`, or `undefined` when there's no key to report
-with. Errors only: no tracing (ADR 0020).
+with. Errors only: no tracing or sessions (ADR 0020).
 */
 export function sentryOptions(
   options: MonitoringOptions,
@@ -87,6 +108,7 @@ export function sentryOptions(
     dataCollection,
     dsn: options.dsn,
     environment: options.environment,
+    integrations: withoutSessions,
     release: options.release,
     ...(options.transport !== undefined && { transport: options.transport }),
   };

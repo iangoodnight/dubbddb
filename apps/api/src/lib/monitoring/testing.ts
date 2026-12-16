@@ -17,6 +17,15 @@ const itemHeaderSchema = z.object({ type: z.string() });
 export type Report = z.infer<typeof reportSchema>;
 
 /**
+An item of an envelope: its type, such as `event` for an error report or
+`sessions` for a count of sessions, and its payload.
+*/
+interface Item {
+  readonly payload: string;
+  readonly type: string;
+}
+
+/**
 A Sentry envelope holds a header line, then two lines for each item: its
 header, then its payload.
 */
@@ -31,35 +40,50 @@ export async function flushReports(): Promise<void> {
 }
 
 /**
+Whether Sentry runs the integration named `name`.
+*/
+export function hasIntegration(name: string): boolean {
+  return Sentry.getClient()?.getIntegrationByName(name) !== undefined;
+}
+
+/**
 A transport for tests that keeps every report in `reports` instead of sending
-it, so a test can check what Sentry would receive.
+it, and the type of every item it was sent, reports or not, in `itemTypes`, so
+a test can check what Sentry would receive.
 */
 export function keepReportsIn(
   reports: Report[],
+  itemTypes: string[] = [],
 ): NonNullable<Sentry.NodeOptions['transport']> {
   return (options) =>
     // eslint-disable-next-line @typescript-eslint/require-await -- Sentry's transport takes a function that returns a promise, and keeping a report has nothing to wait for.
     Sentry.createTransport(options, async (request) => {
-      reports.push(...reportsIn(request.body));
+      const items = itemsIn(request.body);
+      itemTypes.push(...items.map(({ type }) => type));
+      reports.push(
+        ...items
+          .filter(({ type }) => type === 'event')
+          .map(({ payload }) => reportSchema.parse(JSON.parse(payload))),
+      );
       return {};
     });
 }
 
 /**
-The error reports in an envelope as Sentry's SDK sends it.
+The items in an envelope as Sentry's SDK sends it.
 */
-function reportsIn(body: string | Uint8Array): Report[] {
+function itemsIn(body: string | Uint8Array): Item[] {
   const text = typeof body === 'string' ? body : new TextDecoder().decode(body);
-  const items = text
+  const lines = text
     .split('\n')
     .filter((line) => line !== '')
     .slice(1);
-  return items.flatMap((line, index) => {
-    const payload = items[index + 1];
+  return lines.flatMap((line, index) => {
+    const payload = lines[index + 1];
     if (payload === undefined || index % linesPerItem !== 0) {
       return [];
     }
     const { type } = itemHeaderSchema.parse(JSON.parse(line));
-    return type === 'event' ? [reportSchema.parse(JSON.parse(payload))] : [];
+    return { payload, type };
   });
 }

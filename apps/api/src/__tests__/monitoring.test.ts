@@ -11,6 +11,7 @@ import {
 } from '../lib/monitoring/monitoring.ts';
 import {
   flushReports,
+  hasIntegration,
   keepReportsIn,
   type Report,
 } from '../lib/monitoring/testing.ts';
@@ -18,6 +19,7 @@ import {
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
 const reports: Report[] = [];
+const itemTypes: string[] = [];
 
 // Sentry starts before the app is built, as in server.ts, so its Fastify
 // integration attaches to the app.
@@ -25,7 +27,7 @@ startMonitoring({
   dsn: 'https://public@sentry.invalid/1',
   environment: 'test',
   release: '0.0.0+abc1234',
-  transport: keepReportsIn(reports),
+  transport: keepReportsIn(reports, itemTypes),
 });
 const app = await buildApp({
   corsOrigins: [],
@@ -51,6 +53,7 @@ failingRoute('/v1/broken', 'Broken on purpose.');
 failingRoute('/v1/broken-for-a-reader', 'Broken for a reader.');
 failingRoute('/v1/refused', 'Refused on purpose.', HttpStatus.BAD_REQUEST);
 failingRoute('/v1/broken-after-a-refusal', 'Broken after a refusal.');
+failingRoute('/v1/broken-after-a-request', 'Broken after a request.');
 
 // Over HTTP, not `app.inject`, since Sentry reads a request's details from
 // Node's HTTP server, which `inject` bypasses.
@@ -129,5 +132,20 @@ describe('error reports', () => {
   it('report an error sent on purpose', async () => {
     reportError(new Error('Sent on purpose.'));
     await expect(arrivedReportsOf('Sent on purpose.')).resolves.toHaveLength(1);
+  });
+});
+
+describe('sessions', () => {
+  it('are never sent, for the process or its requests', async () => {
+    expect(hasIntegration('ProcessSession')).toBe(false);
+    await fetch(`${url}/health`);
+    // A request's session ends when its response closes, before a later
+    // request's error is reported, and a flush sends every session counted.
+    await fetch(`${url}/v1/broken-after-a-request`);
+    await arrivedReportsOf('Broken after a request.');
+    await flushReports();
+    expect(itemTypes).toContain('event');
+    expect(itemTypes).not.toContain('session');
+    expect(itemTypes).not.toContain('sessions');
   });
 });
