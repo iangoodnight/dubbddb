@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router';
 
 import { NotFound } from '../../components/not-found.tsx';
+import { SiteFooter } from '../../components/site-footer.tsx';
 import { Theme } from '../../components/ui/theme.ts';
 import { m } from '../../lib/paraglide/messages.js';
 import { getLocale, getTextDirection } from '../../lib/paraglide/runtime.js';
@@ -41,7 +42,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 /**
-The HTML document around every page, in the reader's locale.
+The HTML document around every page, in the reader's locale, with the site's
+footer under the page.
 */
 function RootDocument({ children }: { readonly children: ReactNode }) {
   useSystemAppearance();
@@ -55,6 +57,7 @@ function RootDocument({ children }: { readonly children: ReactNode }) {
       <body>
         <Theme accentColor="indigo" grayColor="slate">
           {children}
+          <SiteFooter />
         </Theme>
         <Scripts />
       </body>

@@ -1,6 +1,7 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "errorTitle": "Something went wrong",
+  "footerPrivacy": "Privacy",
   "notFoundDescription": "There’s nothing at this address.",
   "notFoundHomeLink": "Go to the home page",
   "notFoundTitle": "Page not found",
