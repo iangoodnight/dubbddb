@@ -6,7 +6,8 @@
   "plugin.inlang.messageFormat": {
     "pathPattern": [
       "./src/messages/{locale}.json",
-      "./src/features/people/messages/{locale}.json"
+      "./src/features/people/messages/{locale}.json",
+      "./src/features/privacy/messages/{locale}.json"
     ]
   }
 }
