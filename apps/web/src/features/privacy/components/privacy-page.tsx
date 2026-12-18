@@ -15,7 +15,7 @@ export const privacyAddress = 'privacy@dubbddb.com';
 /**
 The day the policy's text last changed, as an ISO 8601 date.
 */
-export const lastChanged = '2026-12-15';
+export const lastChanged = '2026-12-18';
 
 /**
 The policy's history: every commit that changed its text.
@@ -51,6 +51,7 @@ const providers: readonly Term[] = [
   { term: m.privacyUptimeTerm, text: m.privacyUptime },
   { term: m.privacySignInTerm, text: m.privacySignIn },
   { term: m.privacyPostmarkTerm, text: m.privacyPostmark },
+  { term: m.privacyProtonTerm, text: m.privacyProton },
 ];
 
 /**
