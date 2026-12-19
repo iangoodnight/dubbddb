@@ -69,6 +69,7 @@
     "eslint-plugin-pnpm": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
     "eslint-plugin-regexp": "catalog:",
+    "eslint-plugin-storybook": "catalog:",
     "eslint-plugin-unicorn": "catalog:",
     "jiti": "catalog:",
     "lefthook": "catalog:",
