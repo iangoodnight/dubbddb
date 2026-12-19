@@ -351,7 +351,9 @@ Once, for staging and production together.
    for a new project covers every new issue. In each project's
    Security & Privacy settings, turn on the option that keeps Sentry
    from storing IP addresses. Then give each project an issue alert
-   that emails you when a new issue is created.
+   that emails you when a new issue is created, or when a resolved
+   issue changes back to unresolved, so that an error that comes back
+   after its fix alerts again.
 2. Give both API apps the `dubbddb-api` project's key, its DSN, which
    their next deploy applies:
 
@@ -427,14 +429,41 @@ Then file an issue for the cause, with what happened and when.
 Each procedure is rehearsed before it's needed, and the table records
 when.
 
-| Rehearsal                                                                                          | Last run   |
-| -------------------------------------------------------------------------------------------------- | ---------- |
-| A migration made to fail on staging stops the deploy, and the old machines keep serving            | 2026-12-14 |
-| A `Fly-Client-IP` header sent to staging is replaced with the sender's address                     | 2026-12-14 |
-| A test error from staging's API and from its pages in a browser reaches Sentry and emails an alert | 2026-12-15 |
-| Staging's API, cordoned, fails the uptime check, which alerts                                      | 2026-12-15 |
-| Staging's daily backup, restored into a new cluster, matches its row counts                        | 2026-12-15 |
-| A dump of staging, restored into a local Postgres, matches its row counts                          | 2026-12-15 |
+| Rehearsal                                                                                        | Where      | Last run   |
+| ------------------------------------------------------------------------------------------------ | ---------- | ---------- |
+| A published release deploys, running its migrations first                                        | Production | 2026-12-19 |
+| A deploy run by hand for a release's tag, as a rollback is, runs no migrations and keeps serving | Production | 2026-12-19 |
+| A migration made to fail stops the deploy, and the old machines keep serving                     | Staging    | 2026-12-14 |
+| A `Fly-Client-IP` header sent to the API is replaced with the sender's address                   | Staging    | 2026-12-14 |
+| A test error from the API and from a page in a browser reaches Sentry and emails an alert        | Production | 2026-12-19 |
+| The API, cordoned, fails the uptime check, which alerts                                          | Production | 2026-12-19 |
+| The daily backup, restored into a new cluster, matches its row counts                            | Production | 2026-12-19 |
+| A dump, restored into a local Postgres, matches its row counts                                   | Production | 2026-12-19 |
+
+Each section below records every run, on staging and in production.
+
+### A deploy and a rollback
+
+A release's deploy runs its migrations, then updates the machines (see
+Deploying). A rollback runs the same workflow by hand for an earlier
+release's tag, without the migrations (see Rolling back). Running it
+for the release already deployed takes the same path, with nothing to
+undo:
+
+```sh
+gh workflow run deploy-production.yml --ref v<version>
+```
+
+While it runs, check `/health` every few seconds: it should keep
+answering, and the deploy's log should show no release command.
+
+On 2026-12-19, publishing 0.1.1's release deployed production for the
+first time, at `ee3afe7`: the release command ran the migrations on a
+machine of its own in 23 seconds, and the API, the worker, and the web
+app then started. Run by hand for `v0.1.1` minutes later, the deploy
+ran no release command and updated each machine in place, and
+`/health` answered `200` to all 27 checks over the two and a half
+minutes it took.
 
 ### A failing migration
 
@@ -489,16 +518,29 @@ the secret. Both apps also answered with `X-Robots-Tag: noindex`.
 
 ### A test error
 
+First, resolve the two issues the last rehearsal's errors opened, one
+in each project. An error joins the open issue it matches, and the
+alerts fire only for a new issue or for a resolved one that comes
+back, so an error sent while its issue is open sends no email.
+
 For the API, send one from an API machine, which uses the machine's
-own settings:
+own settings. On staging:
 
 ```sh
 fly ssh console --app dubbddb-staging-api --process-group api \
   --command 'node apps/api/scripts/report-test-error.ts'
 ```
 
-For the web app, open a page on staging, and in the browser's console
-throw an error that nothing catches:
+In production, where the standby may be stopped, name the API machine
+that's running, from `fly machine list --app dubbddb-production-api`:
+
+```sh
+fly ssh console --app dubbddb-production-api --machine <machine-id> \
+  --command 'node apps/api/scripts/report-test-error.ts'
+```
+
+For the web app, open a page, and in the browser's console throw an
+error that nothing catches:
 
 ```js
 setTimeout(() => {
@@ -506,18 +548,27 @@ setTimeout(() => {
 });
 ```
 
-Both should appear in Sentry within a minute, tagged `staging` and
-with the release, and each should send its email. The browser's error
-comes from the console, so its stack trace names no source file of the
-app's. The source maps are checked instead where they're uploaded: in
-the deploy's log, where Sentry's Vite plugin reports each upload, and
-in Sentry, where the `dubbddb-web` project's Source Maps settings list
-the release's files.
+Both should appear in Sentry within a minute, tagged with the
+environment and the release, and each should send its email. The
+browser's error comes from the console, so its stack trace names no
+source file of the app's. The source maps are checked instead where
+they're uploaded: in the deploy's log, where Sentry's Vite plugin
+reports each upload, and in Sentry, where the `dubbddb-web` project's
+Source Maps settings list the release's files.
 
 On 2026-12-15, after #81's merge deployed staging at `baf5347`, the
 API's test error and the browser's both reached Sentry, and each sent
 its email. The web image's build reported two successful uploads of
 its source maps.
+
+On 2026-12-19, in production at 0.1.1: both errors reached Sentry,
+tagged `production` and with the release `0.1.1+ee3afe7…`, but each
+joined the issue staging's rehearsal had opened and left unresolved.
+The alerts then fired only for new issues, so neither sent an email.
+With each project's alert also firing for a resolved issue that comes
+back, and both issues resolved, the errors sent again at 18:31 UTC
+came back, and each sent its email. The browser loaded Sentry's SDK
+after the page, and sent nothing to Sentry before the error.
 
 ### A stopped site
 
@@ -545,19 +596,34 @@ otherwise keep staging's machines from stopping:
 fly machine uncordon <machine-id> --app dubbddb-staging-api
 ```
 
+Production keeps one machine of each app running, with a standby that
+Fly's proxy starts when the running one can't take a request, so
+cordoning one machine there only moves requests to the standby. Cordon
+every API machine instead, or, as on 2026-12-19, rehearse before the
+standbys exist. Production's monitors are already there, so add none
+and delete none.
+
 On 2026-12-15, at `baf5347`: a stopped API machine was started again
 by the next request, which `/health` answered in 7.2 seconds. Cordoned
 at 18:07 UTC, the API stopped answering, and the monitor's next check
 failed and emailed an alert. Uncordoned at 18:14, it answered in under
 a second, and the monitor recovered.
 
+On 2026-12-19, in production at 0.1.1, before its standbys existed:
+the API's one machine, cordoned at 17:39 UTC, stopped answering within
+40 seconds, and a request left waiting got Fly's `503` after 36
+seconds. The monitor's next check timed out and opened an incident
+about six minutes after the API stopped answering, which emailed an
+alert and notified the phone. Uncordoned at 17:53, the API answered
+within 3 seconds, and the monitor recovered.
+
 ### A restore
 
-Restore staging's latest daily backup into a new cluster, and a dump
-of staging into a local Postgres, as Restoring a backup says, compare
-each one's row counts with staging's, and remove both. A restored
-cluster has credentials of its own, so query it with
-`fly mpg connect`, not with staging's connection string.
+Restore the latest daily backup into a new cluster, and a dump into a
+local Postgres, as Restoring a backup says, compare each one's row
+counts with those of the database it came from, and remove both. A
+restored cluster has credentials of its own, so query it with
+`fly mpg connect`, not with the source's connection string.
 
 On 2026-12-15, staging's backup of 00:02 UTC that day went into a new
 cluster, ready about two minutes after the restore began. Its ten
@@ -571,3 +637,15 @@ this recipe first said, it failed on Fly's two extensions and on
 grants to Fly's roles. Restored with those left out, it ran with no
 error, and its ten tables held the same rows as staging's. The dump,
 the container, and the restored data were then removed.
+
+On 2026-12-19, production's backup of 17:13 UTC, which Fly took half a
+minute after 0.1.1's migrations ran, went into a new cluster, ready in
+under two minutes. Its ten tables held the same rows as production's:
+none in the catalog's eight, since production starts empty, and the
+migrations' 3. The cluster was then destroyed.
+
+The same day, a dump of production, taken at 17:58 UTC through the
+proxy with `pg_dump` 19 and encrypted, went into a local Postgres 18
+as Restoring a backup says. It ran with no error, and its ten tables
+held the same rows as production's. The container and the decrypted
+copy were then removed.
