@@ -17,6 +17,7 @@ import playwright from 'eslint-plugin-playwright';
 import { configs as pnpm } from 'eslint-plugin-pnpm';
 import reactHooks from 'eslint-plugin-react-hooks';
 import regexp from 'eslint-plugin-regexp';
+import storybook from 'eslint-plugin-storybook';
 import unicorn from 'eslint-plugin-unicorn';
 import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config';
 import path from 'node:path';
@@ -118,13 +119,14 @@ const frameworks = {
   ],
 };
 
-// The tools that run tests, which only tests, and the helpers in src/testing,
-// import.
+// The tools that run tests, which only tests, stories, and the helpers in
+// src/testing import.
 const testTools = [
   '@dubbddb/testing',
   '@testing-library/jest-dom',
   '@testing-library/react',
   'msw',
+  'storybook',
   'vitest',
 ];
 
@@ -132,7 +134,8 @@ const testTools = [
 The policies that keep an app's outside packages in its seams (ADR 0018). The
 last policy that matches an import decides, so the first refuses every outside
 package, and the rest allow Node's own modules and `allowed` anywhere, and any
-package in a seam, but the test tools only in tests.
+package in a seam, but the test tools only in tests, which include the web
+app's stories (ADR 0021).
 */
 function seamPolicies(allowed: readonly string[]) {
   return [
@@ -150,7 +153,7 @@ function seamPolicies(allowed: readonly string[]) {
     {
       disallow: { to: { module: { origin: 'external', source: testTools } } },
       message:
-        '{{ to.module.source }} runs tests, so only tests and the helpers in src/testing import it (ADR 0018).',
+        '{{ to.module.source }} runs tests, so only tests, stories, and the helpers in src/testing import it (ADR 0018).',
     },
     {
       allow: { to: { module: { origin: 'external', source: testTools } } },
@@ -505,15 +508,15 @@ export default defineConfig(
     files: ['apps/web/**/*.{ts,tsx}'],
     rules: {
       // Components are functions named in PascalCase, and JSX needs the same
-      // of a variable or a property that holds one, as a module's mock does.
-      // Of two equally specific selectors the first applies, so these come
-      // before the shared ones.
+      // of a variable, a parameter, or a property that holds one, as a
+      // module's mock or a story's decorator does. Of two equally specific
+      // selectors the first applies, so these come before the shared ones.
       '@typescript-eslint/naming-convention': [
         'error',
         { format: ['camelCase', 'PascalCase'], selector: 'function' },
         {
           format: ['camelCase', 'PascalCase'],
-          selector: 'variable',
+          selector: ['parameter', 'variable'],
           types: ['function'],
         },
         {
@@ -574,10 +577,15 @@ export default defineConfig(
   {
     // UI text comes from messages (ADR 0006): text in JSX, and the attributes
     // that a person reads or hears, such as alt text and labels. Tests sit
-    // beside the code (ADR 0018), and the markup they render in place of a
-    // component is never shown to a reader.
+    // beside the code (ADR 0018), and stories beside their components (ADR
+    // 0021), and the markup they render in place of a component is never shown
+    // to a reader.
     files: ['apps/web/src/**/*.tsx'],
-    ignores: ['apps/web/src/**/__tests__/**', 'apps/web/src/testing/**'],
+    ignores: [
+      'apps/web/src/**/__tests__/**',
+      'apps/web/src/**/*.stories.tsx',
+      'apps/web/src/testing/**',
+    ],
     plugins: { i18next },
     rules: {
       'i18next/no-literal-string': [
@@ -606,7 +614,8 @@ export default defineConfig(
     // feature imports only shared code, and the app layer imports both. Imports
     // within one folder go unchecked, and every file in src has to belong to
     // one of these folders. Tests sit in __tests__ folders beside the code they
-    // test, and they alone import the helpers in src/testing, which may import
+    // test, and stories beside their components (ADR 0021). Both count as
+    // tests, and they alone import the helpers in src/testing, which may import
     // anything in src. The seams in src/lib and src/components/ui are shared
     // code, and the only code that imports outside packages, apart from the
     // frameworks (ADR 0018).
@@ -669,6 +678,7 @@ export default defineConfig(
       ],
       'boundaries/files': [
         { category: 'test', pattern: 'apps/web/src/**/__tests__/**' },
+        { category: 'test', pattern: 'apps/web/src/**/*.stories.tsx' },
       ],
       'boundaries/include': ['apps/web/src/**'],
       // Patterns start at the repository's root, whichever folder ESLint runs
@@ -720,6 +730,32 @@ export default defineConfig(
       'boundaries/root-path': import.meta.dirname,
     },
   }),
+  // Storybook's recommended rules for the web app's stories and its config.
+  storybook.configs['flat/recommended'],
+  {
+    // The preset turns the rules of hooks off for stories. They stay on: a
+    // story whose render needs a hook renders a component of its own (ADR
+    // 0021).
+    files: ['apps/web/src/**/*.stories.tsx'],
+    rules: { 'react-hooks/rules-of-hooks': 'error' },
+  },
+  {
+    // The preset checks the addons in Storybook's config only in a .storybook
+    // folder at the root, against the package.json in the folder ESLint runs
+    // from.
+    files: ['apps/web/.storybook/main.ts'],
+    rules: {
+      'storybook/no-uninstalled-addons': [
+        'error',
+        {
+          packageJsonLocation: path.resolve(
+            import.meta.dirname,
+            'apps/web/package.json',
+          ),
+        },
+      ],
+    },
+  },
   {
     // Playwright's recommended rules for the end-to-end tests.
     extends: [playwright.configs['flat/recommended']],

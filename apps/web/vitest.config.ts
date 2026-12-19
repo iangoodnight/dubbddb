@@ -1,21 +1,80 @@
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import { playwright } from '@vitest/browser-playwright';
+import path from 'node:path';
+import {
+  defineConfig,
+  type TestProjectInlineConfiguration,
+} from 'vitest/config';
 
-// The tests render components on their own, without Start's server and client
-// builds, so this config leaves out the plugins in vite.config.ts except
-// React's.
+/**
+How a run of the stories renders them: the toolbar's theme and locale.
+*/
+interface StoryRun {
+  readonly locale: 'en' | 'en-XA';
+  readonly theme: 'dark' | 'light';
+}
+
+/**
+A project that runs every story as a test in Chrome (ADR 0021), with the
+toolbar set to `locale` and `theme`. Storybook's plugin turns each story into a
+test, which fails on an error while it renders, a failed play function, or a
+violation that axe finds.
+*/
+function storyProject({
+  locale,
+  theme,
+}: StoryRun): TestProjectInlineConfiguration {
+  return {
+    extends: true,
+    // Vite looks for the stories' dependencies before the first test runs,
+    // every time, rather than trust what it found for an earlier run. One it
+    // finds later, as a test imports it, reloads the page mid-test.
+    optimizeDeps: {
+      entries: ['.storybook/preview.tsx', 'src/**/*.stories.tsx'],
+      force: true,
+    },
+    plugins: [
+      storybookTest({
+        configDir: path.join(import.meta.dirname, '.storybook'),
+        initialGlobals: { locale, theme },
+      }),
+    ],
+    test: {
+      browser: {
+        enabled: true,
+        headless: true,
+        instances: [{ browser: 'chromium' }],
+        // The installed Google Chrome, as in the end-to-end tests, so no
+        // browser is downloaded.
+        provider: playwright({ launchOptions: { channel: 'chrome' } }),
+      },
+      name: `stories (${theme}, ${locale})`,
+      // The console check runs in the browser too.
+      setupFiles: ['@dubbddb/testing/console'],
+    },
+  };
+}
+
+// The unit tests render components on their own, without Start's server and
+// client builds, so this config leaves out the plugins in vite.config.ts except
+// React's. Storybook builds the stories with it too (.storybook/main.ts).
 export default defineConfig({
   plugins: [react()],
   test: {
+    // `pnpm test` measures what the unit tests cover. The stories' runs count
+    // for nothing here (ADR 0021).
     coverage: {
-      // Tests and their helpers aren't measured, and neither is generated
-      // code: Paraglide compiles the messages, and the router plugin writes the
-      // route tree, whose components are measured on their own. Neither are
-      // the entries, client.tsx and server.ts, which start monitoring and hand
-      // each page to Start, nor the component that draws graphs with Sigma in
-      // WebGL, which jsdom lacks; the end-to-end test draws it.
+      // Tests, stories, and their helpers aren't measured, and neither is
+      // generated code: Paraglide compiles the messages, and the router plugin
+      // writes the route tree, whose components are measured on their own.
+      // Neither are the entries, client.tsx and server.ts, which start
+      // monitoring and hand each page to Start, nor the component that draws
+      // graphs with Sigma in WebGL, which jsdom lacks; the end-to-end test
+      // draws it.
       exclude: [
         'src/**/__tests__/**',
+        'src/**/*.stories.tsx',
         'src/app/routeTree.gen.ts',
         'src/app/client.tsx',
         'src/app/server.ts',
@@ -39,23 +98,36 @@ export default defineConfig({
     },
     // The tests stub fetch, so nothing calls this address.
     env: { VITE_API_URL: 'https://api.dubbddb.test' },
-    environment: 'jsdom',
-    // Tests sit beside what they test: the scripts have their own.
-    include: ['{scripts,src}/**/__tests__/**/*.test.{ts,tsx}'],
     // Each test starts from the same state, whatever ran before it: before
     // every test, Vitest resets mocks and restores spies, and puts back
     // stubbed environment variables and globals (unstubEnvs and
     // unstubGlobals, below).
     mockReset: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          environment: 'jsdom',
+          // Tests sit beside what they test: the scripts have their own.
+          include: ['{scripts,src}/**/__tests__/**/*.test.{ts,tsx}'],
+          name: 'unit',
+          // A test that writes to console.error or console.warn fails, unless
+          // it takes what it wrote and asserts it. That check comes first, so
+          // it runs after the cleanup in the app's own setup.
+          setupFiles: ['@dubbddb/testing/console', 'src/testing/setup.ts'],
+        },
+      },
+      // Each story runs twice: in light mode and English, and in dark mode
+      // and the pseudo-locale, so axe checks contrast in both color schemes
+      // and the pseudo-locale shows any text that isn't a message.
+      storyProject({ locale: 'en', theme: 'light' }),
+      storyProject({ locale: 'en-XA', theme: 'dark' }),
+    ],
     restoreMocks: true,
     // Files, and the tests in each, run in a random order, so a test that
     // depends on what another left behind fails. A run prints its seed, and
     // --sequence.seed=<seed> replays it.
     sequence: { shuffle: { files: true, tests: true } },
-    // A test that writes to console.error or console.warn fails, unless it
-    // takes what it wrote and asserts it. That check comes first, so it runs
-    // after the cleanup in the app's own setup.
-    setupFiles: ['@dubbddb/testing/console', 'src/testing/setup.ts'],
     unstubEnvs: true,
     unstubGlobals: true,
   },

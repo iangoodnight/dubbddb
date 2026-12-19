@@ -18,6 +18,7 @@
     "api:dev": "pnpm --filter @dubbddb/api run dev",
     "api:openapi": "pnpm --filter @dubbddb/api run openapi",
     "build": "turbo run build",
+    "build-storybook": "turbo run build-storybook",
     "changeset": "changeset",
     "check": "turbo run format lint lint:openapi lint:root typecheck typecheck:root",
     "db:codegen": "pnpm --filter @dubbddb/db run codegen",
@@ -37,11 +38,13 @@
     "stack:logs": "docker compose --file infra/compose.yaml --env-file .env logs --follow",
     "stack:up": "docker compose --file infra/compose.yaml --env-file .env up --detach --wait --wait-timeout 180",
     "test": "turbo run test",
+    "test-storybook": "turbo run test-storybook",
     "typecheck": "turbo run typecheck typecheck:root",
     "typecheck:root": "tsc --project tsconfig.json",
     "web:dev": "pnpm --filter @dubbddb/web run dev",
     "web:pseudo-locale": "pnpm --filter @dubbddb/web run pseudo-locale",
-    "web:start": "pnpm --filter @dubbddb/web run start"
+    "web:start": "pnpm --filter @dubbddb/web run start",
+    "web:storybook": "pnpm --filter @dubbddb/web run storybook"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",

@@ -14,8 +14,11 @@
   },
   // The scripts' tests read the app's messages through Vite's
   // import.meta.glob, so they're checked with the app rather than with the
-  // scripts, which run on Node.
+  // scripts, which run on Node. A folder whose name starts with a dot, such as
+  // Storybook's, is included only by naming its files.
   "include": [
+    ".storybook/*.ts",
+    ".storybook/*.tsx",
     "project.inlang/paraglide.config.ts",
     "scripts/__tests__",
     "src",

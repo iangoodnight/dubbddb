@@ -7,13 +7,16 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build-storybook": "storybook build",
     "dev": "vite dev",
     "lint": "eslint --max-warnings 0 .",
     "messages": "paraglide-js compile --silent",
     "prepare": "paraglide-js compile --silent",
     "pseudo-locale": "node scripts/pseudo-locale.ts",
     "start": "srvx serve --prod --entry dist/server/server.js --static ../client",
-    "test": "vitest run --coverage",
+    "storybook": "paraglide-js compile --silent && storybook dev --port 6006",
+    "test": "vitest run --project unit --coverage",
+    "test-storybook": "vitest run --project 'stories*'",
     "typecheck": "tsc --project tsconfig.json && tsc --project scripts/tsconfig.json"
   },
   "dependencies": {

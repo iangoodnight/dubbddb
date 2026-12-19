@@ -1,13 +1,8 @@
-import {
-  HttpStatus,
-  type Problem,
-  type ProblemCode,
-  problemTypes,
-} from '@dubbddb/contracts';
+import { HttpStatus, type Problem, type ProblemCode } from '@dubbddb/contracts';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { ids, wren, wrenNeighborhood } from './fixtures.ts';
+import { ids, problemFor, wren, wrenNeighborhood } from './fixtures.ts';
 
 /**
 The address that vitest.config.ts gives the web app for the API.
@@ -53,20 +48,13 @@ Makes every request to the mock API fail with the problem for `code`, as the
 API sends it.
 */
 export function failWith(code: ProblemCode): Problem {
-  const { status, title } = problemTypes[code];
-  const problem: Problem = {
-    code,
-    detail: `A ${code} problem, for the test.`,
-    status,
-    title,
-    type: `/problems/${code.replaceAll('_', '-')}`,
-  };
+  const problem = problemFor(code);
   api.use(
     http.get(`${apiUrl}/*`, ({ request }) => {
       requests.push(request.url);
       return HttpResponse.json(problem, {
         headers: { 'content-type': 'application/problem+json' },
-        status,
+        status: problem.status,
       });
     }),
   );
