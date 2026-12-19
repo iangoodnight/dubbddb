@@ -7,9 +7,10 @@ Pronounced "dubbed DB." A fan-curated database of anime dub voice
 actors, explored as a graph: who voiced whom, in which dub, and how
 any two actors are connected through the shows they share.
 
-> **Status:** early development. Version 0.1.0, the walking skeleton
-> (milestone M0 in the [roadmap](docs/roadmap.md)), is released, and
-> every push to `main` deploys to
+> **Status:** early development. Version 0.1.1 opens
+> [production](https://dubbddb.com), whose catalog stays empty until
+> the curators' beta (milestone M1 in the [roadmap](docs/roadmap.md))
+> begins. Every push to `main` deploys to
 > [staging](https://staging.dubbddb.com), which holds fictional data.
 > The [API's](apps/api/CHANGELOG.md) and the
 > [web app's](apps/web/CHANGELOG.md) changelogs list what each release

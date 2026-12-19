@@ -47,6 +47,7 @@ describe('the privacy page', () => {
       m.privacyUptimeTerm(),
       m.privacySignInTerm(),
       m.privacyPostmarkTerm(),
+      m.privacyProtonTerm(),
     ]) {
       expect(screen.getByText(term)).toBeInTheDocument();
     }

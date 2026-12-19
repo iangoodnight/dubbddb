@@ -1,6 +1,6 @@
 {
   "name": "@dubbddb/api",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "The HTTP API: Fastify, serving the catalog from Postgres and the graph from Neo4j.",
   "license": "MIT",
