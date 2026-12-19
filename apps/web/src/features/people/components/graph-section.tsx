@@ -35,8 +35,17 @@ export function GraphSection({
   neighborhood,
   personId,
 }: {
+  /**
+  The person's name, which the graph's label for screen readers gives.
+  */
   readonly name: string;
+  /**
+  The part of the graph around the person, as their page has it.
+  */
   readonly neighborhood: Neighborhood;
+  /**
+  The id of the person at the graph's center.
+  */
   readonly personId: string;
 }): React.JSX.Element {
   const placeholder = (

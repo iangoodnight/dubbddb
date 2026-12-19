@@ -1,4 +1,6 @@
-import { format } from 'node:util';
+// Vitest's own formatter, which runs in browsers as well as in Node, so the
+// stories' runs in Chrome use this check too (ADR 0021).
+import { format } from '@vitest/utils/display';
 import { afterEach, beforeEach, vi } from 'vitest';
 
 /**
@@ -20,7 +22,8 @@ method and didn't take the output with takeConsoleCalls.
 export function checkConsole(): void {
   const written = checkedMethods.flatMap((method) =>
     takeConsoleCalls(method).map(
-      (call) => `console.${method}: ${format(...call)}`,
+      (call) =>
+        `console.${method}: ${format(call.map((value) => withStack(value)))}`,
     ),
   );
   if (written.length > 0) {
@@ -45,6 +48,15 @@ export function takeConsoleCalls(method: CheckedMethod): unknown[][] {
   const calls: unknown[][] = [...spy.mock.calls];
   spy.mockClear();
   return calls;
+}
+
+/**
+`value`, unless it's an error, which is given as its stack: where it was raised
+as well as its message, as Node prints an error. The formatter prints an error
+as its name and message alone.
+*/
+function withStack(value: unknown): unknown {
+  return value instanceof Error ? (value.stack ?? String(value)) : value;
 }
 
 // Before each test, the checked methods write to spies instead of the

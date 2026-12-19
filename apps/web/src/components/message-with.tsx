@@ -15,7 +15,14 @@ export function MessageWith({
   element,
   message,
 }: {
+  /**
+  What goes where the message's variable would.
+  */
   readonly element: ReactNode;
+  /**
+  The message, given the text for its variable, as Paraglide's message
+  functions take it.
+  */
   readonly message: (variable: string) => string;
 }): React.JSX.Element {
   const [before, ...after] = message(placeholder).split(placeholder);

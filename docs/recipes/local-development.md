@@ -154,8 +154,10 @@ its API calls, components, utilities, and messages. Code that more
 than one feature uses goes in `components`, `config`, `lib`,
 `messages`, or `styles`. A feature imports only that shared code and
 its own files, and only `app` imports features. Tests sit beside the
-code they test, and the helpers that only tests use go in `testing`.
-An outside package comes in through a seam: a folder in `lib`, such as
+code they test, and the helpers that only tests use go in `testing`. A
+component's stories sit beside it, in `<component>.stories.tsx`
+([ADR 0021](../decisions/0021-stories-in-storybook.md)). An outside
+package comes in through a seam: a folder in `lib`, such as
 `lib/graph-drawing`, which draws graphs with Sigma, or
 `components/ui`, which re-exports Radix Themes
 ([ADR 0018](../decisions/0018-tests-beside-code-and-libraries-behind-seams.md)).
@@ -210,6 +212,26 @@ pages also calls `checkAccessibility`, from the same file, on each
 page before it leaves. A failed test keeps a trace in
 `e2e/test-results`, which
 `pnpm --filter @dubbddb/e2e exec playwright show-trace` replays.
+
+### Stories
+
+`pnpm test-storybook` runs every story in `apps/web` as a test in the
+installed Google Chrome, through Vitest's browser mode, twice: in
+light mode and English, and in dark mode and the pseudo-locale. A
+story fails on an error while it renders, a failed play function, a
+violation that axe finds, or anything written to `console.error` or
+`console.warn`, and a failure's message links to the story in a
+running Storybook. Neither the stack nor the API needs to be running.
+
+`pnpm web:storybook` runs Storybook at
+[http://localhost:6006](http://localhost:6006), and updates it as
+files change, apart from the messages, which it compiles as it starts:
+restart it after changing an `en.json`. Its toolbar switches the theme
+between light and dark, and the locale between English and the
+pseudo-locale, for every story. Each component has a docs page, made
+from its JSDoc and its stories, and the accessibility panel shows what
+axe finds in the story on screen. `pnpm build-storybook` builds the
+static site into `apps/web/storybook-static`, as CI does.
 
 ## Image updates
 

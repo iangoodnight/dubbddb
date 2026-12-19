@@ -17,7 +17,7 @@ describe('the console check', () => {
     expect(() => {
       checkConsole();
     }).toThrow(
-      /console\.error: The pipe broke\.\n{2}console\.warn: Error: A warning/v,
+      /console\.error: The pipe broke\.\n{2}console\.warn: Error: A warning\n\s+at /v,
     );
   });
 

@@ -1,0 +1,63 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as UiKit from './ui-kit.stories.tsx';
+
+<Meta of={UiKit} />
+
+# The UI kit
+
+The web app's components come from Radix Themes
+([ADR 0010](https://github.com/iangoodnight/dubbddb/blob/main/docs/decisions/0010-radix-themes.md)).
+The app imports them from `src/components/ui` alone, one file for each group, so
+the kit is upgraded or replaced there
+([ADR 0018](https://github.com/iangoodnight/dubbddb/blob/main/docs/decisions/0018-tests-beside-code-and-libraries-behind-seams.md)).
+These files only re-export the kit, so they have no stories of their own. This
+page shows each component the way the app uses it.
+
+## Theme
+
+`theme.ts`: one `Theme` wraps every page, in the root document, with the indigo
+accent and the slate grays, the only color scales that `src/styles/global.css`
+loads. Its appearance follows the reader's system: light or dark. The toolbar
+above switches it here and in every story.
+
+## Typography
+
+`typography.ts`: `Heading`, `Text`, and `Link`.
+
+- A page's title is a `Heading` as `h1` at size 8, a section's as `h2` at size
+  6, and a part of a section's as `h3` at size 4.
+- A page's opening paragraph is `Text` as `p` at size 4, in gray where it
+  describes what went wrong. The privacy policy's paragraphs are size 3, the
+  footer's text is size 2, and a note under a value, such as the name a credit
+  was given, is size 1 in gray.
+- A link wraps TanStack Router's `Link` with `asChild`, so the router handles
+  the navigation. A link inside a sentence is always underlined, as axe's
+  `link-in-text-block` rule asks, and the footer's link is gray.
+
+<Canvas of={UiKit.Typography} />
+
+## Layout
+
+`layout.ts`: `Container`, `Section`, `Flex`, and `Box`.
+
+- A page's `main` sits in a `Container`, through `asChild`, with horizontal
+  padding 4 and vertical padding 9: size 2 for a page of text, such as the
+  privacy policy or an error page, and size 3 for a page with tables and the
+  graph, such as a person's.
+- Each character's credits on a person's page are a `Section` at size
+  1.
+- `Flex` and `Box` set out the rest: the graph's legend is a `Flex` that wraps,
+  with gap 4.
+
+## Data
+
+`data-list.ts`, `table.ts`, and `card.ts`.
+
+- A `DataList` holds labeled values, such as a person's other names. The privacy
+  policy's lists are vertical, at size 3.
+- Credits sit in a `Table` with the `surface` variant, and each credit's person
+  in a row header cell.
+- The graph sits in a `Card` at size 1.
+
+<Canvas of={UiKit.Data} />

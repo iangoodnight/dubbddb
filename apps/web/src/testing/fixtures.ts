@@ -1,4 +1,10 @@
-import type { Neighborhood, Person } from '@dubbddb/contracts';
+import {
+  type Neighborhood,
+  type Person,
+  type Problem,
+  type ProblemCode,
+  problemTypes,
+} from '@dubbddb/contracts';
 
 // Fictional people, characters, and works, as in the catalog's own fixtures.
 // Wren voiced Juniper and Kestrel. Ada and Mika voiced Juniper too, in other
@@ -176,3 +182,18 @@ export const wrenNeighborhood: Neighborhood = {
   ],
   options: { allowSelfLoops: false, multi: false, type: 'directed' },
 };
+
+/**
+The problem the API sends for `code`, with a detail in English for developers,
+which no page shows.
+*/
+export function problemFor(code: ProblemCode): Problem {
+  const { status, title } = problemTypes[code];
+  return {
+    code,
+    detail: `A ${code} problem, for the test.`,
+    status,
+    title,
+    type: `/problems/${code.replaceAll('_', '-')}`,
+  };
+}

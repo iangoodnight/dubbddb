@@ -16,7 +16,13 @@ export function NeighborhoodGraph({
   neighborhood,
   personId,
 }: {
+  /**
+  The part of the graph around the person, as their page has it.
+  */
   readonly neighborhood: Neighborhood;
+  /**
+  The id of the person at the graph's center.
+  */
   readonly personId: string;
 }): React.JSX.Element {
   const navigate = useNavigate();

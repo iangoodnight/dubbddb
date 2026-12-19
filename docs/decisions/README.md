@@ -68,3 +68,4 @@ fine.
 | [0018](0018-tests-beside-code-and-libraries-behind-seams.md) | Tests sit beside their code, and outside libraries behind seams                | accepted                            |
 | [0019](0019-production-on-fly.md)                            | Production runs on Fly.io in its own organization, deployed from releases      | accepted                            |
 | [0020](0020-monitoring.md)                                   | Sentry reports errors, and UptimeRobot checks that production answers          | accepted                            |
+| [0021](0021-stories-in-storybook.md)                         | Stories in Storybook build and test the web app's components                   | accepted                            |

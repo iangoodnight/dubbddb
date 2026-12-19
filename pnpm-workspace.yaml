@@ -49,6 +49,12 @@ catalog:
   # Lints the API's OpenAPI document. It ships bundled, with no dependencies.
   '@redocly/cli': 2.91.0
   '@rolldown/plugin-babel': 0.3.2
+  # Storybook builds and tests the web app's components as stories (ADR 0021).
+  # Its framework and addons are released with it, and their versions match.
+  '@storybook/addon-a11y': 11.0.6
+  '@storybook/addon-docs': 11.0.6
+  '@storybook/addon-vitest': 11.0.6
+  '@storybook/react-vite': 11.0.6
   '@tanstack/eslint-plugin-query': 5.108.7
   '@tanstack/eslint-plugin-router': 1.163.0
   # The router's Query integration lists Query's core as a peer dependency. It
@@ -70,10 +76,16 @@ catalog:
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
   '@vitejs/plugin-react': 6.3.1
+  # Runs the stories in Chrome, through Playwright, in Vitest's browser mode.
+  # It is released with Vitest, and the two versions match.
+  '@vitest/browser-playwright': 5.1.2
   # Vitest's coverage provider is released with Vitest, and the two versions
   # match.
   '@vitest/coverage-v8': 5.1.2
   '@vitest/eslint-plugin': 1.6.28
+  # Formats what a test writes to the console, in Node and in browsers alike.
+  # It is released with Vitest, and the two versions match.
+  '@vitest/utils': 5.1.2
   babel-plugin-react-compiler: 1.0.0
   close-with-grace: 2.5.0
   eslint: 10.17.0
@@ -89,6 +101,8 @@ catalog:
   eslint-plugin-pnpm: 1.9.1
   eslint-plugin-react-hooks: 7.1.1
   eslint-plugin-regexp: 3.3.3
+  # Released with Storybook, and its version matches.
+  eslint-plugin-storybook: 11.0.6
   eslint-plugin-unicorn: 80.0.0
   fast-check: 4.11.0
   fastify: 5.12.9
@@ -109,6 +123,9 @@ catalog:
   neo4j-driver: 6.3.2
   openapi-types: 12.1.3
   pg: 8.23.1
+  # @vitest/browser-playwright lists it as a peer dependency. It matches
+  # @playwright/test.
+  playwright: 1.66.0
   # @axe-core/playwright lists it as a peer dependency. It matches
   # @playwright/test.
   playwright-core: 1.66.0
@@ -122,6 +139,8 @@ catalog:
   # Serves the web app's production build on Node: the files in dist/client,
   # and everything else through the server build's fetch handler.
   srvx: 1.0.10
+  # Storybook's core, which its framework and addons list as a peer dependency.
+  storybook: 11.0.6
   turbo: 2.11.14
   # typescript-eslint 8.74 supports TypeScript up to 6.0, so TypeScript 7
   # waits until it does.
@@ -142,12 +161,16 @@ blockExoticSubdeps: true
 
 # Dependency build scripts, each reviewed. lefthook's postinstall would install
 # the git hooks behind the scenes; the root `prepare` script does that in the
-# open instead. The rest arrive through Testcontainers and don't need to run:
-# ssh2 compiles an optional native crypto binding, and cpu-features a native
-# helper for it, both for SSH connections to Docker, which the tests don't make;
-# protobufjs only prints a warning about its dependents' version ranges.
+# open instead. esbuild arrives with Storybook, and its postinstall only fetches
+# its binary when the optional dependency that carries it is missing, and then
+# swaps the binary in for the script that launches it, which finds it as well.
+# The rest arrive through Testcontainers and don't need to run: ssh2 compiles an
+# optional native crypto binding, and cpu-features a native helper for it, both
+# for SSH connections to Docker, which the tests don't make; protobufjs only
+# prints a warning about its dependents' version ranges.
 allowBuilds:
   cpu-features: false
+  esbuild: false
   lefthook: false
   protobufjs: false
   ssh2: false

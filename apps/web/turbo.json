@@ -13,10 +13,19 @@
       ],
       "outputs": ["src/lib/paraglide/**"]
     },
+    // Storybook's static build, which can break while its tests pass.
+    "build-storybook": {
+      "dependsOn": ["messages", "transit"],
+      "outputs": ["storybook-static/**"]
+    },
     "lint": {
       "dependsOn": ["messages", "transit"]
     },
     "test": {
+      "dependsOn": ["messages", "transit"]
+    },
+    // Every story, run as a test in Chrome (ADR 0021).
+    "test-storybook": {
       "dependsOn": ["messages", "transit"]
     },
     "typecheck": {

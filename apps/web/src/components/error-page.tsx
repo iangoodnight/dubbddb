@@ -16,6 +16,9 @@ a page that failed on the server is reported once, as it hydrates (ADR 0020).
 export function ErrorPage({
   error,
 }: {
+  /**
+  What stopped the page: a problem the API answered with, or any other error.
+  */
   readonly error: unknown;
 }): React.JSX.Element {
   useEffect(() => {

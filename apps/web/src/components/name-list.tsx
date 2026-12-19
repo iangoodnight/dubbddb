@@ -5,8 +5,18 @@ A name to list, with the language and script it's written in, and a key that
 tells it apart from the other names.
 */
 export interface ListedName {
+  /**
+  What tells this name apart from the others in the list.
+  */
   readonly id: string;
+  /**
+  The language the name is written in, and its script when that differs from
+  the language's usual one, as a BCP 47 tag such as `ja` or `ja-Latn`.
+  */
   readonly language: string;
+  /**
+  The name, as it's written.
+  */
   readonly name: string;
 }
 
@@ -24,6 +34,9 @@ treat its script correctly (ADR 0006).
 export function NameList({
   names,
 }: {
+  /**
+  The names, in the order the list gives them.
+  */
   readonly names: readonly ListedName[];
 }): React.JSX.Element {
   return (
