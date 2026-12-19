@@ -124,6 +124,41 @@ jobs:
           path: e2e/test-results/
           retention-days: 7
 
+  # The web app's stories, each a test of one component in Chrome, with axe
+  # (ADR 0021), then Storybook's static build, which can break while the tests
+  # pass.
+  storybook:
+    name: storybook
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # to check out the repository
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Vitest drives the runner's own Google Chrome through Playwright, as the
+      # end-to-end tests do, so no browser is downloaded.
+      - name: Run the stories
+        run: pnpm test-storybook
+
+      - name: Build Storybook
+        run: pnpm build-storybook
+
   # The images that staging runs (Dockerfile), built and started against
   # Postgres and Neo4j from the local stack: the migrations, the graph worker,
   # the API, and the web app. The tests cover what the code does; this covers
@@ -153,14 +188,15 @@ jobs:
             --build-arg VITE_API_URL=http://localhost:8080 --tag dubbddb-web .
 
       # .dockerignore leaves out the tests and the helpers that only tests use
-      # (ADR 0018), so neither image holds one. Dependencies ship tests of
-      # their own, which aren't ours to remove.
+      # (ADR 0018), and the stories (ADR 0021), so neither image holds one.
+      # Dependencies ship tests of their own, which aren't ours to remove.
       - name: Check that neither image holds a test
         run: |
           for image in dubbddb-api dubbddb-web; do
             tests=$(docker run --rm --entrypoint find "$image" /app \
               -name node_modules -prune -o \( -name __tests__ \
-              -o -path '*/src/testing' -o -name '*.test.*' \) -print)
+              -o -path '*/src/testing' -o -name '*.test.*' \
+              -o -name '*.stories.*' \) -print)
             if [ -n "$tests" ]; then
               echo "::error::$image holds tests:"
               echo "$tests"
@@ -219,7 +255,7 @@ jobs:
   deploy-staging:
     name: deploy-staging
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, e2e, images, workflows]
+    needs: [check, e2e, images, storybook, workflows]
     runs-on: ubuntu-latest
     # Longer than flyctl's own waits, up to five minutes for the release command
     # and five for each machine it updates, so a slow deploy finishes or fails
