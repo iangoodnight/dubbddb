@@ -60,11 +60,49 @@ pseudo-locale.
 [Local development](docs/recipes/local-development.md#tests) has the
 details.
 
-`pnpm check` and `pnpm test` run through Turborepo, which caches each
+`pnpm check`, `pnpm test`, `pnpm test-storybook`, and
+`pnpm build-storybook` run through Turborepo, which caches each
 package's results in `.turbo/` and reruns a task only when its inputs
 change. Turborepo sends anonymous usage data unless you run
 `pnpm exec turbo telemetry disable` or set
 `TURBO_TELEMETRY_DISABLED=1`.
+
+## Stories
+
+The web app's components are built and tested as stories in Storybook
+([ADR 0021](docs/decisions/0021-stories-in-storybook.md)). A story
+renders one state of one component and is named for it, as in `Empty`
+or `WithFieldErrors`. The first story in a file is the component's
+usual use.
+
+- **What gets a story:** each component in `apps/web/src/components`,
+  for each of its variants and states, and a feature's component that
+  has more than one state or takes input, such as a form, a dialog, a
+  picker, or the graph. Routes, loaders, providers, and hooks get
+  none, and neither do the files in `src/components/ui`, which only
+  re-export the UI kit: its docs page shows how the app uses it.
+- **Where stories sit:** in `<component>.stories.tsx`, beside the
+  component, in CSF 4 (`preview.meta()` and `meta.story()`), with
+  JSDoc on the component and on each of its props.
+  `.storybook/preview.tsx` wraps every story in what every page has,
+  such as the theme, the router, and the locale, so a story never
+  builds its own.
+- **Which test covers what:** logic with many cases belongs to a unit
+  test, and a journey across pages to an end-to-end test. One
+  component in a browser, its layout, focus, and keyboard, belongs to
+  its stories, with a play function for the behavior that matters,
+  such as a form's validation or a pending submit.
+
+`pnpm test-storybook` runs every story as a test in Chrome, twice: in
+light mode and English, and in dark mode and the pseudo-locale. A
+story fails on an error while it renders, a failed play function,
+anything axe finds against WCAG 2.2 at level A or AA or its best
+practices, or anything written to `console.error` or `console.warn`. A
+story that can't pass axe yet sets `parameters.a11y.test` to `'todo'`
+and links its issue. `pnpm web:storybook` runs Storybook at
+[http://localhost:6006](http://localhost:6006), whose toolbar switches
+the theme and the locale, and `pnpm build-storybook` builds it as CI
+does.
 
 ## Dependencies
 
@@ -214,8 +252,9 @@ their signatures, and a squash merge folds them into one.
 A ruleset on `main` enforces this
 ([ADR 0012](docs/decisions/0012-ruleset-on-main.md)): the only merge
 method is a merge commit, the `check`, `e2e`, `images`, `migrations`,
-and `workflows` jobs pass on a branch that is up to date with `main`,
-every review thread is resolved, and every commit is signed. Set up
+`storybook`, and `workflows` jobs pass on a branch that is up to date
+with `main`, every review thread is resolved, and every commit is
+signed. Set up
 [commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
 before you open a pull request: an unsigned commit blocks the merge.
 
