@@ -52,7 +52,8 @@ from both databases and drawn as a graph. The
 ## M1: Curators' beta (0.2.0)
 
 Accounts, editing, and moderation, so the first curators can start
-entering dub credits.
+entering dub credits. Production opened at 0.1.1, at
+https://dubbddb.com, with an empty catalog until the beta.
 
 - ADRs for authentication, the edit and moderation model, and the
   license for contributed data.

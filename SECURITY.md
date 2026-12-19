@@ -1,8 +1,9 @@
 # Security policy
 
 dubbddb is in early development. Its web app and API, backed by
-Postgres and Neo4j, run on staging with fictional data. Production,
-with accounts for the people who curate its data, comes later.
+Postgres and Neo4j, run in production at https://dubbddb.com, with an
+empty catalog, and on staging with fictional data. Accounts for the
+people who curate its data come with the curators' beta.
 
 ## Supported versions
 
