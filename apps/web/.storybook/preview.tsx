@@ -22,6 +22,15 @@ import {
 import '../src/styles/global.css';
 
 /**
+The browser's own `matchMedia` and `Math.random`, which each story's stand-ins
+replace until it ends.
+*/
+const browser = {
+  matchMedia: globalThis.matchMedia.bind(globalThis),
+  random: Math.random.bind(Math),
+};
+
+/**
 The rules that axe checks each story against, by axe's tags: WCAG 2.0, 2.1, and
 2.2 at levels A and AA, and axe's best practices, as the end-to-end tests check
 each page (e2e/test.ts). No axe rule checks one of WCAG 2.2's new level A
@@ -35,6 +44,23 @@ const accessibilityTags = [
   'wcag22aa',
   'best-practice',
 ];
+
+// A linear congruential generator's constants, from Numerical Recipes, and
+// where it starts.
+const randomMultiplier = 1_664_525;
+const randomIncrement = 1_013_904_223;
+const randomModulus = 4_294_967_296;
+const randomSeed = 1;
+
+/**
+The browser's list for `query`, which says that it matches when `doesMatch`
+is true, whatever the browser's own settings.
+*/
+function answering(query: string, doesMatch: boolean): MediaQueryList {
+  return Object.defineProperty(browser.matchMedia(query), 'matches', {
+    value: doesMatch,
+  });
+}
 
 /**
 The theme that the toolbar gives the stories.
@@ -70,8 +96,55 @@ function Providers({
   );
 }
 
+/**
+A stand-in for `Math.random` that returns the same numbers, in the same order,
+each time one is made, so the graph's nodes start, and settle, in the same
+places in every run.
+*/
+function repeatingRandom(): () => number {
+  let state = randomSeed;
+  return () => {
+    state = (state * randomMultiplier + randomIncrement) % randomModulus;
+    return state / randomModulus;
+  };
+}
+
 export default definePreview({
   addons: [addonA11y(), addonDocs()],
+  // Before each story, and again whenever the toolbar changes, the reader's
+  // settings, which the app reads from media queries, come from the preview
+  // (ADR 0021): the color scheme is the toolbar's theme, which the graph's
+  // colors follow too, and the reader asks for less motion, so the graph lays
+  // itself out at once rather than move for two seconds. Math.random repeats
+  // its numbers until the story ends.
+  beforeEach: ({ globals }) => {
+    const settings = new Map([
+      ['(prefers-color-scheme: dark)', appearanceOf(globals) === 'dark'],
+      ['(prefers-reduced-motion: reduce)', true],
+    ]);
+    // Storybook's spies call Math.random themselves, so a spy in its place
+    // calls itself until the stack overflows. Plain functions stand in, and
+    // the browser's own are put back.
+    Object.defineProperty(globalThis, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => {
+        const doesMatch = settings.get(query);
+        return doesMatch === undefined
+          ? browser.matchMedia(query)
+          : answering(query, doesMatch);
+      },
+      writable: true,
+    });
+    Math.random = repeatingRandom();
+    return () => {
+      Object.defineProperty(globalThis, 'matchMedia', {
+        configurable: true,
+        value: browser.matchMedia,
+        writable: true,
+      });
+      Math.random = browser.random;
+    };
+  },
   // The first decorator sits innermost: each story renders inside the
   // providers, inside the theme, in the toolbar's locale.
   decorators: [
