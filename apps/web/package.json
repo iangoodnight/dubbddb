@@ -61,6 +61,7 @@
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
+    "chromatic": "catalog:",
     "jsdom": "catalog:",
     "msw": "catalog:",
     "playwright": "catalog:",
