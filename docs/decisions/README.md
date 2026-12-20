@@ -69,3 +69,4 @@ fine.
 | [0019](0019-production-on-fly.md)                            | Production runs on Fly.io in its own organization, deployed from releases      | accepted                            |
 | [0020](0020-monitoring.md)                                   | Sentry reports errors, and UptimeRobot checks that production answers          | accepted                            |
 | [0021](0021-stories-in-storybook.md)                         | Stories in Storybook build and test the web app's components                   | accepted                            |
+| [0022](0022-visual-tests-in-chromatic.md)                    | Chromatic tests how the stories look, and publishes the Storybook              | accepted                            |
