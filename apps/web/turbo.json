@@ -21,6 +21,10 @@
     "lint": {
       "dependsOn": ["messages", "transit"]
     },
+    // Fails when a component in src/components has no story
+    // (scripts/check-stories.ts). It reads only the package's own files, so
+    // it needs no other task.
+    "lint:stories": {},
     "test": {
       "dependsOn": ["messages", "transit"]
     },
