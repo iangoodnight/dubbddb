@@ -65,6 +65,7 @@
     "playwright": "catalog:",
     "rolldown": "catalog:",
     "storybook": "catalog:",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
