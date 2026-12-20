@@ -20,6 +20,7 @@ import {
   overwriteGetLocale,
 } from '../src/lib/paraglide/runtime.js';
 import '../src/styles/global.css';
+import { modeName, storyModes } from './modes.ts';
 
 /**
 The browser's own `matchMedia` and `Math.random`, which each story's stand-ins
@@ -207,6 +208,13 @@ export default definePreview({
   parameters: {
     // A violation that axe finds fails the story's test (ADR 0021).
     a11y: { options: { runOnly: accessibilityTags }, test: 'error' },
+    // Chromatic snapshots each story in each of the modes that the story
+    // tests run in (ADR 0022). A mode sets the toolbar's globals.
+    chromatic: {
+      modes: Object.fromEntries(
+        storyModes.map((mode) => [modeName(mode), mode]),
+      ),
+    },
   },
   // Every component gets a docs page, made from its JSDoc and its stories.
   tags: ['autodocs'],

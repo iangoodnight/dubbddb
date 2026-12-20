@@ -5,7 +5,13 @@ import { PersonPage } from './person-page.tsx';
 
 const meta = preview.meta({
   component: PersonPage,
-  parameters: { layout: 'fullscreen' },
+  parameters: {
+    // Chromatic compares the page around the graph, but not the graph's
+    // drawing area (`role="img"`): Sigma draws it in WebGL, whose pixels differ
+    // from one GPU and driver to the next (ADR 0022).
+    chromatic: { ignoreSelectors: ['[role="img"]'] },
+    layout: 'fullscreen',
+  },
   title: 'Features/People/PersonPage',
 });
 

@@ -5,6 +5,10 @@ import { GraphSection } from './graph-section.tsx';
 
 const meta = preview.meta({
   component: GraphSection,
+  // Sigma draws the graph in WebGL, whose pixels differ from one GPU and driver
+  // to the next, so Chromatic doesn't snapshot these stories, which stay smoke
+  // tests (ADR 0022).
+  parameters: { chromatic: { disableSnapshot: true } },
   title: 'Features/People/GraphSection',
 });
 
