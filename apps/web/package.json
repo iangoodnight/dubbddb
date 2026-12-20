@@ -10,6 +10,7 @@
     "build-storybook": "storybook build",
     "dev": "vite dev",
     "lint": "eslint --max-warnings 0 .",
+    "lint:stories": "node scripts/check-stories.ts",
     "messages": "paraglide-js compile --silent",
     "prepare": "paraglide-js compile --silent",
     "pseudo-locale": "node scripts/pseudo-locale.ts",
@@ -65,6 +66,7 @@
     "playwright": "catalog:",
     "rolldown": "catalog:",
     "storybook": "catalog:",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
