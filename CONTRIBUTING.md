@@ -111,6 +111,30 @@ and links its issue. `pnpm web:storybook` runs Storybook at
 the theme and the locale, and `pnpm build-storybook` builds it as CI
 does.
 
+On every push to a branch, Chromatic snapshots each story in both of
+those modes, and compares each snapshot with the one last accepted
+([ADR 0022](docs/decisions/0022-visual-tests-in-chromatic.md)). When
+one differs, the commit's `UI Tests` status stays pending until
+someone reviews the change in Chromatic, through the status's link. It
+passes once every change is accepted, and fails if one is denied; the
+next build compares with the accepted snapshot again. The ruleset
+doesn't require the status yet, so accept a pull request's changes
+before merging it: the merge commit carries what its branch accepted
+to `main`. A change merged unaccepted shows up on `main`, and on every
+branch cut from it after, until someone accepts it there. A pull
+request from a fork gets no `UI Tests` status, since only pushes to
+this repository run Chromatic: its changes show up on `main` once it
+merges.
+
+Stories that can't be compared from one build to the next turn
+snapshots off with `parameters.chromatic.disableSnapshot`, with a
+comment saying why, as the graph's stories do: WebGL draws differ from
+one GPU and driver to the next. A story that shows the graph among
+other things ignores its drawing area with
+`parameters.chromatic.ignoreSelectors` instead, and compares the rest.
+[Chromatic](docs/recipes/chromatic.md) covers the project, its token,
+and the free plan's monthly cap.
+
 ## Dependencies
 
 Every dependency version lives in the catalog in

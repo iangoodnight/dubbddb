@@ -55,6 +55,11 @@ Postgres and Neo4j run locally in Docker.
 [Local development](docs/recipes/local-development.md) shows how to
 start them and run the API and the web app.
 
+The web app's
+[published Storybook](https://main--6b2829895b4a2fd6d6969d70.chromatic.com),
+built from `main`, shows its components in each of their states, with
+fictional data.
+
 [CONTRIBUTING.md](CONTRIBUTING.md) explains how work moves from an
 issue to a merged pull request, and the commit format the git hooks
 check.
