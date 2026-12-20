@@ -93,6 +93,13 @@ usual use.
   its stories, with a play function for the behavior that matters,
   such as a form's validation or a pending submit.
 
+`pnpm check` fails when no story or MDX docs page imports a component
+in `apps/web/src/components`: any `.tsx` file there other than a story
+or a test. A component that needs no story, such as a thin wrapper,
+goes in the allowlist in `apps/web/scripts/check-stories.config.ts`,
+with the reason it has none. The check also fails on an entry whose
+component is gone or has a story, and on one that gives no reason.
+
 `pnpm test-storybook` runs every story as a test in Chrome, twice: in
 light mode and English, and in dark mode and the pseudo-locale. A
 story fails on an error while it renders, a failed play function,

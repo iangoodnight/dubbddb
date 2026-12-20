@@ -162,7 +162,10 @@ package comes in through a seam: a folder in `lib`, such as
 `components/ui`, which re-exports Radix Themes
 ([ADR 0018](../decisions/0018-tests-beside-code-and-libraries-behind-seams.md)).
 The lint fails on an import that breaks these rules, and on a file
-outside these folders.
+outside these folders. `pnpm check` also fails on a component in
+`components` that no story or MDX docs page imports, unless
+`apps/web/scripts/check-stories.config.ts` gives the reason it has
+none.
 
 ### Messages
 
