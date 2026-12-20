@@ -1,3 +1,5 @@
+import { expect, within } from 'storybook/test';
+
 import preview from '../../../../.storybook/preview.tsx';
 import { ids, wren, wrenNeighborhood } from '../../../testing/fixtures.ts';
 import { graphDrawn } from '../../../testing/graph.ts';
@@ -24,6 +26,12 @@ export const WithRoles = meta.story({
   args: { neighborhood: wrenNeighborhood, person: wren },
   play: async ({ canvasElement }) => {
     await graphDrawn(canvasElement);
+    // The other names read as drawn the way their text does. The layout can
+    // drop the spaces around the word that joins them, and `innerText`
+    // follows the layout.
+    const otherNames = within(canvasElement).getByRole('definition');
+    // eslint-disable-next-line unicorn/prefer-dom-node-text-content -- Only innerText follows the layout, which is what this compares.
+    await expect(otherNames.innerText).toBe(otherNames.textContent);
   },
 });
 

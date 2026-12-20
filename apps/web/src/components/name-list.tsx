@@ -29,7 +29,9 @@ interface Part {
 /**
 `names`, joined the way the reader's locale joins a list, such as "A, B, and
 C" in English. Each name keeps its own language, so screen readers and fonts
-treat its script correctly (ADR 0006).
+treat its script correctly (ADR 0006). The list is one span, so a flex
+container, such as a data list's value, lays it out as one item and keeps the
+spaces around each separator.
 */
 export function NameList({
   names,
@@ -40,13 +42,13 @@ export function NameList({
   readonly names: readonly ListedName[];
 }): React.JSX.Element {
   return (
-    <>
+    <span>
       {listParts(names, getLocale()).map(({ key, language, text }) => (
         <span key={key} lang={language}>
           {text}
         </span>
       ))}
-    </>
+    </span>
   );
 }
 
