@@ -87,6 +87,8 @@ catalog:
   # It is released with Vitest, and the two versions match.
   '@vitest/utils': 5.1.2
   babel-plugin-react-compiler: 1.0.0
+  # Snapshots the stories in Chromatic and publishes the Storybook (ADR 0022).
+  chromatic: 19.0.0
   close-with-grace: 2.5.0
   eslint: 10.17.0
   eslint-config-prettier: 10.2.0

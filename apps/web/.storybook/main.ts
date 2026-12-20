@@ -9,6 +9,12 @@ while the stories' own code stays far below.
 */
 const chunkSizeWarningLimit = 1_000;
 
+/**
+The API's address in Storybook: the stand-in the tests use (vitest.config.ts).
+Nothing in the stories calls the API, and `.test` names no real host.
+*/
+const apiUrl = 'https://api.dubbddb.test';
+
 export default defineMain({
   addons: [
     '@storybook/addon-a11y',
@@ -39,6 +45,11 @@ export default defineMain({
   viteFinal: (config) =>
     mergeConfig(config, {
       build: { chunkSizeWarningLimit },
+      // The API client checks the environment as it loads (lib/api-client.ts).
+      // Storybook's builds carry the API's address rather than read it from a
+      // .env, which CI and a fresh checkout don't have, so a build is the same
+      // wherever it runs.
+      define: { 'import.meta.env.VITE_API_URL': JSON.stringify(apiUrl) },
       resolve: {
         alias: [
           {

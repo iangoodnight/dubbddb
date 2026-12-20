@@ -234,7 +234,17 @@ between light and dark, and the locale between English and the
 pseudo-locale, for every story. Each component has a docs page, made
 from its JSDoc and its stories, and the accessibility panel shows what
 axe finds in the story on screen. `pnpm build-storybook` builds the
-static site into `apps/web/storybook-static`, as CI does.
+static site into `apps/web/storybook-static`, as CI does, with
+`preview-stats.json`, the graph of modules that Chromatic reads.
+
+Chromatic's visual tests run only in CI, on every push to a branch
+([ADR 0022](../decisions/0022-visual-tests-in-chromatic.md)), and
+[CONTRIBUTING](../../CONTRIBUTING.md#stories) covers reviewing them.
+After the project's first ten builds, a build snapshots only the
+stories that its changes can affect, which TurboSnap traces through
+`preview-stats.json`. Paraglide compiles the messages into a folder
+git ignores, outside what TurboSnap can trace, so a change to the
+messages snapshots every story.
 
 ## Image updates
 

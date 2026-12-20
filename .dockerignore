@@ -29,16 +29,17 @@ infra
 apps/web/src/lib/paraglide
 apps/web/project.inlang/cache
 
-# Tests, the helpers only tests use, and the tests' output (ADR 0018), and the
-# stories, the docs pages in MDX, Storybook's setup, and its build (ADR 0021).
-# The end-to-end package's manifest stays, since the install checks every
-# workspace manifest against the lockfile.
+# Tests, the helpers only tests use, and the tests' output (ADR 0018), the
+# stories, the docs pages in MDX, Storybook's setup, and its build (ADR 0021),
+# and Chromatic's settings (ADR 0022). The end-to-end package's manifest stays,
+# since the install checks every workspace manifest against the lockfile.
 **/__tests__
 **/src/testing
 **/*.stories.tsx
 **/*.mdx
 **/.storybook
 **/storybook-static
+**/chromatic.config.json
 e2e/tests
 **/playwright-report
 **/test-results

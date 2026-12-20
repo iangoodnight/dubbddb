@@ -7,24 +7,16 @@ import {
   type TestProjectInlineConfiguration,
 } from 'vitest/config';
 
-/**
-How a run of the stories renders them: the toolbar's theme and locale.
-*/
-interface StoryRun {
-  readonly locale: 'en' | 'en-XA';
-  readonly theme: 'dark' | 'light';
-}
+import { modeName, type StoryMode, storyModes } from './.storybook/modes.ts';
 
 /**
 A project that runs every story as a test in Chrome (ADR 0021), with the
-toolbar set to `locale` and `theme`. Storybook's plugin turns each story into a
-test, which fails on an error while it renders, a failed play function, or a
-violation that axe finds.
+toolbar set to `mode`'s locale and theme. Storybook's plugin turns each story
+into a test, which fails on an error while it renders, a failed play function,
+or a violation that axe finds.
 */
-function storyProject({
-  locale,
-  theme,
-}: StoryRun): TestProjectInlineConfiguration {
+function storyProject(mode: StoryMode): TestProjectInlineConfiguration {
+  const { locale, theme } = mode;
   return {
     extends: true,
     // Vite looks for the stories' dependencies before the first test runs,
@@ -49,7 +41,7 @@ function storyProject({
         // browser is downloaded.
         provider: playwright({ launchOptions: { channel: 'chrome' } }),
       },
-      name: `stories (${theme}, ${locale})`,
+      name: `stories (${modeName(mode)})`,
       // The console check runs in the browser too.
       setupFiles: ['@dubbddb/testing/console'],
     },
@@ -117,11 +109,10 @@ export default defineConfig({
           setupFiles: ['@dubbddb/testing/console', 'src/testing/setup.ts'],
         },
       },
-      // Each story runs twice: in light mode and English, and in dark mode
-      // and the pseudo-locale, so axe checks contrast in both color schemes
-      // and the pseudo-locale shows any text that isn't a message.
-      storyProject({ locale: 'en', theme: 'light' }),
-      storyProject({ locale: 'en-XA', theme: 'dark' }),
+      // Each story runs once in each of the stories' modes
+      // (.storybook/modes.ts): in light mode and English, and in dark mode and
+      // the pseudo-locale.
+      ...storyModes.map((mode) => storyProject(mode)),
     ],
     restoreMocks: true,
     // Files, and the tests in each, run in a random order, so a test that
