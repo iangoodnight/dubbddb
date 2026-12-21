@@ -3,8 +3,7 @@
 // (docs/decisions/0003-graph-projection.md). A rolled-back write leaves no job,
 // and a committed one always has one. The job carries only the table and the
 // row's id; the worker reads the row's current state when it runs.
-import type { Kysely } from 'kysely';
-import { sql } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 
 const projectedTables = [
   'character',

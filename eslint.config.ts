@@ -557,13 +557,13 @@ export default defineConfig(
   },
   {
     // A merged migration never changes (packages/db/migrations/README.md), so
-    // these two keep the loops they were merged with. Later migrations follow
-    // the rule.
+    // these two keep the loops and the type imports they were merged with.
+    // Later migrations follow the rules.
     files: [
       'packages/db/migrations/0001-catalog.ts',
       'packages/db/migrations/0002-graph-sync.ts',
     ],
-    rules: { 'no-await-in-loop': 'off' },
+    rules: { 'no-await-in-loop': 'off', 'no-restricted-syntax': 'off' },
   },
   {
     // The web app's React code: React's own rules, the rules of hooks with the
