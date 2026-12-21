@@ -1,5 +1,5 @@
 import { createDatabase, inOrder } from '@dubbddb/db';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { sql } from 'kysely';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
@@ -373,7 +373,7 @@ describe('rebuildGraph', () => {
     { timeout: 300_000 },
     async () => {
       await fc.assert(
-        fc.asyncProperty(
+        fc.property(
           fc.array(anyStep, { maxLength: 24, size: 'medium' }),
           fc.integer({ max: 4, min: 1 }),
           async (steps, batchSize) => {
