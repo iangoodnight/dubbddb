@@ -98,7 +98,7 @@ wrapped in brackets, so text that gets cut off shows. Placeholders such as
 `{name}` stay as they are.
 */
 export function pseudoLocalize(pattern: string): string {
-  const parts = pattern.split(/(\{[^\{\}]*\})/v);
+  const parts = pattern.split(/(?<placeholder>\{[^\{\}]*\})/v);
   const text = parts
     .map((part) => (placeholder.test(part) ? part : pseudoLetters(part)))
     .join('');

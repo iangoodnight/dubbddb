@@ -16,7 +16,7 @@ The image that the Fly config at `url` runs.
 */
 async function flyImage(url: URL): Promise<string | undefined> {
   const config = await readFile(url, 'utf8');
-  return /^\s*image = '(?<image>[^']+)'$/mv.exec(config)?.groups?.['image'];
+  return /^[\t ]*image = '(?<image>[^']+)'$/mv.exec(config)?.groups?.['image'];
 }
 
 describe('composeImage', () => {
@@ -41,7 +41,7 @@ describe('composeImage', () => {
       flyImage(flyNeo4j.staging),
       flyImage(flyNeo4j.production),
     ]);
-    const byDigest = stackImage.replace(/:[^@]+@/v, '@');
+    const byDigest = stackImage.replace(/:[^:@]+@/v, '@');
     expect(staging).toBe(byDigest);
     expect(production).toBe(byDigest);
   });
