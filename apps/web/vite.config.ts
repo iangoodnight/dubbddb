@@ -26,7 +26,7 @@ function sentrySourceMaps() {
   return sentryTanstackStart({
     authToken,
     // Errors only: no instrumentation for tracing.
-    autoInstrumentMiddleware: false,
+    autoInstrument: false,
     buildTimeInstrumentation: false,
     // A failed upload costs readable stack traces for one release, not the
     // deploy: the build goes on, and the maps are deleted all the same.

@@ -12,15 +12,15 @@ catalog:
   # The React Compiler runs as a Babel plugin, through @rolldown/plugin-babel.
   # @vitejs/plugin-react can also run a Rust port of the compiler, which is
   # still experimental.
-  '@babel/core': 8.1.7
+  '@babel/core': 8.1.9
   # Records each change to the API and the web app, and writes their changelogs
   # at a release (ADR 0014).
-  '@changesets/cli': 3.1.0
+  '@changesets/cli': 3.2.0
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
   '@commitlint/types': 21.3.0
   '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
-  '@eslint-react/eslint-plugin': 5.30.8
+  '@eslint-react/eslint-plugin': 5.30.9
   '@eslint/js': 10.0.1
   '@eslint/json': 2.1.2
   '@eslint/markdown': 9.0.0
@@ -31,23 +31,23 @@ catalog:
   # dependencies.
   '@fastify/swagger': 9.10.0
   '@fastify/under-pressure': 9.2.2
-  '@goodnight-dev/predicate': 0.7.0
-  '@goodnight-dev/react-hooks': 0.20.1
+  '@goodnight-dev/predicate': 0.8.1
+  '@goodnight-dev/react-hooks': 0.24.2
   '@inlang/paraglide-js': 3.5.1
   '@inlang/plugin-message-format': 4.6.4
   # Drives the installed Google Chrome, so it downloads no browsers.
-  '@playwright/test': 1.66.0
+  '@playwright/test': 1.66.1
   '@radix-ui/themes': 3.3.0
   # Report errors to Sentry from the API and the web app (ADR 0020). They are
   # released together, so they move together.
-  '@sentry/node': 11.27.0
-  '@sentry/tanstackstart-react': 11.27.0
+  '@sentry/node': 11.28.0
+  '@sentry/tanstackstart-react': 11.28.0
   # The person page's graph: Sigma draws it with WebGL, and ForceAtlas2 lays it
   # out in a web worker.
   '@react-sigma/core': 6.0.0
   '@react-sigma/layout-forceatlas2': 6.0.0
   # Lints the API's OpenAPI document. It ships bundled, with no dependencies.
-  '@redocly/cli': 2.91.0
+  '@redocly/cli': 2.97.0
   '@rolldown/plugin-babel': 0.3.2
   # Storybook builds and tests the web app's components as stories (ADR 0021).
   # Its framework and addons are released with it, and their versions match.
@@ -55,25 +55,25 @@ catalog:
   '@storybook/addon-docs': 11.0.6
   '@storybook/addon-vitest': 11.0.6
   '@storybook/react-vite': 11.0.6
-  '@tanstack/eslint-plugin-query': 5.108.7
+  '@tanstack/eslint-plugin-query': 5.108.9
   '@tanstack/eslint-plugin-router': 1.163.0
   # The router's Query integration lists Query's core as a peer dependency. It
   # matches @tanstack/react-query.
-  '@tanstack/query-core': 5.108.7
-  '@tanstack/react-query': 5.108.7
+  '@tanstack/query-core': 5.108.9
+  '@tanstack/react-query': 5.108.9
   # @tanstack/react-start depends on this exact version of the router.
   '@tanstack/react-router': 1.171.0
   '@tanstack/react-router-ssr-query': 1.167.3
   '@tanstack/react-start': 1.170.1
-  '@testcontainers/neo4j': 12.2.2
-  '@testcontainers/postgresql': 12.2.2
+  '@testcontainers/neo4j': 12.2.3
+  '@testcontainers/postgresql': 12.2.3
   # Testing Library's React and jest-dom packages list it as a peer dependency.
   '@testing-library/dom': 10.4.2
   '@testing-library/jest-dom': 8.0.0
   '@testing-library/react': 16.3.3
   '@types/node': 26.6.12
   '@types/pg': 8.23.1
-  '@types/react': 19.3.3
+  '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
   '@vitejs/plugin-react': 6.3.1
   # Runs the stories in Chrome, through Playwright, in Vitest's browser mode.
@@ -88,7 +88,7 @@ catalog:
   '@vitest/utils': 5.1.2
   babel-plugin-react-compiler: 1.0.0
   # Snapshots the stories in Chromatic and publishes the Storybook (ADR 0022).
-  chromatic: 19.0.0
+  chromatic: 19.0.3
   close-with-grace: 2.5.0
   eslint: 10.17.0
   eslint-config-prettier: 10.2.0
@@ -97,17 +97,17 @@ catalog:
   # The eslint-community fork of eslint-plugin-jsx-a11y, whose own releases
   # don't support ESLint 10 yet.
   eslint-plugin-jsx-a11y-x: 0.2.1
-  eslint-plugin-package-json: 1.15.0
+  eslint-plugin-package-json: 1.15.1
   eslint-plugin-perfectionist: 5.14.0
-  eslint-plugin-playwright: 2.12.2
+  eslint-plugin-playwright: 2.12.3
   eslint-plugin-pnpm: 1.9.1
   eslint-plugin-react-hooks: 7.1.1
   eslint-plugin-regexp: 3.3.3
   # Released with Storybook, and its version matches.
-  eslint-plugin-storybook: 11.0.6
+  eslint-plugin-storybook: 11.0.7
   eslint-plugin-unicorn: 81.0.2
   fast-check: 5.0.1
-  fastify: 5.12.9
+  fastify: 5.12.10
   fastify-type-provider-zod: 7.0.0
   graphile-worker: 0.18.1
   graphology: 0.26.0
@@ -116,40 +116,40 @@ catalog:
   graphology-types: 0.24.8
   # ESLint loads eslint.config.ts through jiti.
   jiti: 2.7.0
-  jsdom: 31.2.0
-  kysely: 0.29.9
+  jsdom: 31.3.0
+  kysely: 0.29.10
   kysely-codegen: 0.20.0
-  lefthook: 2.3.2
+  lefthook: 2.3.3
   # Mocks the API for the web app's tests, at the network level.
-  msw: 3.0.10
+  msw: 3.0.11
   neo4j-driver: 6.3.2
   openapi-types: 12.1.3
   pg: 8.23.1
   # @vitest/browser-playwright lists it as a peer dependency. It matches
   # @playwright/test.
-  playwright: 1.66.0
+  playwright: 1.66.1
   # @axe-core/playwright lists it as a peer dependency. It matches
   # @playwright/test.
-  playwright-core: 1.66.0
-  prettier: 3.10.2
+  playwright-core: 1.66.1
+  prettier: 3.10.3
   react: 19.3.1
   react-dom: 19.3.1
   # @rolldown/plugin-babel lists rolldown as a peer dependency. This is the
   # version Vite resolves.
-  rolldown: 1.5.0
-  sigma: 4.1.0
+  rolldown: 1.5.1
+  sigma: 4.1.2
   # Serves the web app's production build on Node: the files in dist/client,
   # and everything else through the server build's fetch handler.
   srvx: 1.0.10
   # Storybook's core, which its framework and addons list as a peer dependency.
-  storybook: 11.0.6
-  turbo: 2.11.14
+  storybook: 11.0.7
+  turbo: 2.11.17
   # typescript-eslint 8.74 supports TypeScript up to 6.0, so TypeScript 7
   # waits until it does.
   typescript: 6.0.3
-  typescript-eslint: 8.75.0
+  typescript-eslint: 8.76.0
   # Vitest needs Vite as a peer dependency.
-  vite: 8.4.2
+  vite: 8.4.4
   vitest: 5.1.2
   yaml: 2.9.1
   zod: 4.6.7
