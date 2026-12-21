@@ -105,7 +105,7 @@ catalog:
   eslint-plugin-regexp: 3.3.3
   # Released with Storybook, and its version matches.
   eslint-plugin-storybook: 11.0.6
-  eslint-plugin-unicorn: 80.0.0
+  eslint-plugin-unicorn: 81.0.2
   fast-check: 4.11.0
   fastify: 5.12.9
   fastify-type-provider-zod: 7.0.0
