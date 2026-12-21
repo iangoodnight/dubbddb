@@ -135,6 +135,24 @@ describe('the graph worker', () => {
     ]);
   });
 
+  it('drops a property when its column is cleared', async () => {
+    const { credit } = await seed();
+    await runJobs(context);
+    const unnamed = await snapshot(graph);
+    await database
+      .updateTable('credit')
+      .set({ creditedAs: 'A. Placeholder' })
+      .where('id', '=', credit)
+      .execute();
+    await runJobs(context);
+    expect(await snapshot(graph)).not.toStrictEqual(unnamed);
+    await sql`
+      update credit set credited_as = null where id = ${credit}
+    `.execute(database);
+    await runJobs(context);
+    expect(await snapshot(graph)).toStrictEqual(unnamed);
+  });
+
   it('deletes a node when its row is deleted, and leaves the others', async () => {
     const { credit } = await seed();
     await runJobs(context);

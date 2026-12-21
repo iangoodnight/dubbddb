@@ -34,8 +34,7 @@ describe('savedLocale', () => {
 
   it('finds nothing without the cookie', () => {
     expect(savedLocale('theme=dark')).toBeUndefined();
-    expect(savedLocale(new Headers().get('cookie'))).toBeUndefined();
-    expect(savedLocale(undefined)).toBeUndefined();
+    expect(savedLocale('')).toBeUndefined();
   });
 
   it("ignores a locale that isn't the site's", () => {

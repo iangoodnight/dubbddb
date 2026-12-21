@@ -43,12 +43,13 @@ export const linkSpecs = {
 
 /**
 A row as the graph holds it: its node's properties, and the ids of the rows its
-links point to, in `linkSpecs` order.
+links point to, in `linkSpecs` order. Neo4j stores no nulls, so a column left
+empty has no property.
 */
 export interface ProjectedRow {
   readonly id: string;
   readonly links: readonly string[];
-  readonly properties: Readonly<Record<string, boolean | null | string>>;
+  readonly properties: Readonly<Record<string, boolean | string>>;
 }
 
 /**
@@ -124,10 +125,20 @@ const rowReaders = {
         : query.where('id', '>', selection.after).limit(selection.limit)
     ).execute();
     return rows.map(
-      ({ characterId, id, personId, productionId, ...properties }) => ({
+      ({
+        characterId,
+        creditedAs,
+        id,
+        personId,
+        productionId,
+        ...properties
+      }) => ({
         id,
         links: [personId, characterId, productionId],
-        properties,
+        properties: {
+          ...properties,
+          ...(creditedAs !== null && { creditedAs }),
+        },
       }),
     );
   },

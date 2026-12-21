@@ -173,13 +173,11 @@ async function run(
   ...scriptArguments: string[]
 ): Promise<void> {
   const child = start(script, options, ...scriptArguments);
-  const code = await new Promise<null | number>((resolve, reject) => {
-    child.on('error', reject);
-    child.on('exit', resolve);
-  });
-  if (code !== 0) {
+  // Rejects if the child can't start.
+  await once(child, 'exit');
+  if (child.exitCode !== 0) {
     throw new Error(
-      `${[script, ...scriptArguments].join(' ')} failed with ${String(code)}.`,
+      `${[script, ...scriptArguments].join(' ')} failed with ${String(child.exitCode)}.`,
     );
   }
 }

@@ -19,7 +19,8 @@ cookie.
 */
 export function readSavedChoiceFromRequests(): void {
   defineCustomServerStrategy(savedChoice, {
-    getLocale: (request) => savedLocale(request?.headers.get('cookie')),
+    // Without the header, the request has no cookies to list.
+    getLocale: (request) => savedLocale(request?.headers.get('cookie') ?? ''),
   });
 }
 
@@ -45,11 +46,9 @@ export function readSavedChoiceInBrowser(): void {
 The locale saved in `cookies`, as a Cookie header or `document.cookie` lists
 them, if it is one of the site's.
 */
-export function savedLocale(
-  cookies: null | string | undefined,
-): Locale | undefined {
+export function savedLocale(cookies: string): Locale | undefined {
   const saved = cookies
-    ?.split(';')
+    .split(';')
     .map((cookie) => cookie.trim().split('='))
     .find(([name]) => name === cookieName)?.[1];
   return isLocale(saved) ? saved : undefined;
