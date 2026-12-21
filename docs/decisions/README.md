@@ -64,9 +64,10 @@ fine.
 | [0014](0014-changesets-and-one-version.md)                   | Changesets record each change, and the API and the web app share one version   | accepted                            |
 | [0015](0015-contributed-data-under-cc0.md)                   | Contributed data is released under CC0 1.0                                     | accepted                            |
 | [0016](0016-accounts-and-sign-in.md)                         | Better Auth in the API signs people in by GitHub, Discord, or an emailed code  | accepted                            |
-| [0017](0017-edits-review-and-history.md)                     | Every change is a cited edit, reviewed unless trusted, and kept as revisions   | accepted                            |
+| [0017](0017-edits-review-and-history.md)                     | Every change is a cited edit, reviewed unless trusted, and kept as revisions   | accepted, partly superseded by 0023 |
 | [0018](0018-tests-beside-code-and-libraries-behind-seams.md) | Tests sit beside their code, and outside libraries behind seams                | accepted                            |
 | [0019](0019-production-on-fly.md)                            | Production runs on Fly.io in its own organization, deployed from releases      | accepted                            |
 | [0020](0020-monitoring.md)                                   | Sentry reports errors, and UptimeRobot checks that production answers          | accepted                            |
 | [0021](0021-stories-in-storybook.md)                         | Stories in Storybook build and test the web app's components                   | accepted                            |
 | [0022](0022-visual-tests-in-chromatic.md)                    | Chromatic tests how the stories look, and publishes the Storybook              | accepted                            |
+| [0023](0023-removals-a-person-asks-for.md)                   | A removal or correction that a person asks for clears the history too          | accepted                            |

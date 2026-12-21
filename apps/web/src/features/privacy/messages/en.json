@@ -12,7 +12,7 @@
   "privacyBrowserTerm": "In your browser",
   "privacyCatalog": "The catalog lists people credited on anime dubs: their names, in their native script, romanized, or as a stage name, and the roles they’re credited with. Curators cite their sources: the dubs themselves, official announcements and release pages, and people’s own public statements.",
   "privacyCatalogHeading": "People in the catalog",
-  "privacyCatalogRequests": "If you’re in the catalog, you can ask for an entry about you to be corrected or removed: write to {email}, and say which entry, and what’s wrong. You’ll have an answer within 30 days. The catalog is public and free for anyone to copy (CC0 1.0), so dubbddb can change only its own copy, not copies others made before.",
+  "privacyCatalogRequests": "If you’re in the catalog, you can ask for an entry about you to be corrected or removed: write to {email}, and say which entry, and what’s wrong. You’ll have an answer within 30 days. An entry removed at your request leaves the history of the catalog’s edits too, which keeps who made each edit, when, why, and from which sources, but not what it said about you. A correction you ask for, such as removing a former name, can clear the old value from the history as well. The catalog is public and free for anyone to copy (CC0 1.0), so dubbddb can change only its own copy, not copies others made before.",
   "privacyChanges": "This page changes with dubbddb, and the date at the top says when it last did.",
   "privacyChangesHeading": "Changes",
   "privacyCodes": "Sign-in codes, stored only as hashes and deleted once used or expired; and invitations, with who sent them and the address they went to.",
