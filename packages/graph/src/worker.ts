@@ -1,14 +1,8 @@
 import type { Database } from '@dubbddb/db';
+import type { Logger, Runner, TaskList } from 'graphile-worker';
+import { run, runOnce } from 'graphile-worker';
 import type { Kysely } from 'kysely';
 import type { Driver } from 'neo4j-driver';
-
-import {
-  type Logger,
-  run,
-  type Runner,
-  runOnce,
-  type TaskList,
-} from 'graphile-worker';
 
 import { rebuildGraph } from './rebuild.ts';
 import { parseGraphSyncJob, syncEntity } from './sync.ts';

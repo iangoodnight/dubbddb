@@ -1,3 +1,6 @@
+// Sizes Sigma's container, which can't draw without a height.
+import '@react-sigma/core/lib/style.css';
+
 import { SigmaContainer, useRegisterEvents, useSigma } from '@react-sigma/core';
 import { useWorkerLayoutForceAtlas2 } from '@react-sigma/layout-forceatlas2';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
@@ -8,14 +11,9 @@ import {
   usePrefersReducedMotion,
   useTheme,
 } from '../preferences/preferences.ts';
-import {
-  buildGraph,
-  type DrawingEdge,
-  type DrawingNode,
-  type NodeAttributes,
-} from './graph.ts';
-// Sizes Sigma's container, which can't draw without a height.
-import '@react-sigma/core/lib/style.css';
+
+import type { DrawingEdge, DrawingNode, NodeAttributes } from './graph.ts';
+import { buildGraph } from './graph.ts';
 
 // How long, in milliseconds, the layout moves the nodes before it settles.
 const layoutDuration = 2_000;

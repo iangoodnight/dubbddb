@@ -1,4 +1,5 @@
-import { auth, type Driver, driver } from 'neo4j-driver';
+import type { Driver } from 'neo4j-driver';
+import { auth, driver } from 'neo4j-driver';
 
 /**
 Where Neo4j listens, and the account to connect as.

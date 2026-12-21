@@ -1,6 +1,5 @@
-import type { FastifyRequest } from 'fastify';
-
 import { readerHeaders } from '@dubbddb/contracts';
+import type { FastifyRequest } from 'fastify';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 

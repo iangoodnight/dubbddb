@@ -1,12 +1,6 @@
+import type { Problem, ProblemCode } from '@dubbddb/contracts';
+import { HttpStatus, isClientError, problemTypes } from '@dubbddb/contracts';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
-
-import {
-  HttpStatus,
-  isClientError,
-  type Problem,
-  type ProblemCode,
-  problemTypes,
-} from '@dubbddb/contracts';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 
 /**

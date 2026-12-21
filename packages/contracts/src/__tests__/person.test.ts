@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Person, personSchema } from '../person.ts';
+import type { Person } from '../person.ts';
+import { personSchema } from '../person.ts';
 
 const person: Person = {
   aliases: [

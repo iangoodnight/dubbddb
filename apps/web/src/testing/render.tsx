@@ -4,7 +4,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { render, type RenderResult } from '@testing-library/react';
+import type { RenderResult } from '@testing-library/react';
+import { render } from '@testing-library/react';
 
 import { Theme } from '../components/ui/theme.ts';
 

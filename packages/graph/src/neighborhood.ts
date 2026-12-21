@@ -1,12 +1,11 @@
-import type { Driver } from 'neo4j-driver';
-
-import {
-  type EdgeAttributes,
-  type Neighborhood,
-  type NeighborhoodEdge,
-  type NeighborhoodNode,
-  neighborhoodNodeSchema,
+import type {
+  EdgeAttributes,
+  Neighborhood,
+  NeighborhoodEdge,
+  NeighborhoodNode,
 } from '@dubbddb/contracts';
+import { neighborhoodNodeSchema } from '@dubbddb/contracts';
+import type { Driver } from 'neo4j-driver';
 import { z } from 'zod';
 
 import { cypher } from './cypher.ts';

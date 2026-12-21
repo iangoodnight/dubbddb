@@ -1,17 +1,15 @@
-import type { Database, Kysely } from '@dubbddb/db';
-import type { Driver } from '@dubbddb/graph';
-
+import type { Person } from '@dubbddb/contracts';
 import {
   HttpStatus,
   neighborhoodSchema,
-  type Person,
   personSchema,
 } from '@dubbddb/contracts';
+import type { Database, Kysely } from '@dubbddb/db';
+import type { Driver } from '@dubbddb/graph';
 import { readNeighborhood } from '@dubbddb/graph';
 import { z } from 'zod';
 
 import type { App } from './app.ts';
-
 import { jsonResponse, problemResponse, problemResponses } from './openapi.ts';
 import { sendProblem } from './problems.ts';
 

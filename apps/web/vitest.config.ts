@@ -2,12 +2,11 @@ import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
 import path from 'node:path';
-import {
-  defineConfig,
-  type TestProjectInlineConfiguration,
-} from 'vitest/config';
+import type { TestProjectInlineConfiguration } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
-import { modeName, type StoryMode, storyModes } from './.storybook/modes.ts';
+import type { StoryMode } from './.storybook/modes.ts';
+import { modeName, storyModes } from './.storybook/modes.ts';
 
 /**
 A project that runs every story as a test in Chrome (ADR 0021), with the

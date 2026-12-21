@@ -1,9 +1,7 @@
+import { HttpStatus, isSuccessful } from '@dubbddb/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-import { HttpStatus, isSuccessful } from '@dubbddb/contracts';
-
 import type { App } from './app.ts';
-
 import { sendProblem } from './problems.ts';
 
 declare module 'fastify' {

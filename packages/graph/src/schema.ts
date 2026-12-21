@@ -1,6 +1,5 @@
-import type { Driver } from 'neo4j-driver';
-
 import { inOrder } from '@dubbddb/db';
+import type { Driver } from 'neo4j-driver';
 
 /**
 The read model's node labels, one for each catalog entity that the graph

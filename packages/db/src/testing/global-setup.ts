@@ -1,6 +1,5 @@
-import type { TestProject } from 'vitest/node';
-
 import { startPostgres } from '@dubbddb/testing';
+import type { TestProject } from 'vitest/node';
 
 import { migrate } from '../migrator.ts';
 

@@ -1,11 +1,7 @@
 import { takeConsoleCalls } from '@dubbddb/testing/console';
 import { RouterProvider } from '@tanstack/react-router';
-import {
-  render,
-  type RenderOptions,
-  type RenderResult,
-  screen,
-} from '@testing-library/react';
+import type { RenderOptions, RenderResult } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../../../lib/api-client.ts';

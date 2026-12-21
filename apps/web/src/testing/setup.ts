@@ -1,8 +1,10 @@
 import '@testing-library/jest-dom/vitest';
+
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 
 import { overwriteGetLocale } from '../lib/paraglide/runtime.js';
+
 import { api, requests } from './api-mock.ts';
 
 declare global {

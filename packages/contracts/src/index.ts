@@ -1,4 +1,5 @@
-export { type HealthReport, healthReportSchema } from './health.ts';
+export type { HealthReport } from './health.ts';
+export { healthReportSchema } from './health.ts';
 export {
   HttpStatus,
   isClientError,
@@ -7,19 +8,18 @@ export {
   isServerError,
   isSuccessful,
 } from './http-status.ts';
-export {
-  type EdgeAttributes,
-  type Neighborhood,
-  type NeighborhoodEdge,
-  type NeighborhoodNode,
-  neighborhoodNodeSchema,
-  neighborhoodSchema,
-  type NodeAttributes,
+export type {
+  EdgeAttributes,
+  Neighborhood,
+  NeighborhoodEdge,
+  NeighborhoodNode,
+  NodeAttributes,
 } from './neighborhood.ts';
-export { type Person, personSchema } from './person.ts';
+export { neighborhoodNodeSchema, neighborhoodSchema } from './neighborhood.ts';
+export type { Person } from './person.ts';
+export { personSchema } from './person.ts';
+export type { Problem, ProblemCode } from './problem.ts';
 export {
-  type Problem,
-  type ProblemCode,
   problemCodes,
   problemCodeSchema,
   problemSchema,

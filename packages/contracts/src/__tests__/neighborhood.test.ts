@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Neighborhood, neighborhoodSchema } from '../neighborhood.ts';
+import type { Neighborhood } from '../neighborhood.ts';
+import { neighborhoodSchema } from '../neighborhood.ts';
 
 const ids = {
   character: '0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a01',

@@ -1,32 +1,32 @@
 import type { Database, Kysely } from '@dubbddb/db';
 import type { Driver } from '@dubbddb/graph';
-
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import underPressure from '@fastify/under-pressure';
-import Fastify, {
-  type FastifyBaseLogger,
-  type FastifyInstance,
-  type RawReplyDefaultExpression,
-  type RawRequestDefaultExpression,
-  type RawServerDefault,
+import type {
+  FastifyBaseLogger,
+  FastifyInstance,
+  RawReplyDefaultExpression,
+  RawRequestDefaultExpression,
+  RawServerDefault,
 } from 'fastify';
+import Fastify from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   serializerCompiler,
   validatorCompiler,
-  type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
 
-import type { LogLevel } from './environment.ts';
-
 import { applyConventions } from './conventions.ts';
+import type { LogLevel } from './environment.ts';
 import { healthRoute } from './health.ts';
 import { describeRoutes } from './openapi.ts';
 import { peopleRoutes } from './people.ts';
 import { handleError, handlePressure } from './problems.ts';
-import { readerAddress, type ReaderOptions } from './readers.ts';
+import type { ReaderOptions } from './readers.ts';
+import { readerAddress } from './readers.ts';
 
 /**
 The Fastify app, typed for Zod schemas.

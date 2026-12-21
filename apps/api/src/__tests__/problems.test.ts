@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
-import { type App, type AppOptions, buildApp } from '../app.ts';
+import type { App, AppOptions } from '../app.ts';
+import { buildApp } from '../app.ts';
 import { problemResponses } from '../openapi.ts';
 import { handlePressure } from '../problems.ts';
 

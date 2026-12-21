@@ -1,17 +1,11 @@
 import type { Database } from '@dubbddb/db';
+import { isRecord } from '@goodnight-dev/predicate';
 import type { Kysely } from 'kysely';
 import type { Driver } from 'neo4j-driver';
 
-import { isRecord } from '@goodnight-dev/predicate';
-
 import { cypher } from './cypher.ts';
-import {
-  graphEntities,
-  type GraphEntity,
-  linkSpecs,
-  type ProjectedRow,
-  readRows,
-} from './projection.ts';
+import type { GraphEntity, ProjectedRow } from './projection.ts';
+import { graphEntities, linkSpecs, readRows } from './projection.ts';
 
 /**
 What a sync job carries: a catalog table and a row's id, nothing more.

@@ -1,9 +1,5 @@
-import {
-  type Neighborhood,
-  neighborhoodSchema,
-  type Person,
-  personSchema,
-} from '@dubbddb/contracts';
+import type { Neighborhood, Person } from '@dubbddb/contracts';
+import { neighborhoodSchema, personSchema } from '@dubbddb/contracts';
 
 import { getFromApi } from '../../../lib/api-client.ts';
 

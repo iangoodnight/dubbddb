@@ -1,8 +1,5 @@
-import {
-  type MonitoringSettings,
-  type SentryOptions,
-  sentryOptions,
-} from './options.ts';
+import type { MonitoringSettings, SentryOptions } from './options.ts';
+import { sentryOptions } from './options.ts';
 
 /**
 Fetches Sentry's SDK, a chunk of its own.

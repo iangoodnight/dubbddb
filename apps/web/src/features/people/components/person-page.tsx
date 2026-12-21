@@ -1,5 +1,4 @@
 import type { Neighborhood, Person } from '@dubbddb/contracts';
-
 import { Link as RouterLink } from '@tanstack/react-router';
 import { useId } from 'react';
 
@@ -10,7 +9,9 @@ import { Table } from '../../../components/ui/table.ts';
 import { Heading, Link, Text } from '../../../components/ui/typography.ts';
 import { m } from '../../../lib/paraglide/messages.js';
 import { getLocale } from '../../../lib/paraglide/runtime.js';
-import { type Role, type RoleCredit, rolesOf } from '../utils/roles.ts';
+import type { Role, RoleCredit } from '../utils/roles.ts';
+import { rolesOf } from '../utils/roles.ts';
+
 import { GraphSection } from './graph-section.tsx';
 
 const roleNames = {

@@ -2,6 +2,7 @@ import preview from '../../../../.storybook/preview.tsx';
 import { Box } from '../../../components/ui/layout.ts';
 import { ids, wrenNeighborhood } from '../../../testing/fixtures.ts';
 import { graphDrawn } from '../../../testing/graph.ts';
+
 import { NeighborhoodGraph } from './neighborhood-graph.tsx';
 
 const meta = preview.meta({

@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { HttpStatus } from '../http-status.ts';
-import {
-  type Problem,
-  problemCodes,
-  problemSchema,
-  problemTypes,
-} from '../problem.ts';
+import type { Problem } from '../problem.ts';
+import { problemCodes, problemSchema, problemTypes } from '../problem.ts';
 
 const notFound: Problem = {
   code: 'not_found',

@@ -1,12 +1,12 @@
-import type { EagerResult } from 'neo4j-driver';
-
 import { createDatabase, inOrder } from '@dubbddb/db';
 import { sql } from 'kysely';
+import type { EagerResult } from 'neo4j-driver';
 import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
 import { cypher } from '../cypher.ts';
 import { createGraph } from '../driver.ts';
-import { type GraphSyncJob, syncEntity } from '../sync.ts';
+import type { GraphSyncJob } from '../sync.ts';
+import { syncEntity } from '../sync.ts';
 import { reset, runJobs, snapshot } from '../testing/support.ts';
 
 const databaseUrl = inject('databaseUrl');

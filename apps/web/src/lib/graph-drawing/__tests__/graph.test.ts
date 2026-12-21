@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildGraph, type DrawingEdge, type DrawingNode } from '../graph.ts';
+import type { DrawingEdge, DrawingNode } from '../graph.ts';
+import { buildGraph } from '../graph.ts';
 
 // A clickable node, and a smaller one without a label.
 const nodes = [

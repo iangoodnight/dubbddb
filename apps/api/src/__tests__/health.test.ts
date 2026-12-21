@@ -7,15 +7,16 @@ import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 import underPressure from '@fastify/under-pressure';
 import Fastify from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   serializerCompiler,
   validatorCompiler,
-  type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
-import { type AppOptions, buildApp } from '../app.ts';
+import type { AppOptions } from '../app.ts';
+import { buildApp } from '../app.ts';
 import { healthRoute } from '../health.ts';
 import { handleError, handlePressure } from '../problems.ts';
 import { healthCheckTimeout } from '../testing/support.ts';

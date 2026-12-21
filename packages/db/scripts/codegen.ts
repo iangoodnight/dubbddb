@@ -6,6 +6,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { migrate } from '../src/migrator.ts';
+
 import { generateSchemaTypes, schemaTypesPath } from './schema-types.ts';
 
 const container = await startPostgres();

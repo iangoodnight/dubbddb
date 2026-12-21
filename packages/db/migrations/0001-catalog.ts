@@ -1,7 +1,8 @@
 // The catalog from docs/decisions/0002-catalog-model.md: a credit joins a
 // person, a character, and a production, and a production is one language
 // version of a work. Every credit cites at least one source.
-import { type Kysely, sql } from 'kysely';
+import type { Kysely } from 'kysely';
+import { sql } from 'kysely';
 
 export async function up(database: Kysely<unknown>): Promise<void> {
   // A BCP 47 tag: a language, then an optional script and region, such as

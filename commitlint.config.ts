@@ -1,4 +1,5 @@
-import { RuleConfigSeverity, type UserConfig } from '@commitlint/types';
+import type { UserConfig } from '@commitlint/types';
+import { RuleConfigSeverity } from '@commitlint/types';
 
 /**
 The longest header, the length git and GitHub show on one line.

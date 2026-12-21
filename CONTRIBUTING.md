@@ -172,6 +172,11 @@ conventions are worth knowing before the linters point them out:
 - **Numbers:** every number gets a name, as a `const` or as the key of
   an object literal. Only -1, 0, and 1 go without one. HTTP status
   codes come from `HttpStatus` in `@dubbddb/contracts`.
+- **Imports:** side effects come first, then packages, then parent
+  modules, then siblings, with a blank line between the groups. Types
+  are imported and exported in statements of their own: a module's
+  `import type` comes right before the import of its values.
+  `pnpm lint:fix` puts imports in order, but doesn't split them.
 - **Complexity:** a function's cyclomatic complexity is at most 10,
   its blocks nest at most three deep, callbacks nest at most four
   deep, and a `try` block branches at most twice, in tests too. Split

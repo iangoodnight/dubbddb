@@ -1,6 +1,7 @@
 import { Link as RouterLink } from '@tanstack/react-router';
 
 import { m } from '../lib/paraglide/messages.js';
+
 import { Container } from './ui/layout.ts';
 import { Heading, Link, Text } from './ui/typography.ts';
 

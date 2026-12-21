@@ -1,18 +1,16 @@
-import type { Database, Kysely } from '@dubbddb/db';
-import type { Driver } from '@dubbddb/graph';
-
+import type { HealthReport } from '@dubbddb/contracts';
 import {
-  type HealthReport,
   healthReportSchema,
   HttpStatus,
   problemSchema,
 } from '@dubbddb/contracts';
+import type { Database, Kysely } from '@dubbddb/db';
 import { pingDatabase } from '@dubbddb/db';
+import type { Driver } from '@dubbddb/graph';
 import { pingGraph } from '@dubbddb/graph';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import type { App } from './app.ts';
-
 import { jsonMediaType, jsonResponse, problemResponses } from './openapi.ts';
 import { problemMediaType } from './problems.ts';
 

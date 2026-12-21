@@ -1,7 +1,9 @@
-import { type Kysely, sql } from 'kysely';
+import type { Kysely } from 'kysely';
+import { sql } from 'kysely';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
-import { createDatabase, type Database } from '../database.ts';
+import type { Database } from '../database.ts';
+import { createDatabase } from '../database.ts';
 import {
   checkDeferredConstraints,
   rolledBack,

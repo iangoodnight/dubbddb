@@ -1,5 +1,4 @@
 import type { Problem, ProblemCode } from '@dubbddb/contracts';
-
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../api-client.ts';
