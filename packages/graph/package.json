@@ -13,8 +13,7 @@
     "migrate": "node --env-file-if-exists=../../.env scripts/migrate.ts",
     "rebuild": "node --env-file-if-exists=../../.env scripts/rebuild.ts",
     "test": "vitest run --coverage",
-    "typecheck": "tsc --project tsconfig.json",
-    "worker": "node --env-file-if-exists=../../.env scripts/worker.ts"
+    "typecheck": "tsc --project tsconfig.json"
   },
   "dependencies": {
     "@dubbddb/contracts": "workspace:*",
