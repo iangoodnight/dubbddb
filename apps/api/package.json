@@ -12,7 +12,8 @@
     "openapi": "node scripts/openapi.ts",
     "start": "node --env-file-if-exists=../../.env src/server.ts",
     "test": "vitest run --coverage",
-    "typecheck": "tsc --project tsconfig.json"
+    "typecheck": "tsc --project tsconfig.json",
+    "worker": "node --env-file-if-exists=../../.env src/worker.ts"
   },
   "dependencies": {
     "@dubbddb/contracts": "workspace:*",

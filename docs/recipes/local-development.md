@@ -76,7 +76,9 @@ Every write to the catalog queues a job, in the same transaction, to
 copy that row into Neo4j. `pnpm graph:worker` runs the worker that
 does the copying, and keeps running until you stop it;
 `pnpm graph:worker --once` works through the queue and exits. After
-loading the fixtures, run it once to fill the graph.
+loading the fixtures, run it once to fill the graph. A job that fails
+is retried later, and shows in the worker's output; with `SENTRY_DSN`
+set, as in staging and production, it's also reported to Sentry.
 
 The jobs share graphile-worker's `graph` queue, which runs one job at
 a time even when several workers are running. A job copies its row as

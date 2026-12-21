@@ -29,7 +29,7 @@
     "format:write": "prettier --write .",
     "graph:migrate": "pnpm --filter @dubbddb/graph run migrate",
     "graph:rebuild": "pnpm --filter @dubbddb/graph run rebuild",
-    "graph:worker": "pnpm --filter @dubbddb/graph run worker",
+    "graph:worker": "pnpm --filter @dubbddb/api run worker",
     "lint": "turbo run lint lint:openapi lint:root lint:stories",
     "lint:fix": "eslint --max-warnings 0 --fix .",
     "lint:root": "eslint --max-warnings 0 --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' .",

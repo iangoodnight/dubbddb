@@ -4,9 +4,14 @@ export default defineConfig({
   test: {
     coverage: {
       // The package's own code: tests, their helpers, and scripts aren't
-      // measured, and neither is server.ts, which only reads the environment
-      // and starts the app that the tests build.
-      exclude: ['src/**/__tests__/**', 'src/server.ts', 'src/testing/**'],
+      // measured, and neither are server.ts and worker.ts, which only read the
+      // environment and start what the tests build and run.
+      exclude: [
+        'src/**/__tests__/**',
+        'src/server.ts',
+        'src/testing/**',
+        'src/worker.ts',
+      ],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
       // What the tests covered when coverage started, rounded down to a whole
