@@ -231,8 +231,8 @@ function isNotModified(header: string | undefined, tag: string): boolean {
   if (header.trim() === '*') {
     return true;
   }
-  for (const [, candidate] of header.matchAll(/(?:W\/)?"([^"]*)"/gv)) {
-    if (candidate === tag) {
+  for (const { groups } of header.matchAll(/(?:W\/)?"(?<candidate>[^"]*)"/gv)) {
+    if (groups?.['candidate'] === tag) {
       return true;
     }
   }
