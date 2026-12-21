@@ -1,9 +1,8 @@
-import type { GraphConnection } from '@dubbddb/graph';
-import type { TestProject } from 'vitest/node';
-
 import { migrate } from '@dubbddb/db';
+import type { GraphConnection } from '@dubbddb/graph';
 import { createGraph } from '@dubbddb/graph';
 import { startNeo4j, startPostgres } from '@dubbddb/testing';
+import type { TestProject } from 'vitest/node';
 
 declare module 'vitest' {
   export interface ProvidedContext {

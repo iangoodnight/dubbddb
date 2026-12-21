@@ -9,11 +9,11 @@ import {
   startMonitoring,
   stopMonitoring,
 } from '../lib/monitoring/monitoring.ts';
+import type { Report } from '../lib/monitoring/testing.ts';
 import {
   flushReports,
   hasIntegration,
   keepReportsIn,
-  type Report,
 } from '../lib/monitoring/testing.ts';
 
 const database = createDatabase(inject('databaseUrl'));

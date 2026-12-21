@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { reportError } from '../lib/monitoring/browser.ts';
 import { m } from '../lib/paraglide/messages.js';
 import { isUnexpected, problemMessage } from '../lib/problems.ts';
+
 import { Container } from './ui/layout.ts';
 import { Heading, Link, Text } from './ui/typography.ts';
 

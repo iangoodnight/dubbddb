@@ -389,6 +389,24 @@ export default defineConfig(
       'no-param-reassign': ['error', { props: true }],
       'no-promise-executor-return': 'error',
       'no-proto': 'error',
+      // Types are imported and exported in statements of their own, as
+      // typescript-eslint's fixes write them. Its rules also accept braces that
+      // mix types with values, so this one doesn't.
+      'no-restricted-syntax': [
+        'error',
+        {
+          message:
+            'Import types in a statement of their own: import type { ... }.',
+          selector:
+            'ImportDeclaration[importKind!="type"] > ImportSpecifier[importKind="type"]',
+        },
+        {
+          message:
+            'Export types in a statement of their own: export type { ... }.',
+          selector:
+            'ExportNamedDeclaration[exportKind!="type"] > ExportSpecifier[exportKind="type"]',
+        },
+      ],
       'no-return-assign': ['error', 'always'],
       'no-script-url': 'error',
       'no-self-compare': 'error',
@@ -410,6 +428,26 @@ export default defineConfig(
       ],
       'object-shorthand': 'error',
       'operator-assignment': 'error',
+      // Side effects come first, in the order written, then packages, parents,
+      // and siblings, with a blank line between the groups. A module's types
+      // come right before its values.
+      'perfectionist/sort-imports': [
+        'error',
+        {
+          fallbackSort: { type: 'type-import-first' },
+          groups: [
+            ['side-effect', 'side-effect-style'],
+            ['builtin', 'external'],
+            'internal',
+            'parent',
+            ['sibling', 'index'],
+            'ts-equals-import',
+            'unknown',
+          ],
+          order: 'asc',
+          type: 'natural',
+        },
+      ],
       // A callback is an arrow function, even one that uses `this`.
       'prefer-arrow-callback': ['error', { allowUnboundThis: false }],
       'prefer-exponentiation-operator': 'error',
@@ -519,13 +557,13 @@ export default defineConfig(
   },
   {
     // A merged migration never changes (packages/db/migrations/README.md), so
-    // these two keep the loops they were merged with. Later migrations follow
-    // the rule.
+    // these two keep the loops and the type imports they were merged with.
+    // Later migrations follow the rules.
     files: [
       'packages/db/migrations/0001-catalog.ts',
       'packages/db/migrations/0002-graph-sync.ts',
     ],
-    rules: { 'no-await-in-loop': 'off' },
+    rules: { 'no-await-in-loop': 'off', 'no-restricted-syntax': 'off' },
   },
   {
     // The web app's React code: React's own rules, the rules of hooks with the

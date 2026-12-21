@@ -3,6 +3,7 @@ import { createRouter } from '@tanstack/react-router';
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
 
 import { ErrorPage } from '../components/error-page.tsx';
+
 import { routeTree } from './routeTree.gen.ts';
 
 /**

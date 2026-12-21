@@ -1,9 +1,9 @@
+import type { Locale } from '../lib/paraglide/runtime.js';
 import {
   cookieName,
   defineCustomClientStrategy,
   defineCustomServerStrategy,
   isLocale,
-  type Locale,
 } from '../lib/paraglide/runtime.js';
 
 /**

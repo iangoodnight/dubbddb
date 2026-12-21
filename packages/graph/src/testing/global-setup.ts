@@ -1,7 +1,6 @@
-import type { TestProject } from 'vitest/node';
-
 import { migrate } from '@dubbddb/db';
 import { startNeo4j, startPostgres } from '@dubbddb/testing';
+import type { TestProject } from 'vitest/node';
 
 import type { GraphConnection } from '../driver.ts';
 

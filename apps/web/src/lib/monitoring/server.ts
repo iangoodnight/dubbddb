@@ -1,11 +1,7 @@
 import * as Sentry from '@sentry/tanstackstart-react';
 
-import {
-  type Integrations,
-  type MonitoringSettings,
-  sentryOptions,
-  withoutSessions,
-} from './options.ts';
+import type { Integrations, MonitoringSettings } from './options.ts';
+import { sentryOptions, withoutSessions } from './options.ts';
 
 /**
 Starts reporting the web server's errors to Sentry when `settings.dsn` is set

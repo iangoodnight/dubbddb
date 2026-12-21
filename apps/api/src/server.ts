@@ -6,8 +6,10 @@ import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 
 import packageJson from '../package.json' with { type: 'json' };
+
 import { buildApp } from './app.ts';
-import { parseEnvironment, type Settings } from './environment.ts';
+import type { Settings } from './environment.ts';
+import { parseEnvironment } from './environment.ts';
 import {
   releaseName,
   startMonitoring,

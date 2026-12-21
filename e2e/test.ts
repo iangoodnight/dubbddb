@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { test as base, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
 
 import peoplePseudo from '../apps/web/src/features/people/messages/en-XA.json' with { type: 'json' };
 import peopleEnglish from '../apps/web/src/features/people/messages/en.json' with { type: 'json' };

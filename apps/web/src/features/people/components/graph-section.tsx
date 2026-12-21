@@ -1,5 +1,4 @@
 import type { Neighborhood } from '@dubbddb/contracts';
-
 import { ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 
@@ -7,7 +6,8 @@ import { Card } from '../../../components/ui/card.ts';
 import { Box, Flex } from '../../../components/ui/layout.ts';
 import { Text } from '../../../components/ui/typography.ts';
 import { m } from '../../../lib/paraglide/messages.js';
-import { nodeColors, type NodeKind } from '../utils/graph.ts';
+import type { NodeKind } from '../utils/graph.ts';
+import { nodeColors } from '../utils/graph.ts';
 
 // Sigma and the layout load with the graph, after the page hydrates, so the
 // server's HTML and the page's first script don't carry them.

@@ -3,6 +3,7 @@ import { expect, within } from 'storybook/test';
 import preview from '../../../../.storybook/preview.tsx';
 import { ids, wren, wrenNeighborhood } from '../../../testing/fixtures.ts';
 import { graphDrawn } from '../../../testing/graph.ts';
+
 import { PersonPage } from './person-page.tsx';
 
 const meta = preview.meta({

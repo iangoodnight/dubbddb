@@ -1,5 +1,6 @@
 import { runMigrations } from 'graphile-worker';
-import { type Kysely, sql } from 'kysely';
+import type { Kysely } from 'kysely';
+import { sql } from 'kysely';
 import {
   DEFAULT_MIGRATION_LOCK_TABLE,
   DEFAULT_MIGRATION_TABLE,
@@ -8,7 +9,8 @@ import { afterAll, describe, expect, inject, it } from 'vitest';
 
 import { catalogFixtures } from '../../fixtures/catalog.ts';
 import { loadFixtures } from '../../fixtures/load.ts';
-import { createDatabase, type Database } from '../database.ts';
+import type { Database } from '../database.ts';
+import { createDatabase } from '../database.ts';
 import { inOrder } from '../in-order.ts';
 import { createMigrator, migrate } from '../migrator.ts';
 import { rolledBack } from '../testing/transactions.ts';

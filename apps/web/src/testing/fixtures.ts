@@ -1,10 +1,10 @@
-import {
-  type Neighborhood,
-  type Person,
-  type Problem,
-  type ProblemCode,
-  problemTypes,
+import type {
+  Neighborhood,
+  Person,
+  Problem,
+  ProblemCode,
 } from '@dubbddb/contracts';
+import { problemTypes } from '@dubbddb/contracts';
 
 // Fictional people, characters, and works, as in the catalog's own fixtures.
 // Wren voiced Juniper and Kestrel. Ada and Mika voiced Juniper too, in other

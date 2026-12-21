@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DrawingNode } from '../../../../lib/graph-drawing/graph.ts';
-
 import { ids, wrenNeighborhood } from '../../../../testing/fixtures.ts';
 import { drawNeighborhood, nodeColors } from '../graph.ts';
 

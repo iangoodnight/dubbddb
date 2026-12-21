@@ -1,15 +1,12 @@
-import type { Kysely } from 'kysely';
-
 import { Logger, runMigrations } from 'graphile-worker';
-import {
-  FileMigrationProvider,
-  type MigrationResult,
-  Migrator,
-} from 'kysely/migration';
+import type { Kysely } from 'kysely';
+import type { MigrationResult } from 'kysely/migration';
+import { FileMigrationProvider, Migrator } from 'kysely/migration';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
-import { createDatabase, type Database } from './database.ts';
+import type { Database } from './database.ts';
+import { createDatabase } from './database.ts';
 
 /**
 Passes on graphile-worker's warnings and errors, and drops the rest.

@@ -1,6 +1,7 @@
 import preview from '../../../../.storybook/preview.tsx';
 import { ids, wren, wrenNeighborhood } from '../../../testing/fixtures.ts';
 import { graphDrawn } from '../../../testing/graph.ts';
+
 import { GraphSection } from './graph-section.tsx';
 
 const meta = preview.meta({

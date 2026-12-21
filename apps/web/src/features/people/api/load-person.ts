@@ -1,16 +1,11 @@
-import {
-  type Neighborhood,
-  type Person,
-  personSchema,
-} from '@dubbddb/contracts';
-import {
-  type QueryClient,
-  queryOptions,
-  useSuspenseQuery,
-} from '@tanstack/react-query';
+import type { Neighborhood, Person } from '@dubbddb/contracts';
+import { personSchema } from '@dubbddb/contracts';
+import type { QueryClient } from '@tanstack/react-query';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 
 import { ApiError } from '../../../lib/api-client.ts';
+
 import { fetchNeighborhood, fetchPerson } from './person.ts';
 
 /**

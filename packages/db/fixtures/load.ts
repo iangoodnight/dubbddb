@@ -1,9 +1,8 @@
 import type { Kysely } from 'kysely';
 
 import type { Database } from '../src/database.ts';
-import type { CreditRole, PersonAliasKind, WorkMedium } from '../src/schema.ts';
-
 import { inOrder } from '../src/in-order.ts';
+import type { CreditRole, PersonAliasKind, WorkMedium } from '../src/schema.ts';
 
 export interface FixtureCharacter {
   readonly key: string;

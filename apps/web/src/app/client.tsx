@@ -4,6 +4,7 @@ import { hydrateRoot } from 'react-dom/client';
 
 import { parseEnvironment } from '../config/environment.ts';
 import { monitorBrowser } from '../lib/monitoring/browser.ts';
+
 import { readSavedChoiceInBrowser } from './locale.ts';
 
 // Start's client entry, with monitoring started before the page hydrates, so

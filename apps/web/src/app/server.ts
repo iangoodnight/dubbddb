@@ -4,6 +4,7 @@ import { parseEnvironment } from '../config/environment.ts';
 import { readServerEnvironment } from '../config/server-environment.ts';
 import { monitorServer, reportServerError } from '../lib/monitoring/server.ts';
 import { paraglideMiddleware } from '../lib/paraglide/server.js';
+
 import { readSavedChoiceFromRequests } from './locale.ts';
 import { bareDomainRedirect, withNoindex } from './server-responses.ts';
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import '../src/styles/global.css';
 
 import addonA11y from '@storybook/addon-a11y';
 import addonDocs from '@storybook/addon-docs';
@@ -10,6 +10,7 @@ import {
   createRouter,
   RouterContextProvider,
 } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 
 import { Theme } from '../src/components/ui/theme.ts';
@@ -19,7 +20,7 @@ import {
   isLocale,
   overwriteGetLocale,
 } from '../src/lib/paraglide/runtime.js';
-import '../src/styles/global.css';
+
 import { modeName, storyModes } from './modes.ts';
 
 /**

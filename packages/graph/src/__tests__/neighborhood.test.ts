@@ -5,9 +5,8 @@ import type {
   NodeAttributes,
 } from '@dubbddb/contracts';
 import type { Database } from '@dubbddb/db';
-import type { Kysely } from 'kysely';
-
 import { createDatabase } from '@dubbddb/db';
+import type { Kysely } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import {
   afterAll,

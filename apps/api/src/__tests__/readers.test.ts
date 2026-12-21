@@ -3,9 +3,9 @@ import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
+import type { App } from '../app.ts';
+import { buildApp } from '../app.ts';
 import type { ReaderOptions } from '../readers.ts';
-
-import { type App, buildApp } from '../app.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));

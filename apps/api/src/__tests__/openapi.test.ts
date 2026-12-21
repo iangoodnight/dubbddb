@@ -1,9 +1,9 @@
 import { HttpStatus } from '@dubbddb/contracts';
 import Fastify from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   serializerCompiler,
   validatorCompiler,
-  type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';

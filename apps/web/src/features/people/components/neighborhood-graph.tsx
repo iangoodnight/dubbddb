@@ -1,5 +1,4 @@
 import type { Neighborhood } from '@dubbddb/contracts';
-
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 

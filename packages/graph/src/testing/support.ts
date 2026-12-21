@@ -1,8 +1,8 @@
 import type { Database } from '@dubbddb/db';
-import type { Driver } from 'neo4j-driver';
-
 import { Logger } from 'graphile-worker';
-import { type Kysely, sql } from 'kysely';
+import type { Kysely } from 'kysely';
+import { sql } from 'kysely';
+import type { Driver } from 'neo4j-driver';
 
 import { applySchema } from '../schema.ts';
 import { runGraphJobs } from '../worker.ts';

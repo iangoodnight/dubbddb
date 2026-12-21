@@ -1,4 +1,5 @@
 import preview from '../../.storybook/preview.tsx';
+
 import { NameList } from './name-list.tsx';
 
 const meta = preview.meta({

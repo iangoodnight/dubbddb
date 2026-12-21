@@ -1,6 +1,5 @@
-import type { EagerResult } from 'neo4j-driver';
-
 import { createDatabase } from '@dubbddb/db';
+import type { EagerResult } from 'neo4j-driver';
 import {
   afterAll,
   beforeEach,

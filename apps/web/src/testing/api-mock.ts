@@ -1,5 +1,7 @@
-import { HttpStatus, type Problem, type ProblemCode } from '@dubbddb/contracts';
-import { http, HttpResponse, type JsonBodyType } from 'msw';
+import type { Problem, ProblemCode } from '@dubbddb/contracts';
+import { HttpStatus } from '@dubbddb/contracts';
+import type { JsonBodyType } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import { ids, problemFor, wren, wrenNeighborhood } from './fixtures.ts';

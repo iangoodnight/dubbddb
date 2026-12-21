@@ -1,16 +1,12 @@
+import type { Database } from '@dubbddb/db';
+import { inOrder } from '@dubbddb/db';
 import type { Kysely } from 'kysely';
-
-import { type Database, inOrder } from '@dubbddb/db';
-import { type Driver, type EagerResult, int, type Integer } from 'neo4j-driver';
+import type { Driver, EagerResult, Integer } from 'neo4j-driver';
+import { int } from 'neo4j-driver';
 
 import { cypher } from './cypher.ts';
-import {
-  graphEntities,
-  type GraphEntity,
-  linkSpecs,
-  type ProjectedRow,
-  readRows,
-} from './projection.ts';
+import type { GraphEntity, ProjectedRow } from './projection.ts';
+import { graphEntities, linkSpecs, readRows } from './projection.ts';
 import { applySchema } from './schema.ts';
 
 /**

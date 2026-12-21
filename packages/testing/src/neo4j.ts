@@ -1,7 +1,5 @@
-import {
-  Neo4jContainer,
-  type StartedNeo4jContainer,
-} from '@testcontainers/neo4j';
+import type { StartedNeo4jContainer } from '@testcontainers/neo4j';
+import { Neo4jContainer } from '@testcontainers/neo4j';
 
 import { composeImage } from './compose.ts';
 

@@ -1,14 +1,12 @@
-import type { z } from 'zod';
-
 import { problemSchema } from '@dubbddb/contracts';
 import swagger from '@fastify/swagger';
 import {
   jsonSchemaTransform,
   jsonSchemaTransformObject,
 } from 'fastify-type-provider-zod';
+import type { z } from 'zod';
 
 import type { App } from './app.ts';
-
 import { problemMediaType } from './problems.ts';
 
 /**

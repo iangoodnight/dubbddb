@@ -1,11 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
-
 import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
 } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 
 import { NotFound } from '../../components/not-found.tsx';
 import { SiteFooter } from '../../components/site-footer.tsx';

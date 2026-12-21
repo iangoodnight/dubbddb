@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { type HealthReport, healthReportSchema } from '../health.ts';
+import type { HealthReport } from '../health.ts';
+import { healthReportSchema } from '../health.ts';
 
 const report: HealthReport = {
   databases: { neo4j: 'up', postgres: 'up' },

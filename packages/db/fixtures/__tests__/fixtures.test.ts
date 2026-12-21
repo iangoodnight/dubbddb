@@ -6,7 +6,8 @@ import {
   rolledBack,
 } from '../../src/testing/transactions.ts';
 import { catalogFixtures } from '../catalog.ts';
-import { type Fixtures, loadFixtures } from '../load.ts';
+import type { Fixtures } from '../load.ts';
+import { loadFixtures } from '../load.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const fixtures: Fixtures = catalogFixtures;
