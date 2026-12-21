@@ -173,8 +173,9 @@ conventions are worth knowing before the linters point them out:
   an object literal. Only -1, 0, and 1 go without one. HTTP status
   codes come from `HttpStatus` in `@dubbddb/contracts`.
 - **Complexity:** a function's cyclomatic complexity is at most 10,
-  its blocks nest at most three deep, and callbacks nest at most four
-  deep, in tests too. Split a function that grows past these.
+  its blocks nest at most three deep, callbacks nest at most four
+  deep, and a `try` block branches at most twice, in tests too. Split
+  a function that grows past these.
 - **Loops that await:** `await` inside a loop is an error. Steps that
   must run one at a time, such as rows that later rows point to or
   statements in one transaction, go through `inOrder` from

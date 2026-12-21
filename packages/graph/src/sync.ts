@@ -86,7 +86,8 @@ async function writeNode(
         delete stale
       }
       merge (${target}:${label} {id: ${linkId}})
-      merge (node)-[:${type}]->(${target})`;
+      merge (node)-[:${type}]->(${target})
+    `;
   });
   await graph.executeQuery(
     [
