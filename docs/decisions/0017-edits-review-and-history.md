@@ -1,6 +1,8 @@
 # 0017. Every change is a cited edit, reviewed unless trusted, and kept as revisions
 
-- Status: accepted
+- Status: accepted, its rules on history and reverts for removals and
+  corrections that a person asks for superseded by
+  [0023](0023-removals-a-person-asks-for.md)
 - Date: 2026-12-13
 
 ## Context
