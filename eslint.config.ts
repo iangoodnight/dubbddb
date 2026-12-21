@@ -192,7 +192,7 @@ export default defineConfig(
       tseslint.configs.stylisticTypeChecked,
       unicorn.configs.all,
       perfectionist.configs['recommended-natural'],
-      regexp.configs.recommended,
+      regexp.configs.all,
       eslintComments.recommended,
     ],
     files: ['**/*.{ts,tsx}'],
@@ -454,11 +454,22 @@ export default defineConfig(
       'prefer-numeric-literals': 'error',
       'prefer-object-has-own': 'error',
       'prefer-object-spread': 'error',
-      // eslint-plugin-regexp's preset turns this on; RegExp() around a regex
+      // eslint-plugin-regexp's full set turns this on; RegExp() around a regex
       // literal is redundant too.
       'prefer-regex-literals': ['error', { disallowRedundantWrapping: true }],
       'prefer-template': 'error',
       radix: 'error',
+      // A character that could be escaped either way is escaped as \u{A9},
+      // never as \xA9, as unicorn/prefer-unicode-code-point-escapes asks. At
+      // its default, this rule asks for \xA9 instead, so neither form passed.
+      'regexp/hexadecimal-escape': ['error', 'never'],
+      // An escape's digits are uppercase, as unicorn/escape-case asks. This
+      // rule also reads a pattern passed to RegExp() as a string, where that
+      // one sees only text.
+      'regexp/letter-case': [
+        'error',
+        { hexadecimalEscape: 'uppercase', unicodeEscape: 'uppercase' },
+      ],
       // Every regular expression uses the v flag, Unicode sets mode, which
       // also checks its syntax more strictly than the u flag.
       'require-unicode-regexp': ['error', { requireFlag: 'v' }],
@@ -534,25 +545,13 @@ export default defineConfig(
     },
   },
   {
-    // The rules in eslint-plugin-regexp's full set, beyond its recommended
-    // preset, that find nothing in this code. The others find code to change,
-    // so they aren't on yet.
+    // eslint-plugin-regexp's full set is on too, so a rule that an update adds
+    // is on from the start. These two would report a missing v flag a second
+    // time, after the core require-unicode-regexp, which already requires it.
     files: ['**/*.{ts,tsx}'],
     rules: {
-      'regexp/grapheme-string-literal': 'error',
-      'regexp/hexadecimal-escape': 'error',
-      'regexp/no-control-character': 'error',
-      'regexp/no-octal': 'error',
-      'regexp/no-standalone-backslash': 'error',
-      'regexp/prefer-escape-replacement-dollar-char': 'error',
-      'regexp/prefer-named-backreference': 'error',
-      'regexp/prefer-named-replacement': 'error',
-      'regexp/prefer-quantifier': 'error',
-      'regexp/prefer-regexp-exec': 'error',
-      'regexp/prefer-regexp-test': 'error',
-      'regexp/prefer-result-array-groups': 'error',
-      'regexp/unicode-escape': 'error',
-      'regexp/unicode-property': 'error',
+      'regexp/require-unicode-regexp': 'off',
+      'regexp/require-unicode-sets-regexp': 'off',
     },
   },
   {

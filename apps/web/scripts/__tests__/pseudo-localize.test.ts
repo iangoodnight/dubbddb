@@ -17,7 +17,9 @@ const messageFiles = import.meta.glob<unknown>('../../src/**/messages/*.json', {
 // The folders that hold the app's messages, from the package's root.
 const messageFolders = Object.keys(messageFiles)
   .filter((file) => file.endsWith('/en.json'))
-  .map((file) => file.replace(/^\.\.\/\.\.\/(.+)\/en\.json$/v, '$1'));
+  .map((file) =>
+    file.replace(/^\.\.\/\.\.\/(?<folder>.+)\/en\.json$/v, '$<folder>'),
+  );
 
 function messagesIn(folder: string, locale: string) {
   const file = `../../${folder}/${locale}.json`;
@@ -83,7 +85,8 @@ describe('the message files', () => {
 
   it('are all listed in the inlang project', () => {
     const listed = settings['plugin.inlang.messageFormat'].pathPattern.map(
-      (pattern) => pattern.replace(/^\.\/(.+)\/\{locale\}\.json$/v, '$1'),
+      (pattern) =>
+        pattern.replace(/^\.\/(?<folder>.+)\/\{locale\}\.json$/v, '$<folder>'),
     );
     expect(new Set(listed)).toStrictEqual(new Set(messageFolders));
   });
