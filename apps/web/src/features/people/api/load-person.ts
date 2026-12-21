@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 
-import { ApiProblem } from '../../../lib/api-client.ts';
+import { ApiError } from '../../../lib/api-client.ts';
 import { fetchNeighborhood, fetchPerson } from './person.ts';
 
 /**
@@ -45,7 +45,7 @@ export async function loadPerson(
     const [person] = await Promise.all(queries);
     return person;
   } catch (error) {
-    if (error instanceof ApiProblem && error.problem.code === 'not_found') {
+    if (error instanceof ApiError && error.problem.code === 'not_found') {
       throw notFound();
     }
     throw error;

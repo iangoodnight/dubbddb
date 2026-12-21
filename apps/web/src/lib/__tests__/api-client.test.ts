@@ -11,7 +11,7 @@ import {
   requests,
 } from '../../testing/api-mock.ts';
 import { ids, wren } from '../../testing/fixtures.ts';
-import { ApiProblem, getFromApi } from '../api-client.ts';
+import { ApiError, getFromApi } from '../api-client.ts';
 
 // Outside Start, the server's request isn't there to read, so each test says
 // what its header holds. Left alone, it holds nothing.
@@ -75,7 +75,7 @@ describe('getFromApi', () => {
     const error = await caught(
       getFromApi(`/v1/people/${ids.mika}`, personSchema),
     );
-    expect(error).toBeInstanceOf(ApiProblem);
+    expect(error).toBeInstanceOf(ApiError);
     expect(error).toHaveProperty('problem', problem);
   });
 

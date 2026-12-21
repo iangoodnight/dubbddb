@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ApiProblem } from '../../../../lib/api-client.ts';
+import { ApiError } from '../../../../lib/api-client.ts';
 import { m } from '../../../../lib/paraglide/messages.js';
 import { failWith } from '../../../../testing/api-mock.ts';
 import { ids } from '../../../../testing/fixtures.ts';
@@ -73,7 +73,7 @@ describe("a person's route", () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: m.errorTitle() }),
     ).toBeInTheDocument();
-    expect(caught).toStrictEqual([new ApiProblem(problem)]);
+    expect(caught).toStrictEqual([new ApiError(problem)]);
     // While in development, the router also warns about the failed match.
     expect(takeConsoleCalls('warn')).toStrictEqual([
       [expect.stringMatching(/^Warning: Error in route match: /v)],
