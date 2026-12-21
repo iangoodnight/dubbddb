@@ -2,11 +2,11 @@ import type { Problem, ProblemCode } from '@dubbddb/contracts';
 
 import { describe, expect, it } from 'vitest';
 
-import { ApiProblem } from '../api-client.ts';
+import { ApiError } from '../api-client.ts';
 import { m } from '../paraglide/messages.js';
 import { isUnexpected, problemMessage } from '../problems.ts';
 
-function problem(code: ProblemCode): ApiProblem {
+function problem(code: ProblemCode): ApiError {
   const details: Problem = {
     code,
     detail: 'In English, for developers.',
@@ -14,7 +14,7 @@ function problem(code: ProblemCode): ApiProblem {
     title: 'Problem',
     type: '/problems/test',
   };
-  return new ApiProblem(details);
+  return new ApiError(details);
 }
 
 describe('problemMessage', () => {

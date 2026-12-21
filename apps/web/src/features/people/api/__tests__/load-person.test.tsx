@@ -3,7 +3,7 @@ import { isNotFound } from '@tanstack/react-router';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { ApiProblem } from '../../../../lib/api-client.ts';
+import { ApiError } from '../../../../lib/api-client.ts';
 import { apiUrl, failWith, requests } from '../../../../testing/api-mock.ts';
 import { ids, wren, wrenNeighborhood } from '../../../../testing/fixtures.ts';
 import { loadPerson, usePersonData } from '../load-person.ts';
@@ -64,7 +64,7 @@ describe('loadPerson', () => {
   it('passes on any other problem', async () => {
     failWith('unavailable');
     const error = await caught(loadPerson(new QueryClient(), ids.wren));
-    expect(error).toBeInstanceOf(ApiProblem);
+    expect(error).toBeInstanceOf(ApiError);
   });
 });
 

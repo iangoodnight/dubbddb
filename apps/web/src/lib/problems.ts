@@ -1,6 +1,6 @@
 import type { ProblemCode } from '@dubbddb/contracts';
 
-import { ApiProblem } from './api-client.ts';
+import { ApiError } from './api-client.ts';
 import { m } from './paraglide/messages.js';
 
 /**
@@ -21,7 +21,7 @@ What to tell the reader about `error`: the message for its problem code when
 the API sent one, and the message for an unexpected error otherwise.
 */
 export function problemMessage(error: unknown): string {
-  return error instanceof ApiProblem
+  return error instanceof ApiError
     ? problemMessages[error.problem.code]()
     : m.problemUnexpected();
 }
@@ -41,6 +41,6 @@ problem the reader's own request explains.
 */
 export function isUnexpected(error: unknown): boolean {
   return !(
-    error instanceof ApiProblem && expectedProblems.has(error.problem.code)
+    error instanceof ApiError && expectedProblems.has(error.problem.code)
   );
 }

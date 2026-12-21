@@ -17,10 +17,10 @@ export default defineConfig({
       // What the tests cover, rounded down to a whole percent, so it can't
       // slip. Raise them as the tests cover more.
       thresholds: {
-        branches: 28,
+        branches: 60,
         functions: 87,
-        lines: 83,
-        statements: 84,
+        lines: 87,
+        statements: 88,
       },
     },
     // One Postgres container serves the whole run. The first start can take a

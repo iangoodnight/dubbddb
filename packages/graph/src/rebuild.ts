@@ -111,7 +111,8 @@ async function writeBatch(
     const target = `target${String(index)}`;
     return cypher`
       merge (${target}:${label} {id: row.links[${String(index)}]})
-      merge (node)-[:${type}]->(${target})`;
+      merge (node)-[:${type}]->(${target})
+    `;
   });
   await graph.executeQuery(
     [

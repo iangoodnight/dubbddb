@@ -58,12 +58,8 @@ const options: AppOptions = {
 Sends `GET /health` to an app built with `overrides`.
 */
 async function checkHealth(overrides: Partial<AppOptions> = {}) {
-  const app = await buildApp({ ...options, ...overrides });
-  try {
-    return await app.inject({ method: 'GET', url: '/health' });
-  } finally {
-    await app.close();
-  }
+  await using app = await buildApp({ ...options, ...overrides });
+  return await app.inject({ method: 'GET', url: '/health' });
 }
 
 describe('GET /health', () => {

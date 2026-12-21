@@ -25,26 +25,21 @@ if (missing.length > 0) {
   process.exitCode = 1;
 } else {
   const connectionString = settings.DATABASE_URL ?? '';
-  const database = createDatabase(connectionString);
-  const graph = createGraph({
+  await using database = createDatabase(connectionString);
+  await using graph = createGraph({
     password: settings.NEO4J_PASSWORD ?? '',
     url: settings.NEO4J_URI ?? '',
     username: settings.NEO4J_USERNAME ?? '',
   });
-  try {
-    await applySchema(graph);
-    if (process.argv.includes('--once')) {
-      await runGraphJobs({ connectionString, database, graph });
-    } else {
-      const runner = await startGraphWorker({
-        connectionString,
-        database,
-        graph,
-      });
-      await runner.promise;
-    }
-  } finally {
-    await graph.close();
-    await database.destroy();
+  await applySchema(graph);
+  if (process.argv.includes('--once')) {
+    await runGraphJobs({ connectionString, database, graph });
+  } else {
+    const runner = await startGraphWorker({
+      connectionString,
+      database,
+      graph,
+    });
+    await runner.promise;
   }
 }

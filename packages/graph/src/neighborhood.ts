@@ -41,7 +41,8 @@ const neighborhoodQuery = cypher`
       work: work {.*, kind: 'work'}
     }) as credits
   }
-  return center {.*, kind: 'person'} as center, credits`;
+  return center {.*, kind: 'person'} as center, credits
+`;
 
 /**
 A node as the query returns it, made into a node of the neighborhood: its id

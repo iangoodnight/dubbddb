@@ -3,7 +3,12 @@ import { readdir } from 'node:fs/promises';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
 import { createDatabase } from '../database.ts';
-import { createMigrator, migrate, migrationFolder } from '../migrator.ts';
+import {
+  createMigrator,
+  migrate,
+  migrateToLatest,
+  migrationFolder,
+} from '../migrator.ts';
 import { rolledBack } from '../testing/transactions.ts';
 
 const database = createDatabase(inject('databaseUrl'));
@@ -52,5 +57,16 @@ describe('migrate', () => {
 
   it('does nothing once the database is up to date', async () => {
     await expect(migrate(inject('databaseUrl'))).resolves.toStrictEqual([]);
+  });
+});
+
+describe('migrateToLatest', () => {
+  it('throws when migrating fails, with the cause', async () => {
+    // Nothing listens on port 1.
+    await using unreachable = createDatabase('postgres://127.0.0.1:1/none');
+    await expect(migrateToLatest(unreachable)).rejects.toMatchObject({
+      cause: { code: 'ECONNREFUSED' },
+      message: 'Migrating the database failed.',
+    });
   });
 });

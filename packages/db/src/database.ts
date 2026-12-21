@@ -21,8 +21,8 @@ export interface DatabaseOptions {
 }
 
 /**
-Connects to Postgres through a connection pool. Call `destroy()` on the
-result to close the pool.
+Connects to Postgres through a connection pool. Declare the result with
+`await using`, or call `destroy()` on it, to close the pool.
 
 Postgres names things in snake_case and TypeScript in camelCase (ADR 0008).
 Kysely's CamelCasePlugin converts the names in queries the builder makes, and

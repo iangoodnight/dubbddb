@@ -190,7 +190,7 @@ export default defineConfig(
       eslint.configs.recommended,
       tseslint.configs.strictTypeChecked,
       tseslint.configs.stylisticTypeChecked,
-      unicorn.configs.recommended,
+      unicorn.configs.all,
       perfectionist.configs['recommended-natural'],
       regexp.configs.recommended,
       eslintComments.recommended,
@@ -427,6 +427,9 @@ export default defineConfig(
       'symbol-description': 'error',
       'unicode-bom': 'error',
 
+      // Names in comments keep their own spelling, as GitHub does. Words all in
+      // one case are left alone, since they may be commands or code.
+      'unicorn/comment-content': ['error', { checkUniformCase: false }],
       // unicorn's version of the core rule, which stays off above. It also
       // asks for an if statement that only assigns to be an assignment.
       'unicorn/logical-assignment-operators': [
@@ -443,13 +446,59 @@ export default defineConfig(
         'error',
         { number: { groupLength: 3, minimumDigits: 4 } },
       ],
+      // A try block branches at most twice, so it's plain what it guards. The
+      // rule's own limit, 1, allows no branch, not even a ??.
+      'unicorn/try-complexity': ['error', { max: 3 }],
       yoda: 'error',
     },
   },
   {
-    // The rules in unicorn's and eslint-plugin-regexp's full sets, beyond their
-    // recommended presets, that find nothing in this code. The others in the
-    // full sets find code to change, so they aren't on yet.
+    // unicorn's full set is on, so a rule that an update adds is on from the
+    // start. These don't fit this code.
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      // Asks for braces and a return once an arrow function's body spans
+      // lines, which Prettier decides.
+      'unicorn/consistent-arrow-return-style': 'off',
+      // Holds every name to one pattern, where naming-convention, above, has a
+      // format for each kind of name.
+      'unicorn/id-match': 'off',
+      // A package's index.ts re-exports what the package offers, and
+      // src/components/ui the UI kit (ADR 0018).
+      'unicorn/no-barrel-files': 'off',
+      // Reports the DOM's own names, such as className.
+      'unicorn/no-keyword-prefix': 'off',
+      // Comments here are wrapped by hand.
+      'unicorn/no-manually-wrapped-comments': 'off',
+      // Asks for a variable between a new object and the one thing read from
+      // it, as in `new Date().toISOString()`.
+      'unicorn/no-unreadable-new-expression': 'off',
+      // Node 26 has what these ask for, but TypeScript checks the code against
+      // ES2025, which doesn't describe it, and the web app's browsers don't all
+      // have it.
+      'unicorn/prefer-error-is-error': 'off',
+      'unicorn/prefer-iterator-concat': 'off',
+      'unicorn/prefer-temporal': 'off',
+      'unicorn/prefer-uint8array-base64': 'off',
+      'unicorn/prefer-uint8array-hex': 'off',
+    },
+  },
+  {
+    // Code that runs in browsers: the web app, and the contracts it shares with
+    // the API. `await using`, iterator helpers such as toArray(), and
+    // RegExp.escape() are beyond the browsers that the web app's build targets
+    // (ES2024).
+    files: ['apps/web/**/*.{ts,tsx}', 'packages/contracts/**/*.ts'],
+    rules: {
+      'unicorn/prefer-dispose': 'off',
+      'unicorn/prefer-iterator-to-array': 'off',
+      'unicorn/prefer-regexp-escape': 'off',
+    },
+  },
+  {
+    // The rules in eslint-plugin-regexp's full set, beyond its recommended
+    // preset, that find nothing in this code. The others find code to change,
+    // so they aren't on yet.
     files: ['**/*.{ts,tsx}'],
     rules: {
       'regexp/grapheme-string-literal': 'error',
@@ -466,24 +515,6 @@ export default defineConfig(
       'regexp/prefer-result-array-groups': 'error',
       'regexp/unicode-escape': 'error',
       'regexp/unicode-property': 'error',
-      'unicorn/consistent-destructuring': 'error',
-      // Every option of this rule defaults to ignore, so it checks nothing
-      // until it's configured.
-      'unicorn/consistent-function-style': 'error',
-      'unicorn/iteration-fallback-style': 'error',
-      'unicorn/no-array-front-mutation': 'error',
-      'unicorn/no-async-promise-finally': 'error',
-      'unicorn/no-caught-error-message-rewrite': 'error',
-      'unicorn/no-invalid-file-input-accept': 'error',
-      'unicorn/no-missing-local-resource': 'error',
-      'unicorn/no-repeated-call-wrappers': 'error',
-      'unicorn/no-two-element-array-literal-loop': 'error',
-      'unicorn/no-unnecessary-default-arguments': 'error',
-      'unicorn/no-unused-properties': 'error',
-      'unicorn/prefer-json-import': 'error',
-      'unicorn/require-post-message-target-origin': 'error',
-      // This one checks nothing until it's given patterns to replace.
-      'unicorn/string-content': 'error',
     },
   },
   {
@@ -560,9 +591,6 @@ export default defineConfig(
         },
         { type: 'natural' },
       ],
-      // Iterator helpers such as toArray() are ES2025, beyond the browsers the
-      // web app's build targets (ES2024), so a spread stays.
-      'unicorn/prefer-iterator-to-array': 'off',
       // HTML names the encoding utf-8, as in <meta charset="utf-8">.
       'unicorn/text-encoding-identifier-case': ['error', { withDash: true }],
     },
@@ -852,6 +880,18 @@ export default defineConfig(
       // eslint-config-prettier turns curly off too, but its `all` option never
       // conflicts with Prettier: every if, else, and loop body has braces.
       curly: ['error', 'all'],
+      // It turns this one off as well, since Prettier formats html, css,
+      // GraphQL, and Markdown templates itself. Prettier leaves these two tags
+      // alone.
+      'unicorn/template-indent': [
+        'error',
+        {
+          comments: ['indent'],
+          functions: [],
+          selectors: [],
+          tags: ['cypher', 'sql'],
+        },
+      ],
     },
   },
 ).map((config) => raiseWarnings(config));

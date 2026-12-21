@@ -24,37 +24,31 @@ if (connectionString === undefined || connectionString === '') {
   );
 } else if (localHosts.has(new URL(connectionString).hostname)) {
   await migrate(connectionString);
-  const database = createDatabase(connectionString);
-  try {
-    // Every other catalog table hangs off one of these four.
-    const { rows } = await sql<{ empty: boolean }>`
-      select not (
-        exists (select from work)
-        or exists (select from person)
-        or exists (select from "character")
-        or exists (select from source)
-      ) as empty
-    `.execute(database);
-    if (isReset || (rows[0]?.empty ?? false)) {
-      const counts = await database
-        .transaction()
-        .execute(async (transaction) => {
-          await sql`
-            truncate table credit_source, credit, source, person_alias, person,
-              "character", production, work
-          `.execute(transaction);
-          return loadFixtures(transaction, catalogFixtures);
-        });
-      process.stdout.write(
-        `Loaded ${String(counts.works)} works, ${String(counts.productions)} productions, ${String(counts.people)} people, ${String(counts.characters)} characters, ${String(counts.sources)} sources, and ${String(counts.credits)} credits.\n`,
-      );
-    } else {
-      fail(
-        "The catalog isn't empty. Run `pnpm db:fixtures --reset` to replace what's there.",
-      );
-    }
-  } finally {
-    await database.destroy();
+  await using database = createDatabase(connectionString);
+  // Every other catalog table hangs off one of these four.
+  const { rows } = await sql<{ empty: boolean }>`
+    select not (
+      exists (select from work)
+      or exists (select from person)
+      or exists (select from "character")
+      or exists (select from source)
+    ) as empty
+  `.execute(database);
+  if (isReset || (rows[0]?.empty ?? false)) {
+    const counts = await database.transaction().execute(async (transaction) => {
+      await sql`
+        truncate table credit_source, credit, source, person_alias, person,
+          "character", production, work
+      `.execute(transaction);
+      return loadFixtures(transaction, catalogFixtures);
+    });
+    process.stdout.write(
+      `Loaded ${String(counts.works)} works, ${String(counts.productions)} productions, ${String(counts.people)} people, ${String(counts.characters)} characters, ${String(counts.sources)} sources, and ${String(counts.credits)} credits.\n`,
+    );
+  } else {
+    fail(
+      "The catalog isn't empty. Run `pnpm db:fixtures --reset` to replace what's there.",
+    );
   }
 } else {
   fail(

@@ -33,12 +33,8 @@ export default async function setup(
     url: neo4j.getBoltUri(),
     username: neo4j.getUsername(),
   };
-  const graph = createGraph(graphConnection);
-  try {
-    await graph.executeQuery('return 1');
-  } finally {
-    await graph.close();
-  }
+  await using graph = createGraph(graphConnection);
+  await graph.executeQuery('return 1');
   project.provide('databaseUrl', databaseUrl);
   project.provide('graphConnection', graphConnection);
   return async () => {

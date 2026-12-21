@@ -11,12 +11,12 @@ import { readServerEnvironment } from '../config/server-environment.ts';
 An error response from the API, with its problem details. Components show the
 message for its `code`, never its English `title` or `detail` (ADR 0006).
 */
-export class ApiProblem extends Error {
+export class ApiError extends Error {
   readonly problem: Problem;
 
-  constructor(problem: Problem) {
-    super(problem.detail);
-    this.name = 'ApiProblem';
+  constructor(problem: Problem, options?: ErrorOptions) {
+    super(problem.detail, options);
+    this.name = 'ApiError';
     this.problem = problem;
   }
 }
@@ -48,7 +48,7 @@ const forwardingHeaders = createIsomorphicFn()
 
 /**
 Reads `path` from the API and parses the body with `schema`, the response's
-schema from `@dubbddb/contracts` (ADR 0004). Throws an `ApiProblem` for an
+schema from `@dubbddb/contracts` (ADR 0004). Throws an `ApiError` for an
 error response, and a Zod error for a body that doesn't match its schema.
 */
 export async function getFromApi<Output>(
@@ -63,7 +63,7 @@ export async function getFromApi<Output>(
   });
   const body: unknown = await response.json();
   if (!response.ok) {
-    throw new ApiProblem(problemSchema.parse(body));
+    throw new ApiError(problemSchema.parse(body));
   }
   return schema.parse(body);
 }
