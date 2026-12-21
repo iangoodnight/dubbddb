@@ -333,8 +333,9 @@ databases.
 
 ## Monitoring
 
-Sentry receives the API's and the web app's errors, and UptimeRobot
-checks production every 5 minutes; both email the maintainer
+Sentry receives the API's and the web app's errors and the graph
+worker's failing jobs, and UptimeRobot checks production every 5
+minutes; both email the maintainer
 ([ADR 0020](../decisions/0020-monitoring.md)). Development, CI, and
 the tests have no project key, so they report nothing.
 
@@ -406,6 +407,27 @@ before if readers can't use the site; otherwise fix it in a patch
 release. Once the fix is out, resolve the issue in Sentry, so it
 alerts again if it comes back.
 
+**A failing graph job.** The error is in the `dubbddb-api` project,
+and its tags name the job's task (`job.task`: `sync_graph` copies one
+row into Neo4j, `rebuild_graph` every row), the row it copies
+(`job.table` and `job.row`), and the attempt (`job.attempt`).
+graphile-worker retries a failed job, each time after a longer wait,
+25 times over about four days, and Sentry hears of the first attempt
+and the last: `1 of 25` means the job has just started failing, and
+`25 of 25` that the worker gave up on it. The worker's log shows every
+attempt and its error; find the worker's machine with
+`fly machine list --app <app>`, then:
+
+```sh
+fly logs --app <app> --machine <worker-machine-id>
+```
+
+Fix the cause. A job still being retried then succeeds on its next
+attempt, as the log records, and one the worker gave up on runs again
+the next time its row changes. Until then, Neo4j has drifted from
+Postgres, so rebuild the graph (see Neo4j), which copies every row
+again. Once the fix is out, resolve the issue in Sentry.
+
 **A failed check.** Work outward from what failed:
 
 1. `curl https://api.dubbddb.com/health` and open
@@ -436,6 +458,7 @@ when.
 | A migration made to fail stops the deploy, and the old machines keep serving                     | Staging    | 2026-12-14 |
 | A `Fly-Client-IP` header sent to the API is replaced with the sender's address                   | Staging    | 2026-12-14 |
 | A test error from the API and from a page in a browser reaches Sentry and emails an alert        | Production | 2026-12-19 |
+| A graph job made to fail reaches Sentry and emails an alert                                      | Staging    | not yet    |
 | The API, cordoned, fails the uptime check, which alerts                                          | Production | 2026-12-19 |
 | The daily backup, restored into a new cluster, matches its row counts                            | Production | 2026-12-19 |
 | A dump, restored into a local Postgres, matches its row counts                                   | Production | 2026-12-19 |
@@ -569,6 +592,26 @@ With each project's alert also firing for a resolved issue that comes
 back, and both issues resolved, the errors sent again at 18:31 UTC
 came back, and each sent its email. The browser loaded Sentry's SDK
 after the page, and sent nothing to Sentry before the error.
+
+### A failing graph job
+
+First, resolve the issue the last run's job opened in the
+`dubbddb-api` project, as for a test error. Then queue a job made to
+fail, from the worker's machine, which uses the machine's own
+settings. On staging:
+
+```sh
+fly ssh console --app dubbddb-staging-api --process-group worker \
+  --command 'node packages/graph/scripts/fail-job.ts'
+```
+
+In production, the same with `--app dubbddb-production-api`. The job
+names a row that can't exist and gets one attempt, so the worker fails
+it at once, reports it, and gives up; the script checks that it
+failed, then removes it. The error should reach Sentry within a
+minute, tagged with the environment and the release, and with
+`job.task` `sync_graph`, `job.table` `person`, `job.row` `rehearsal`,
+and `job.attempt` `1 of 1`, and send its email.
 
 ### A stopped site
 

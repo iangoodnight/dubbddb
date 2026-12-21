@@ -223,7 +223,7 @@ jobs:
           docker run --rm "${settings[@]}" dubbddb-api \
             node packages/db/src/migrate.ts
           docker run --detach --name worker "${settings[@]}" dubbddb-api \
-            node packages/graph/scripts/worker.ts
+            node apps/api/src/worker.ts
           docker run --detach --name api --publish 127.0.0.1:8080:8080 \
             "${settings[@]}" dubbddb-api
           docker run --detach --name web --publish 127.0.0.1:8081:8080 \

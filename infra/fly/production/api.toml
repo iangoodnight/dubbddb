@@ -31,15 +31,16 @@ kill_timeout = '15s'
   # network. DATABASE_URL and NEO4J_PASSWORD are secrets.
   NEO4J_URI = 'bolt://dubbddb-production-neo4j.internal:7687'
   NEO4J_USERNAME = 'neo4j'
-  # The API reports its errors to Sentry, tagged with this environment, once
-  # its project's key, SENTRY_DSN, is set as a secret (ADR 0020).
+  # The API and the graph worker report their errors to Sentry, tagged with
+  # this environment, once its project's key, SENTRY_DSN, is set as a secret
+  # (ADR 0020).
   SENTRY_ENVIRONMENT = 'production'
   # Search engines leave production out until the release candidate.
   NOINDEX = 'true'
 
 [processes]
   api = 'node apps/api/src/server.ts'
-  worker = 'node packages/graph/scripts/worker.ts'
+  worker = 'node apps/api/src/worker.ts'
 
 [http_service]
   # The image's PORT.

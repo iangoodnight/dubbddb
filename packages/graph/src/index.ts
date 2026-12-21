@@ -9,7 +9,11 @@ export type { NodeLabel } from './schema.ts';
 export { applySchema, nodeLabels, schemaStatements } from './schema.ts';
 export type { GraphSyncJob } from './sync.ts';
 export { parseGraphSyncJob, syncEntity } from './sync.ts';
-export type { GraphJobsOptions } from './worker.ts';
+export type {
+  GraphJobFailure,
+  GraphJobRow,
+  GraphJobsOptions,
+} from './worker.ts';
 export { graphTasks, runGraphJobs, startGraphWorker } from './worker.ts';
 // The type of what createGraph returns. The package is the apps' only way to the
 // Neo4j driver (ADR 0018).
