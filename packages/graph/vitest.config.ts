@@ -11,7 +11,7 @@ export default defineConfig({
       // What the tests cover, rounded down to a whole percent, so it can't
       // slip. Raise them as the tests cover more.
       thresholds: {
-        branches: 89,
+        branches: 90,
         functions: 100,
         lines: 97,
         statements: 97,

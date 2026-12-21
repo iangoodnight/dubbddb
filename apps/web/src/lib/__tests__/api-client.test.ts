@@ -64,17 +64,10 @@ describe('getFromApi', () => {
   });
 
   it('accepts JSON and problem details', async () => {
-    const accepted: (null | string)[] = [];
-    api.use(
-      http.get(`${apiUrl}/*`, ({ request }) => {
-        accepted.push(request.headers.get('accept'));
-        return HttpResponse.json(wren);
-      }),
-    );
-    await getFromApi(`/v1/people/${ids.wren}`, personSchema);
-    expect(accepted).toStrictEqual([
+    const headers = await headersSentFor(undefined);
+    expect(headers.get('accept')).toBe(
       'application/json, application/problem+json',
-    ]);
+    );
   });
 
   it('throws the problem from an error response', async () => {

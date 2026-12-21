@@ -53,7 +53,7 @@ export async function runJobs({
     graph,
     logger: silent,
   });
-  const { rows } = await sql<{ error: null | string; key: null | string }>`
+  const { rows } = await sql`
     select key, last_error as error from graphile_worker.jobs
     where last_error is not null or run_at <= now()
   `.execute(database);
