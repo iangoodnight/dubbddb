@@ -193,18 +193,14 @@ describe('ETags', () => {
 
 describe('a GET route', () => {
   it('needs a cacheControl', async () => {
-    const fresh = await buildApp({
+    await using fresh = await buildApp({
       corsOrigins: [],
       database,
       graph,
       version: '0.0.0',
     });
-    try {
-      expect(() => fresh.get('/v1/uncached', () => ({}))).toThrow(
-        /cacheControl/v,
-      );
-    } finally {
-      await fresh.close();
-    }
+    expect(() => fresh.get('/v1/uncached', () => ({}))).toThrow(
+      /cacheControl/v,
+    );
   });
 });

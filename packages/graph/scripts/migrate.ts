@@ -18,17 +18,13 @@ if (missing.length > 0) {
   );
   process.exitCode = 1;
 } else {
-  const graph = createGraph({
+  await using graph = createGraph({
     password: settings.NEO4J_PASSWORD ?? '',
     url: settings.NEO4J_URI ?? '',
     username: settings.NEO4J_USERNAME ?? '',
   });
-  try {
-    await applySchema(graph);
-    process.stdout.write(
-      `Applied ${String(schemaStatements.length)} schema statements.\n`,
-    );
-  } finally {
-    await graph.close();
-  }
+  await applySchema(graph);
+  process.stdout.write(
+    `Applied ${String(schemaStatements.length)} schema statements.\n`,
+  );
 }

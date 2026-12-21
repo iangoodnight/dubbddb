@@ -55,12 +55,8 @@ export async function migrate(
   connectionString: string,
 ): Promise<MigrationResult[]> {
   await runMigrations({ connectionString, logger: quietLogger });
-  const database = createDatabase(connectionString);
-  try {
-    return await migrateToLatest(database);
-  } finally {
-    await database.destroy();
-  }
+  await using database = createDatabase(connectionString);
+  return await migrateToLatest(database);
 }
 
 /**

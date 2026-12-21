@@ -108,17 +108,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     );
     await waitFor(webUrl);
 
-    const database = createDatabase(environment.DATABASE_URL);
-    try {
-      const { id } = await database
-        .selectFrom('person')
-        .select('id')
-        .where('name', '=', 'Wren Calloway')
-        .executeTakeFirstOrThrow();
-      process.env['E2E_PERSON_ID'] = id;
-    } finally {
-      await database.destroy();
-    }
+    await using database = createDatabase(environment.DATABASE_URL);
+    const { id } = await database
+      .selectFrom('person')
+      .select('id')
+      .where('name', '=', 'Wren Calloway')
+      .executeTakeFirstOrThrow();
+    process.env['E2E_PERSON_ID'] = id;
     process.env['E2E_WEB_URL'] = webUrl;
     return teardown;
   } catch (error) {

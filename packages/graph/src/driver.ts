@@ -13,7 +13,8 @@ export interface GraphConnection {
 }
 
 /**
-Connects to Neo4j. Call `close()` on the result to close its connection pool.
+Connects to Neo4j. Declare the result with `await using`, or call `close()` on
+it, to close its connection pool.
 */
 export function createGraph({
   password,
@@ -29,10 +30,6 @@ auto-commit query, which the driver doesn't retry, so an unreachable Neo4j
 fails at once instead of after the driver's retries.
 */
 export async function pingGraph(graph: Driver): Promise<void> {
-  const session = graph.session();
-  try {
-    await session.run('return 1');
-  } finally {
-    await session.close();
-  }
+  await using session = graph.session();
+  await session.run('return 1');
 }

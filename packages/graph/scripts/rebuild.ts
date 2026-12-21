@@ -26,34 +26,29 @@ if (missing.length > 0) {
   process.exitCode = 1;
 } else {
   const connectionString = settings.DATABASE_URL ?? '';
-  const database = createDatabase(connectionString);
-  const graph = createGraph({
+  await using database = createDatabase(connectionString);
+  await using graph = createGraph({
     password: settings.NEO4J_PASSWORD ?? '',
     url: settings.NEO4J_URI ?? '',
     username: settings.NEO4J_USERNAME ?? '',
   });
-  try {
-    await sql`
-      select graphile_worker.add_job(
-        'rebuild_graph',
-        queue_name => 'graph',
-        job_key => 'rebuild_graph'
-      )
-    `.execute(database);
-    await runGraphJobs({ connectionString, database, graph });
-    const { rows } = await sql<{ pending: boolean }>`
-      select exists (
-        select from graphile_worker.jobs
-        where task_identifier = 'rebuild_graph'
-      ) as pending
-    `.execute(database);
-    process.stdout.write(
-      (rows[0]?.pending ?? false)
-        ? 'Queued a rebuild. The graph worker that holds the queue will run it.\n'
-        : 'Rebuilt the graph.\n',
-    );
-  } finally {
-    await graph.close();
-    await database.destroy();
-  }
+  await sql`
+    select graphile_worker.add_job(
+      'rebuild_graph',
+      queue_name => 'graph',
+      job_key => 'rebuild_graph'
+    )
+  `.execute(database);
+  await runGraphJobs({ connectionString, database, graph });
+  const { rows } = await sql<{ pending: boolean }>`
+    select exists (
+      select from graphile_worker.jobs
+      where task_identifier = 'rebuild_graph'
+    ) as pending
+  `.execute(database);
+  process.stdout.write(
+    (rows[0]?.pending ?? false)
+      ? 'Queued a rebuild. The graph worker that holds the queue will run it.\n'
+      : 'Rebuilt the graph.\n',
+  );
 }
