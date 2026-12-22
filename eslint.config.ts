@@ -490,10 +490,15 @@ export default defineConfig(
       // reads its "j" as short for "index" in file and identifier names.
       'unicorn/name-replacements': ['error', { ignore: [/neo4j/iv] }],
       // Every number of four digits or more is grouped in threes, as in 1_000,
-      // where the preset starts at five digits.
+      // where the preset starts at five digits. Hexadecimal digits group in
+      // fours, so a code point keeps the digits it has after U+, as in 0xd800,
+      // and only a longer value takes a separator, as in 0x10_ffff.
       'unicorn/numeric-separators-style': [
         'error',
-        { number: { groupLength: 3, minimumDigits: 4 } },
+        {
+          hexadecimal: { groupLength: 4 },
+          number: { groupLength: 3, minimumDigits: 4 },
+        },
       ],
       // A try block branches at most twice, so it's plain what it guards. The
       // rule's own limit, 1, allows no branch, not even a ??.
