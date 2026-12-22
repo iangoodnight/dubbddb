@@ -46,28 +46,29 @@ fine.
 
 ## Index
 
-| ADR                                                          | Decision                                                                       | Status                              |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------- |
-| [0001](0001-postgres-with-a-graph-read-model.md)             | Postgres is the system of record, and Neo4j is a read model                    | accepted                            |
-| [0002](0002-catalog-model.md)                                | A credit joins a person, a character, and a production                         | accepted                            |
-| [0003](0003-graph-projection.md)                             | graphile-worker projects catalog writes into Neo4j                             | accepted                            |
-| [0004](0004-shared-zod-contracts.md)                         | Shared Zod schemas define the API contract                                     | accepted                            |
-| [0005](0005-http-api-conventions.md)                         | HTTP API conventions: the RFCs as written, with public reads cacheable by CDNs | accepted                            |
-| [0006](0006-internationalization.md)                         | The web app is internationalized from the start, with Paraglide JS             | accepted                            |
-| [0007](0007-branches-and-releases.md)                        | One trunk, merge commits, and releases triggered by tags                       | accepted                            |
-| [0008](0008-name-casing.md)                                  | Postgres names are snake_case, and TypeScript names are camelCase              | accepted                            |
-| [0009](0009-server-rendered-web-app.md)                      | The web app renders its pages on the server, with TanStack Start               | accepted                            |
-| [0010](0010-radix-themes.md)                                 | The web app's components come from Radix Themes                                | accepted                            |
-| [0011](0011-web-app-layout.md)                               | The web app's code is organized by feature, with enforced import boundaries    | accepted, partly superseded by 0018 |
-| [0012](0012-ruleset-on-main.md)                              | A ruleset on `main` enforces the merge and check rules                         | accepted                            |
-| [0013](0013-staging-on-fly.md)                               | Staging runs on Fly.io, the web app included                                   | accepted                            |
-| [0014](0014-changesets-and-one-version.md)                   | Changesets record each change, and the API and the web app share one version   | accepted                            |
-| [0015](0015-contributed-data-under-cc0.md)                   | Contributed data is released under CC0 1.0                                     | accepted                            |
-| [0016](0016-accounts-and-sign-in.md)                         | Better Auth in the API signs people in by GitHub, Discord, or an emailed code  | accepted                            |
-| [0017](0017-edits-review-and-history.md)                     | Every change is a cited edit, reviewed unless trusted, and kept as revisions   | accepted, partly superseded by 0023 |
-| [0018](0018-tests-beside-code-and-libraries-behind-seams.md) | Tests sit beside their code, and outside libraries behind seams                | accepted                            |
-| [0019](0019-production-on-fly.md)                            | Production runs on Fly.io in its own organization, deployed from releases      | accepted                            |
-| [0020](0020-monitoring.md)                                   | Sentry reports errors, and UptimeRobot checks that production answers          | accepted                            |
-| [0021](0021-stories-in-storybook.md)                         | Stories in Storybook build and test the web app's components                   | accepted                            |
-| [0022](0022-visual-tests-in-chromatic.md)                    | Chromatic tests how the stories look, and publishes the Storybook              | accepted                            |
-| [0023](0023-removals-a-person-asks-for.md)                   | A removal or correction that a person asks for clears the history too          | accepted                            |
+| ADR                                                          | Decision                                                                                 | Status                              |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ----------------------------------- |
+| [0001](0001-postgres-with-a-graph-read-model.md)             | Postgres is the system of record, and Neo4j is a read model                              | accepted                            |
+| [0002](0002-catalog-model.md)                                | A credit joins a person, a character, and a production                                   | accepted                            |
+| [0003](0003-graph-projection.md)                             | graphile-worker projects catalog writes into Neo4j                                       | accepted                            |
+| [0004](0004-shared-zod-contracts.md)                         | Shared Zod schemas define the API contract                                               | accepted                            |
+| [0005](0005-http-api-conventions.md)                         | HTTP API conventions: the RFCs as written, with public reads cacheable by CDNs           | accepted                            |
+| [0006](0006-internationalization.md)                         | The web app is internationalized from the start, with Paraglide JS                       | accepted                            |
+| [0007](0007-branches-and-releases.md)                        | One trunk, merge commits, and releases triggered by tags                                 | accepted                            |
+| [0008](0008-name-casing.md)                                  | Postgres names are snake_case, and TypeScript names are camelCase                        | accepted                            |
+| [0009](0009-server-rendered-web-app.md)                      | The web app renders its pages on the server, with TanStack Start                         | accepted                            |
+| [0010](0010-radix-themes.md)                                 | The web app's components come from Radix Themes                                          | accepted                            |
+| [0011](0011-web-app-layout.md)                               | The web app's code is organized by feature, with enforced import boundaries              | accepted, partly superseded by 0018 |
+| [0012](0012-ruleset-on-main.md)                              | A ruleset on `main` enforces the merge and check rules                                   | accepted                            |
+| [0013](0013-staging-on-fly.md)                               | Staging runs on Fly.io, the web app included                                             | accepted                            |
+| [0014](0014-changesets-and-one-version.md)                   | Changesets record each change, and the API and the web app share one version             | accepted                            |
+| [0015](0015-contributed-data-under-cc0.md)                   | Contributed data is released under CC0 1.0                                               | accepted                            |
+| [0016](0016-accounts-and-sign-in.md)                         | Better Auth in the API signs people in by GitHub, Discord, or an emailed code            | accepted, partly superseded by 0024 |
+| [0017](0017-edits-review-and-history.md)                     | Every change is a cited edit, reviewed unless trusted, and kept as revisions             | accepted, partly superseded by 0023 |
+| [0018](0018-tests-beside-code-and-libraries-behind-seams.md) | Tests sit beside their code, and outside libraries behind seams                          | accepted                            |
+| [0019](0019-production-on-fly.md)                            | Production runs on Fly.io in its own organization, deployed from releases                | accepted                            |
+| [0020](0020-monitoring.md)                                   | Sentry reports errors, and UptimeRobot checks that production answers                    | accepted                            |
+| [0021](0021-stories-in-storybook.md)                         | Stories in Storybook build and test the web app's components                             | accepted                            |
+| [0022](0022-visual-tests-in-chromatic.md)                    | Chromatic tests how the stories look, and publishes the Storybook                        | accepted                            |
+| [0023](0023-removals-a-person-asks-for.md)                   | A removal or correction that a person asks for clears the history too                    | accepted                            |
+| [0024](0024-mail-codes-and-invitation-links.md)              | Proton sends the email, every account can sign in with a code, and invitations are links | accepted                            |
