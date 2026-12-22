@@ -68,7 +68,6 @@ export function peopleRoutes(
       return (
         person ??
         (await sendProblem(
-          request,
           reply,
           'not_found',
           `The catalog has no person with the id ${id}.`,
@@ -105,7 +104,6 @@ export function peopleRoutes(
       return (
         neighborhood ??
         (await sendProblem(
-          request,
           reply,
           'not_found',
           `The graph has no person with the id ${id}.`,

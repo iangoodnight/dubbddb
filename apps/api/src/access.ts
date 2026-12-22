@@ -110,7 +110,6 @@ export function applyOriginCheck(app: App, origins: readonly string[]): void {
         : !allowed.has(origin);
     return isRefused
       ? await sendProblem(
-          request,
           reply,
           'forbidden',
           'A page from another site can’t change anything here.',
@@ -155,7 +154,6 @@ async function checkAccess(
   if (account === undefined) {
     void reply.header('www-authenticate', cookieChallenge(auth));
     return await sendProblem(
-      request,
       reply,
       'unauthenticated',
       'This route needs a signed-in account.',
@@ -166,7 +164,6 @@ async function checkAccess(
     !hasPermission(account.role, access.permission)
   ) {
     return await sendProblem(
-      request,
       reply,
       'forbidden',
       "The account's role doesn't allow this.",

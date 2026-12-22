@@ -20,25 +20,23 @@ export function handleError(
   reply: FastifyReply,
 ): FastifyReply {
   if (hasZodFastifySchemaValidationErrors(error)) {
-    return sendProblem(request, reply, 'invalid_request', error.message);
+    return sendProblem(reply, 'invalid_request', error.message);
   }
   if (error.statusCode === HttpStatus.TOO_MANY_REQUESTS) {
-    return sendProblem(request, reply, 'rate_limited', error.message);
+    return sendProblem(reply, 'rate_limited', error.message);
   }
   if (error.statusCode === HttpStatus.UNSUPPORTED_MEDIA_TYPE) {
     return sendProblem(
-      request,
       reply,
       'unsupported_media_type',
       'A write takes JSON: application/json, or application/merge-patch+json for PATCH.',
     );
   }
   if (error.statusCode !== undefined && isClientError(error.statusCode)) {
-    return sendProblem(request, reply, 'invalid_request', error.message);
+    return sendProblem(reply, 'invalid_request', error.message);
   }
   request.log.error({ err: error }, 'The request failed unexpectedly.');
   return sendProblem(
-    request,
     reply,
     'internal_error',
     'The API failed unexpectedly. Its logs record this instance.',
@@ -47,12 +45,11 @@ export function handleError(
 
 /** Answers while @fastify/under-pressure sheds load. */
 export function handlePressure(
-  request: FastifyRequest,
+  _request: FastifyRequest,
   reply: FastifyReply,
 ): FastifyReply {
   void reply.header('retry-after', String(retryAfterSeconds));
   return sendProblem(
-    request,
     reply,
     'unavailable',
     'The API is overloaded. Retry after the time in Retry-After.',
@@ -68,11 +65,10 @@ export function problemType(code: ProblemCode): string {
 }
 
 /**
- * Sends the problem details for `code`. The instance names the request, so a
- * reported error leads to its log lines.
+ * Sends the problem details for `code`. The instance names the reply's request,
+ * so a reported error leads to its log lines.
  */
 export function sendProblem(
-  request: FastifyRequest,
   reply: FastifyReply,
   code: ProblemCode,
   detail: string,
@@ -81,7 +77,7 @@ export function sendProblem(
   const problem: Problem = {
     code,
     detail,
-    instance: `urn:uuid:${request.id}`,
+    instance: `urn:uuid:${reply.request.id}`,
     status,
     title,
     type: problemType(code),

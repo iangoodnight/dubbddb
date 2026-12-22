@@ -39,9 +39,15 @@ function newName(): string {
 /** Sends a request as the web app would, signed in with `cookie`. */
 async function send(
   cookie: string,
-  method: HTTPMethods,
-  url: string,
-  body?: object,
+  {
+    body,
+    method,
+    url,
+  }: {
+    readonly body?: object;
+    readonly method: HTTPMethods;
+    readonly url: string;
+  },
 ) {
   const contentType =
     method === 'PATCH' ? 'application/merge-patch+json' : 'application/json';
@@ -62,13 +68,17 @@ describe('the account', () => {
     const name = newName();
     const first = await accounts.signIn();
     const second = await accounts.signIn();
-    const named = await send(first.cookie, 'PATCH', '/v1/account', {
-      publicName: name,
+    const named = await send(first.cookie, {
+      body: { publicName: name },
+      method: 'PATCH',
+      url: '/v1/account',
     });
     expect(named.statusCode).toBe(HttpStatus.OK);
     expect(named.json()).toMatchObject({ publicName: name });
-    const taken = await send(second.cookie, 'PATCH', '/v1/account', {
-      publicName: name.toUpperCase(),
+    const taken = await send(second.cookie, {
+      body: { publicName: name.toUpperCase() },
+      method: 'PATCH',
+      url: '/v1/account',
     });
     expect(taken.statusCode).toBe(HttpStatus.CONFLICT);
     expect(taken.json()).toMatchObject({ code: 'public_name_taken' });
@@ -76,8 +86,10 @@ describe('the account', () => {
 
   it('refuses a public name outside the rules', async () => {
     const { cookie } = await accounts.signIn();
-    const refused = await send(cookie, 'PATCH', '/v1/account', {
-      publicName: '  spaced  ',
+    const refused = await send(cookie, {
+      body: { publicName: '  spaced  ' },
+      method: 'PATCH',
+      url: '/v1/account',
     });
     expect(refused.statusCode).toBe(HttpStatus.BAD_REQUEST);
   });
@@ -85,8 +97,16 @@ describe('the account', () => {
   it('takes an empty patch, which changes nothing', async () => {
     const { cookie } = await accounts.signIn();
     const name = newName();
-    await send(cookie, 'PATCH', '/v1/account', { publicName: name });
-    const unchanged = await send(cookie, 'PATCH', '/v1/account', {});
+    await send(cookie, {
+      body: { publicName: name },
+      method: 'PATCH',
+      url: '/v1/account',
+    });
+    const unchanged = await send(cookie, {
+      body: {},
+      method: 'PATCH',
+      url: '/v1/account',
+    });
     expect(unchanged.statusCode).toBe(HttpStatus.OK);
     expect(unchanged.json()).toMatchObject({ publicName: name });
   });
@@ -108,14 +128,18 @@ describe('the account', () => {
 
   it('records the license agreement once, keeping its first date', async () => {
     const { cookie } = await accounts.signIn();
-    const first = await send(cookie, 'PUT', '/v1/account/license', {
-      license: 'CC0-1.0',
+    const first = await send(cookie, {
+      body: { license: 'CC0-1.0' },
+      method: 'PUT',
+      url: '/v1/account/license',
     });
     expect(first.statusCode).toBe(HttpStatus.CREATED);
     const { licenseAgreedAt } = first.json<{ licenseAgreedAt: string }>();
     expect(licenseAgreedAt).toBeDefined();
-    const again = await send(cookie, 'PUT', '/v1/account/license', {
-      license: 'CC0-1.0',
+    const again = await send(cookie, {
+      body: { license: 'CC0-1.0' },
+      method: 'PUT',
+      url: '/v1/account/license',
     });
     expect(again.statusCode).toBe(HttpStatus.OK);
     expect(again.json()).toMatchObject({ licenseAgreedAt });
@@ -129,8 +153,10 @@ describe('the account', () => {
       .set({ license: 'CC-BY-4.0', licenseAgreedAt: earlier })
       .where('id', '=', accountId)
       .execute();
-    const agreed = await send(cookie, 'PUT', '/v1/account/license', {
-      license: 'CC0-1.0',
+    const agreed = await send(cookie, {
+      body: { license: 'CC0-1.0' },
+      method: 'PUT',
+      url: '/v1/account/license',
     });
     expect(agreed.statusCode).toBe(HttpStatus.OK);
     const { licenseAgreedAt = '' } = agreed.json<{
@@ -141,27 +167,28 @@ describe('the account', () => {
 
   it('lists its sessions, and ends one at once', async () => {
     const { cookie } = await accounts.signIn();
-    const listed = await send(cookie, 'GET', '/v1/account/sessions');
+    const listed = await send(cookie, {
+      method: 'GET',
+      url: '/v1/account/sessions',
+    });
     const sessions = listed.json<{ id: string; isCurrent: boolean }[]>();
     expect(sessions).toHaveLength(1);
     expect(sessions[0]).toMatchObject({ isCurrent: true });
-    const ended = await send(
-      cookie,
-      'DELETE',
-      `/v1/account/sessions/${sessions[0]?.id ?? ''}`,
-    );
+    const ended = await send(cookie, {
+      method: 'DELETE',
+      url: `/v1/account/sessions/${sessions[0]?.id ?? ''}`,
+    });
     expect(ended.statusCode).toBe(HttpStatus.NO_CONTENT);
-    const after = await send(cookie, 'GET', '/v1/account');
+    const after = await send(cookie, { method: 'GET', url: '/v1/account' });
     expect(after.statusCode).toBe(HttpStatus.UNAUTHORIZED);
   });
 
   it('ends only its own sessions', async () => {
     const { cookie } = await accounts.signIn();
-    const missing = await send(
-      cookie,
-      'DELETE',
-      `/v1/account/sessions/${randomUUID()}`,
-    );
+    const missing = await send(cookie, {
+      method: 'DELETE',
+      url: `/v1/account/sessions/${randomUUID()}`,
+    });
     expect(missing.statusCode).toBe(HttpStatus.NOT_FOUND);
   });
 });
@@ -170,24 +197,34 @@ describe('invitations', () => {
   it('are made, listed, and revoked by moderators', async () => {
     const moderator = await accounts.signIn({ role: 'moderator' });
     const inviter = newName();
-    await send(moderator.cookie, 'PATCH', '/v1/account', {
-      publicName: inviter,
+    await send(moderator.cookie, {
+      body: { publicName: inviter },
+      method: 'PATCH',
+      url: '/v1/account',
     });
-    const made = await send(moderator.cookie, 'POST', '/v1/invitations');
+    const made = await send(moderator.cookie, {
+      method: 'POST',
+      url: '/v1/invitations',
+    });
     expect(made.statusCode).toBe(HttpStatus.CREATED);
     const { id, token } = made.json<{ id: string; token: string }>();
     expect(made.headers.location).toBe(`/v1/invitations/${id}`);
-    const listed = await send(moderator.cookie, 'GET', '/v1/invitations');
+    const listed = await send(moderator.cookie, {
+      method: 'GET',
+      url: '/v1/invitations',
+    });
     expect(listed.json()).toContainEqual(
       expect.objectContaining({ id, role: 'contributor' }),
     );
-    const revoked = await send(
-      moderator.cookie,
-      'DELETE',
-      `/v1/invitations/${id}`,
-    );
+    const revoked = await send(moderator.cookie, {
+      method: 'DELETE',
+      url: `/v1/invitations/${id}`,
+    });
     expect(revoked.statusCode).toBe(HttpStatus.NO_CONTENT);
-    const relisted = await send(moderator.cookie, 'GET', '/v1/invitations');
+    const relisted = await send(moderator.cookie, {
+      method: 'GET',
+      url: '/v1/invitations',
+    });
     const listedAgain = relisted
       .json<{ id: string; inviter?: string; revokedAt?: string }[]>()
       .find((each) => each.id === id);
@@ -205,7 +242,10 @@ describe('invitations', () => {
   it('are held by a browser once, then replaced', async () => {
     const moderator = await accounts.signIn({ role: 'moderator' });
     const makeOne = async (): Promise<string> => {
-      const made = await send(moderator.cookie, 'POST', '/v1/invitations');
+      const made = await send(moderator.cookie, {
+        method: 'POST',
+        url: '/v1/invitations',
+      });
       return made.json<{ token: string }>().token;
     };
     const [first, second] = await Promise.all([makeOne(), makeOne()]);
@@ -232,11 +272,10 @@ describe('invitations', () => {
 
   it('can’t be revoked twice', async () => {
     const moderator = await accounts.signIn({ role: 'moderator' });
-    const missing = await send(
-      moderator.cookie,
-      'DELETE',
-      `/v1/invitations/${randomUUID()}`,
-    );
+    const missing = await send(moderator.cookie, {
+      method: 'DELETE',
+      url: `/v1/invitations/${randomUUID()}`,
+    });
     expect(missing.statusCode).toBe(HttpStatus.NOT_FOUND);
   });
 });
@@ -246,13 +285,17 @@ describe('roles', () => {
     const moderator = await accounts.signIn({ role: 'moderator' });
     const contributor = await accounts.signIn();
     const url = `/v1/accounts/${contributor.accountId}/role`;
-    const trusted = await send(moderator.cookie, 'PUT', url, {
-      role: 'trusted',
+    const trusted = await send(moderator.cookie, {
+      body: { role: 'trusted' },
+      method: 'PUT',
+      url,
     });
     expect(trusted.statusCode).toBe(HttpStatus.OK);
     expect(trusted.json()).toMatchObject({ role: 'trusted' });
-    const raised = await send(moderator.cookie, 'PUT', url, {
-      role: 'moderator',
+    const raised = await send(moderator.cookie, {
+      body: { role: 'moderator' },
+      method: 'PUT',
+      url,
     });
     expect(raised.statusCode).toBe(HttpStatus.FORBIDDEN);
   });
@@ -260,34 +303,31 @@ describe('roles', () => {
   it('let an admin grant moderator', async () => {
     const admin = await accounts.signIn({ role: 'admin' });
     const contributor = await accounts.signIn();
-    const raised = await send(
-      admin.cookie,
-      'PUT',
-      `/v1/accounts/${contributor.accountId}/role`,
-      { role: 'moderator' },
-    );
+    const raised = await send(admin.cookie, {
+      body: { role: 'moderator' },
+      method: 'PUT',
+      url: `/v1/accounts/${contributor.accountId}/role`,
+    });
     expect(raised.statusCode).toBe(HttpStatus.OK);
   });
 
   it('never let an account change its own', async () => {
     const admin = await accounts.signIn({ role: 'admin' });
-    const own = await send(
-      admin.cookie,
-      'PUT',
-      `/v1/accounts/${admin.accountId}/role`,
-      { role: 'contributor' },
-    );
+    const own = await send(admin.cookie, {
+      body: { role: 'contributor' },
+      method: 'PUT',
+      url: `/v1/accounts/${admin.accountId}/role`,
+    });
     expect(own.statusCode).toBe(HttpStatus.FORBIDDEN);
   });
 
   it('answer 404 for an account that doesn’t exist', async () => {
     const admin = await accounts.signIn({ role: 'admin' });
-    const missing = await send(
-      admin.cookie,
-      'PUT',
-      `/v1/accounts/${randomUUID()}/role`,
-      { role: 'trusted' },
-    );
+    const missing = await send(admin.cookie, {
+      body: { role: 'trusted' },
+      method: 'PUT',
+      url: `/v1/accounts/${randomUUID()}/role`,
+    });
     expect(missing.statusCode).toBe(HttpStatus.NOT_FOUND);
   });
 });
@@ -298,16 +338,23 @@ describe('suspensions', () => {
     const email = `${randomUUID()}@dubbddb.test`;
     const contributor = await accounts.signIn({ email });
     const url = `/v1/accounts/${contributor.accountId}/suspension`;
-    const suspended = await send(moderator.cookie, 'PUT', url, {
-      reason: 'A test of suspending.',
+    const suspended = await send(moderator.cookie, {
+      body: { reason: 'A test of suspending.' },
+      method: 'PUT',
+      url,
     });
     expect(suspended.statusCode).toBe(HttpStatus.CREATED);
     expect(suspended.json()).toMatchObject({ isSuspended: true });
-    const reasoned = await send(moderator.cookie, 'PUT', url, {
-      reason: 'A test of a new reason.',
+    const reasoned = await send(moderator.cookie, {
+      body: { reason: 'A test of a new reason.' },
+      method: 'PUT',
+      url,
     });
     expect(reasoned.statusCode).toBe(HttpStatus.OK);
-    const signedOut = await send(contributor.cookie, 'GET', '/v1/account');
+    const signedOut = await send(contributor.cookie, {
+      method: 'GET',
+      url: '/v1/account',
+    });
     expect(signedOut.statusCode).toBe(HttpStatus.UNAUTHORIZED);
     await app.inject({
       body: { email, type: 'sign-in' },
@@ -323,21 +370,23 @@ describe('suspensions', () => {
       url: '/auth/sign-in/email-otp',
     });
     expect(refused.statusCode).toBe(HttpStatus.FORBIDDEN);
-    const restored = await send(moderator.cookie, 'DELETE', url);
+    const restored = await send(moderator.cookie, {
+      method: 'DELETE',
+      url,
+    });
     expect(restored.json()).toMatchObject({ isSuspended: false });
-    const again = await send(moderator.cookie, 'DELETE', url);
+    const again = await send(moderator.cookie, { method: 'DELETE', url });
     expect(again.statusCode).toBe(HttpStatus.NOT_FOUND);
   });
 
   it('reach only accounts below the moderator’s role', async () => {
     const moderator = await accounts.signIn({ role: 'moderator' });
     const other = await accounts.signIn({ role: 'moderator' });
-    const refused = await send(
-      moderator.cookie,
-      'PUT',
-      `/v1/accounts/${other.accountId}/suspension`,
-      { reason: 'A test of the hierarchy.' },
-    );
+    const refused = await send(moderator.cookie, {
+      body: { reason: 'A test of the hierarchy.' },
+      method: 'PUT',
+      url: `/v1/accounts/${other.accountId}/suspension`,
+    });
     expect(refused.statusCode).toBe(HttpStatus.FORBIDDEN);
   });
 });
@@ -347,8 +396,15 @@ describe('the moderators’ list', () => {
     const moderator = await accounts.signIn({ role: 'moderator' });
     const newer = await accounts.signIn();
     const publicName = newName();
-    await send(newer.cookie, 'PATCH', '/v1/account', { publicName });
-    const listed = await send(moderator.cookie, 'GET', '/v1/accounts');
+    await send(newer.cookie, {
+      body: { publicName },
+      method: 'PATCH',
+      url: '/v1/account',
+    });
+    const listed = await send(moderator.cookie, {
+      method: 'GET',
+      url: '/v1/accounts',
+    });
     const summaries = listed.json<{ id: string; publicName?: string }[]>();
     const positionOf = (id: string): number =>
       summaries.findIndex((summary) => summary.id === id);

@@ -99,7 +99,6 @@ export function accountRoutes(
       } catch (error) {
         if (isUniqueViolation(error)) {
           return await sendProblem(
-            request,
             reply,
             'public_name_taken',
             'Another account has that public name.',
@@ -236,7 +235,6 @@ export function accountRoutes(
         .executeTakeFirst();
       return ended === undefined
         ? await sendProblem(
-            request,
             reply,
             'not_found',
             'The account has no session with that id.',

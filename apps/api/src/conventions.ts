@@ -137,7 +137,6 @@ export function applyConventions(app: App): void {
     const allowed = allowedMethods(path);
     if (allowed.length === 0) {
       return sendProblem(
-        request,
         reply,
         'not_found',
         `No route matches ${request.method} ${path}.`,
@@ -147,7 +146,6 @@ export function applyConventions(app: App): void {
     return request.method === 'OPTIONS'
       ? answerOptions(request, reply, allowed)
       : sendProblem(
-          request,
           reply,
           'method_not_allowed',
           `${path} answers ${allowed.join(', ')}, not ${request.method}.`,
@@ -164,7 +162,6 @@ export function applyConventions(app: App): void {
     const mediaType = mediaTypeOf(request.headers['content-type']);
     if (mediaType !== undefined && mediaType !== mergePatchMediaType) {
       return await sendProblem(
-        request,
         reply,
         'unsupported_media_type',
         `PATCH takes ${mergePatchMediaType}, not ${mediaType}.`,
@@ -173,7 +170,7 @@ export function applyConventions(app: App): void {
     const refusal = patchRefusal(schema, request.body);
     return refusal === undefined
       ? undefined
-      : await sendProblem(request, reply, 'invalid_patch', refusal);
+      : await sendProblem(reply, 'invalid_patch', refusal);
   });
 
   app.addHook('onSend', async (request, reply, payload) => {

@@ -47,11 +47,11 @@ export async function authRoutes(
     app.route({
       config: { access: 'public', cacheControl: 'no-store' },
       handler: async (request, reply) =>
-        await sendResponse(
-          reply,
-          auth,
-          await auth.handle(webRequestOf(request, auth.baseUrl, readers)),
-        ),
+        await sendResponse(reply, auth, {
+          response: await auth.handle(
+            webRequestOf(request, auth.baseUrl, readers),
+          ),
+        }),
       method,
       schema: { hide: true },
       url,
@@ -130,14 +130,13 @@ async function callbackRoutes(
               readers,
             }),
           );
-          return await sendResponse(
-            reply,
-            auth,
-            answer,
-            answer.status === HttpStatus.FOUND
-              ? HttpStatus.SEE_OTHER
-              : answer.status,
-          );
+          return await sendResponse(reply, auth, {
+            response: answer,
+            status:
+              answer.status === HttpStatus.FOUND
+                ? HttpStatus.SEE_OTHER
+                : answer.status,
+          });
         },
       );
     }
@@ -156,8 +155,10 @@ async function callbackRoutes(
 async function sendResponse(
   reply: FastifyReply,
   auth: Auth,
-  response: Response,
-  status = response.status,
+  {
+    response,
+    status = response.status,
+  }: { readonly response: Response; readonly status?: number },
 ): Promise<FastifyReply> {
   void reply.code(status);
   for (const [name, value] of response.headers) {

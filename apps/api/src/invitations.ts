@@ -147,7 +147,6 @@ export function invitationRoutes(
       const { token } = request.body;
       if (!(await invitationStore(database).isValid(token))) {
         return await sendProblem(
-          request,
           reply,
           'unusable_invitation',
           'No usable invitation has that token: it was used, revoked, or has expired, or never existed.',
@@ -285,7 +284,6 @@ export function invitationRoutes(
         .executeTakeFirst();
       return revoked === undefined
         ? await sendProblem(
-            request,
             reply,
             'not_found',
             'No usable invitation has that id.',

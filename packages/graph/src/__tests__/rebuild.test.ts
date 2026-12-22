@@ -151,7 +151,7 @@ async function addCredit(
     person === undefined ||
     character === undefined ||
     production === undefined ||
-    hasCredit(catalog, person, character, production)
+    hasCredit(catalog, { character, person, production })
   ) {
     return;
   }
@@ -308,15 +308,13 @@ async function drift(): Promise<void> {
 
 function hasCredit(
   catalog: Catalog,
-  person: string,
-  character: string,
-  production: string,
+  wanted: Pick<CreditRow, 'character' | 'person' | 'production'>,
 ): boolean {
   return catalog.credits.some(
     (credit) =>
-      credit.person === person &&
-      credit.character === character &&
-      credit.production === production,
+      credit.person === wanted.person &&
+      credit.character === wanted.character &&
+      credit.production === wanted.production,
   );
 }
 
@@ -329,7 +327,7 @@ async function moveCredit(
   if (
     credit === undefined ||
     production === undefined ||
-    hasCredit(catalog, credit.person, credit.character, production)
+    hasCredit(catalog, { ...credit, production })
   ) {
     return;
   }
