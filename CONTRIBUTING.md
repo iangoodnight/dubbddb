@@ -164,11 +164,11 @@ conventions are worth knowing before the linters point them out:
 - **Names:** camelCase for variables, functions, and properties, and
   PascalCase for types. A module-level constant is camelCase too,
   unless it's an enum-like object such as `HttpStatus`, which is
-  PascalCase with UPPER_CASE members. Property names that mirror an
-  outside format keep it, such as environment variables, error codes,
-  and HTTP headers. Postgres names its tables and columns in
-  snake_case, and Kysely converts
-  ([ADR 0008](docs/decisions/0008-name-casing.md)).
+  PascalCase with UPPER_CASE members, or a named number, which may be
+  UPPER_CASE. Property names that mirror an outside format keep it,
+  such as environment variables, error codes, and HTTP headers.
+  Postgres names its tables and columns in snake_case, and Kysely
+  converts ([ADR 0008](docs/decisions/0008-name-casing.md)).
 - **Numbers:** every number gets a name, as a `const` or as the key of
   an object literal. Only -1, 0, and 1 go without one. HTTP status
   codes come from `HttpStatus` in `@dubbddb/contracts`.
@@ -181,6 +181,8 @@ conventions are worth knowing before the linters point them out:
   stays on one line, as `/** ... */`, and a longer one starts each
   line with `*`. The lint joins a short one written across lines; no
   rule checks the prefixes yet, so review does.
+- **TODOs:** a TODO names its issue, as `TODO(#123)`, so the work it
+  marks can be found. The lint refuses a bare one.
 - **Complexity:** a function's cyclomatic complexity is at most 10,
   its blocks nest at most three deep, callbacks nest at most four
   deep, and a `try` block branches at most twice, in tests too. Split
