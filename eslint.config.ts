@@ -10,6 +10,7 @@ import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import { createConfig } from 'eslint-plugin-boundaries/config';
 import i18next from 'eslint-plugin-i18next';
+import jsdoc from 'eslint-plugin-jsdoc';
 import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
@@ -178,7 +179,7 @@ function seamPolicies(allowed: readonly string[]) {
 }
 
 /**
- * Every rule of @vitest/eslint-plugin that isn't deprecated, at error, so a
+ * Every rule of `@vitest/eslint-plugin` that isn't deprecated, at error, so a
  * rule that an update adds is on from the start.
  */
 const vitestRules = Object.fromEntries(
@@ -657,6 +658,76 @@ export default defineConfig(
     },
   },
   {
+    // eslint-plugin-jsdoc's rules for TypeScript are on too, so a rule that an
+    // update adds is on from the start, with TSDoc's @typeParam in place of
+    // JSDoc's @template. The rules below that are off don't fit this code.
+    extends: [jsdoc.configs['flat/all-typescript-error']],
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      // Reads the indented lines of a Markdown list item in a doc comment as
+      // stray indentation.
+      'jsdoc/check-indentation': 'off',
+      // A line comment explains the code after it, and a doc comment describes
+      // what a module offers, so turning one into the other takes a judgment
+      // that the fix can't make.
+      'jsdoc/convert-to-jsdoc-comments': 'off',
+      // Asks for a blank line before each doc comment of more than one line,
+      // where an interface's members sit together.
+      'jsdoc/lines-before-block': 'off',
+      // Reads a name that starts in lowercase after a full stop, such as jsdom
+      // or knip, as a sentence that starts in lowercase.
+      'jsdoc/require-description-complete-sentence': 'off',
+      // Asks for an example on each function. The packages serve the two apps,
+      // and the tests show how each function is called.
+      'jsdoc/require-example': 'off',
+      // Asks for a @file comment heading each file, where its name and folder
+      // say what it holds.
+      'jsdoc/require-file-overview': 'off',
+      // Every export is described, whatever its kind, so an editor shows what
+      // it is wherever it's used. Function declarations are checked without
+      // being listed.
+      'jsdoc/require-jsdoc': [
+        'error',
+        {
+          contexts: [
+            'ArrowFunctionExpression',
+            'ClassDeclaration',
+            'FunctionExpression',
+            'MethodDefinition',
+            'TSEnumDeclaration',
+            'TSInterfaceDeclaration',
+            'TSTypeAliasDeclaration',
+          ],
+          publicOnly: true,
+        },
+      ],
+      // Asks for a tag on each parameter, which the doc comments describe in
+      // their prose, beside the types that TypeScript checks.
+      'jsdoc/require-param': 'off',
+      // Asks for a tag on each way a promise rejects, which the doc comments
+      // describe in their prose.
+      'jsdoc/require-rejects': 'off',
+      // Asks for a tag on each result, which the doc comments describe in their
+      // prose, beside the types that TypeScript checks.
+      'jsdoc/require-returns': 'off',
+      // Asks for a tag on each type parameter, which the doc comments describe
+      // in their prose, beside the types that TypeScript checks.
+      'jsdoc/require-template': 'off',
+      // Asks for a tag on each error thrown, which the doc comments describe in
+      // their prose.
+      'jsdoc/require-throws': 'off',
+      // Asks for a tag on what a generator yields, which the doc comments
+      // describe in their prose, beside the types that TypeScript checks.
+      'jsdoc/require-yields': 'off',
+    },
+    settings: {
+      jsdoc: {
+        mode: 'typescript',
+        tagNamePreference: { template: 'typeParam' },
+      },
+    },
+  },
+  {
     // A merged migration never changes (packages/db/migrations/README.md), so
     // these two keep the loops and the type imports they were merged with.
     // Later migrations follow the rules.
@@ -665,6 +736,17 @@ export default defineConfig(
       'packages/db/migrations/0002-graph-sync.ts',
     ],
     rules: { 'no-await-in-loop': 'off', 'no-restricted-syntax': 'off' },
+  },
+  {
+    // The three migrations merged before every export needed a doc comment
+    // keep their `up` without one, since a merged migration never changes.
+    // Later migrations describe it.
+    files: [
+      'packages/db/migrations/0001-catalog.ts',
+      'packages/db/migrations/0002-graph-sync.ts',
+      'packages/db/migrations/0003-accounts.ts',
+    ],
+    rules: { 'jsdoc/require-jsdoc': 'off' },
   },
   {
     // The web app's React code: React's own rules, the rules of hooks with the

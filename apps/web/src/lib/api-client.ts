@@ -14,6 +14,7 @@ import { readServerEnvironment } from '../config/server-environment.ts';
 export class ApiError extends Error {
   readonly problem: Problem;
 
+  /** An error for `problem`, with its English `detail` as the message. */
   constructor(problem: Problem, options?: ErrorOptions) {
     super(problem.detail, options);
     this.name = 'ApiError';

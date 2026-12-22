@@ -103,10 +103,10 @@ export const problemResponses = {
 };
 
 /**
- * Registers @fastify/swagger, which describes every route added after it in an
- * OpenAPI 3.1 document built from the routes' Zod schemas. The document keeps
- * only the component schemas that operations use, and leaves the schemas of
- * responses open to new members. `app.swagger()` returns the document, and
+ * Registers `@fastify/swagger`, which describes every route added after it in
+ * an OpenAPI 3.1 document built from the routes' Zod schemas. The document
+ * keeps only the component schemas that operations use, and leaves the schemas
+ * of responses open to new members. `app.swagger()` returns the document, and
  * `pnpm api:openapi` writes it to `openapi.json`.
  */
 export async function describeRoutes(app: App, version: string): Promise<void> {

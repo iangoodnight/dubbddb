@@ -5,6 +5,7 @@ import type { TestProject } from 'vitest/node';
 import type { GraphConnection } from '../driver.ts';
 
 declare module 'vitest' {
+  /** What this setup gives the tests, which read it with `inject`. */
   export interface ProvidedContext {
     /** A migrated Postgres, with graphile-worker's schema installed. */
     databaseUrl: string;

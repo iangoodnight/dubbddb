@@ -97,6 +97,7 @@ catalog:
   eslint-config-prettier: 10.2.0
   eslint-plugin-boundaries: 7.4.5
   eslint-plugin-i18next: 6.1.5
+  eslint-plugin-jsdoc: 65.8.8
   # The eslint-community fork of eslint-plugin-jsx-a11y, whose own releases
   # don't support ESLint 10 yet.
   eslint-plugin-jsx-a11y-x: 0.2.1

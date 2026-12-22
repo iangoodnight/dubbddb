@@ -12,6 +12,7 @@ const reportSchema = z.looseObject({
 });
 const itemHeaderSchema = z.object({ type: z.string() });
 
+/** A report that Sentry would receive, in the parts that tests look at. */
 export type Report = z.infer<typeof reportSchema>;
 
 /**
