@@ -160,24 +160,24 @@ async function sendResponse(
     status = response.status,
   }: { readonly response: Response; readonly status?: number },
 ): Promise<FastifyReply> {
-  void reply.code(status);
+  reply.code(status);
   for (const [name, value] of response.headers) {
     if (name !== 'set-cookie') {
-      void reply.header(name, value);
+      reply.header(name, value);
     }
   }
   const cookies = response.headers.getSetCookie();
   if (cookies.length > 0) {
-    void reply.header('set-cookie', cookies);
+    reply.header('set-cookie', cookies);
   }
   if (response.status === HttpStatus.UNAUTHORIZED) {
-    void reply.header('www-authenticate', cookieChallenge(auth));
+    reply.header('www-authenticate', cookieChallenge(auth));
   }
   const retryAfter = response.headers.get('x-retry-after');
   if (retryAfter !== null) {
-    void reply.header('retry-after', retryAfter);
+    reply.header('retry-after', retryAfter);
   }
-  void reply.header('cache-control', 'no-store');
+  reply.header('cache-control', 'no-store');
   return await reply.send(await response.text());
 }
 

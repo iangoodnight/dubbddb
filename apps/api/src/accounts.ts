@@ -258,14 +258,14 @@ async function targetOf(
   const actor = accountOf(reply.request);
   const target = await readSummary(database, id);
   if (target === undefined) {
-    void sendProblem(reply, 'not_found', 'No account has that id.');
+    await sendProblem(reply, 'not_found', 'No account has that id.');
     return undefined;
   }
   if (
     target.id === actor.accountId ||
     rankOf(target.role) >= rankOf(actor.role)
   ) {
-    void sendProblem(
+    await sendProblem(
       reply,
       'forbidden',
       'An account acts only on accounts whose role is below its own.',

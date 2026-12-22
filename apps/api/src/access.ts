@@ -152,7 +152,7 @@ async function checkAccess(
   }
   const account = await auth.signedIn(headersOf(request));
   if (account === undefined) {
-    void reply.header('www-authenticate', cookieChallenge(auth));
+    reply.header('www-authenticate', cookieChallenge(auth));
     return await sendProblem(
       reply,
       'unauthenticated',

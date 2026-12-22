@@ -47,7 +47,7 @@ export function monitorBrowser(settings: MonitoringSettings): void {
   globalThis.addEventListener('error', holdError);
   globalThis.addEventListener('unhandledrejection', holdRejection);
   whenIdle(() => {
-    void loadSdk(options);
+    loadSdk(options);
   });
 }
 

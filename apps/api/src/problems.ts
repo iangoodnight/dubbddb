@@ -48,7 +48,7 @@ export function handlePressure(
   _request: FastifyRequest,
   reply: FastifyReply,
 ): FastifyReply {
-  void reply.header('retry-after', String(retryAfterSeconds));
+  reply.header('retry-after', String(retryAfterSeconds));
   return sendProblem(
     reply,
     'unavailable',
