@@ -1,5 +1,5 @@
 // Vitest's own formatter, which runs in browsers as well as in Node, so the
-// stories' runs in Chrome use this check too (ADR 0021).
+// stories' runs in Chromium use this check too (ADR 0021).
 import { format } from '@vitest/utils/display';
 import { afterEach, beforeEach, vi } from 'vitest';
 

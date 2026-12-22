@@ -1,6 +1,7 @@
 # 0021. Stories in Storybook build and test the web app's components
 
-- Status: accepted
+- Status: accepted, its browser superseded by
+  [0026](0026-browser-tests-in-playwrights-chromium.md)
 - Date: 2026-12-18
 
 ## Context

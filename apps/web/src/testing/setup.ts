@@ -42,7 +42,7 @@ beforeAll(() => {
 
 // The router scrolls to the top of the page after each navigation, and jsdom,
 // which has no layout, can't scroll. A scrollTo that does nothing takes its
-// place; Chrome runs the real one in the end-to-end tests.
+// place; Chromium runs the real one in the end-to-end tests.
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
 });

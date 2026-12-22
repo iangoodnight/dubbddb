@@ -18,6 +18,7 @@
     "api:dev": "pnpm --filter @dubbddb/api run dev",
     "api:invite-admin": "pnpm --filter @dubbddb/api run invite-admin",
     "api:openapi": "pnpm --filter @dubbddb/api run openapi",
+    "browser:install": "pnpm --filter @dubbddb/e2e exec playwright install --only-shell chromium",
     "build": "turbo run build",
     "build-storybook": "turbo run build-storybook",
     "changeset": "changeset",
