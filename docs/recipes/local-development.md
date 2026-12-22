@@ -1,7 +1,8 @@
 # Local development
 
 dubbddb runs against a local Postgres and a local Neo4j, which Docker
-Compose starts from `infra/compose.yaml`.
+Compose starts from `infra/compose.yaml`, beside Mailpit, which
+catches the mail the API sends.
 
 ## Requirements
 
@@ -18,15 +19,15 @@ only for this machine:
 cp .env.example .env
 ```
 
-Start the stack. The command returns once both databases report
+Start the stack. The command returns once every service reports
 healthy:
 
 ```sh
 pnpm stack:up
 ```
 
-The first run downloads the Postgres and Neo4j images, about 550 MB
-together.
+The first run downloads the Postgres, Neo4j, and Mailpit images, about
+600 MB together.
 
 ## Connecting
 
@@ -35,14 +36,15 @@ together.
 | Postgres      | `postgresql://localhost:5433/dubbddb`          | `POSTGRES_USER` and `POSTGRES_PASSWORD` |
 | Neo4j Browser | [http://localhost:7474](http://localhost:7474) | `neo4j` and `NEO4J_PASSWORD`            |
 | Neo4j Bolt    | `bolt://localhost:7687`                        | `neo4j` and `NEO4J_PASSWORD`            |
+| Mailpit       | [http://localhost:8025](http://localhost:8025) | none                                    |
 
-Both databases listen on the loopback address only. Postgres uses port
+Every service listens on the loopback address only. Postgres uses port
 5433 rather than 5432, so it can run beside another local Postgres. If
 a port is already in use, change it in `.env`.
 
 ## Everyday commands
 
-- `pnpm stack:logs` follows both databases' logs.
+- `pnpm stack:logs` follows every service's logs.
 - `pnpm stack:down` stops the stack and keeps its data.
 - `pnpm stack:down --volumes` stops the stack and deletes its data,
   for a fresh start. Do this after changing a password in `.env`,

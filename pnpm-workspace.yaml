@@ -143,6 +143,9 @@ catalog:
   srvx: 1.0.10
   # Storybook's core, which its framework and addons list as a peer dependency.
   storybook: 11.0.7
+  # The containers that the tests start themselves, such as Mailpit's. It moves
+  # with the @testcontainers modules, which depend on it.
+  testcontainers: 12.2.3
   turbo: 2.11.17
   # typescript-eslint 8.74 supports TypeScript up to 6.0, so TypeScript 7
   # waits until it does.

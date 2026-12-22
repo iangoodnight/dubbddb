@@ -465,6 +465,9 @@ catalogs:
     storybook:
       specifier: 11.0.7
       version: 11.0.7
+    testcontainers:
+      specifier: 12.2.3
+      version: 12.2.3
     turbo:
       specifier: 2.11.17
       version: 2.11.17
@@ -947,9 +950,15 @@ importers:
       '@vitest/utils':
         specifier: 'catalog:'
         version: 5.1.2
+      testcontainers:
+        specifier: 'catalog:'
+        version: 12.2.3(bare-buffer@3.7.4)(supports-color@7.2.0)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
