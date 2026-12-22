@@ -390,6 +390,45 @@ jobs:
             exit 1
           fi
 
+  # commitlint runs in the commit-msg hook, which a commit made with
+  # --no-verify, in GitHub's editor, or before `pnpm install` sets up the hooks
+  # never meets. This job lints every commit that a pull request adds, with the
+  # same config, commitlint.config.ts, which exempts Dependabot's commits.
+  commits:
+    name: commits
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # to check out the repository
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history, so commitlint can read the pull request's
+          # commits.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The commits after the one the pull request is based on, up to its head.
+      - name: Lint the commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+
   # The workflow files and Dependabot's config, checked for mistakes and for
   # security problems.
   workflows:
