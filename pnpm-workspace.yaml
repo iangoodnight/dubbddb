@@ -35,7 +35,8 @@ catalog:
   '@goodnight-dev/react-hooks': 0.24.2
   '@inlang/paraglide-js': 3.5.1
   '@inlang/plugin-message-format': 4.6.4
-  # Drives the installed Google Chrome, so it downloads no browsers.
+  # Runs the end-to-end tests. Its version pins the Chromium build that they
+  # and the stories run in (ADR 0026).
   '@playwright/test': 1.66.1
   '@radix-ui/themes': 3.3.0
   # Report errors to Sentry from the API and the web app (ADR 0020). They are

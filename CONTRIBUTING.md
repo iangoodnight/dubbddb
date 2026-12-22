@@ -12,7 +12,8 @@ privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.
 Follow the [Development](README.md#development) steps in the README:
 Node 26, pnpm 12, `pnpm install`, which also installs the git hooks,
 and `pnpm browser:install`, which downloads the Chromium that the
-stories run in. The hooks run on every commit and push:
+end-to-end tests and the stories run in. The hooks run on every commit
+and push:
 
 - **pre-commit:** ESLint fixes and Prettier formats the staged files.
 - **commit-msg:** commitlint checks the message.
@@ -58,10 +59,10 @@ so in the commit message. Running a single test file with
 `pnpm exec vitest run` skips coverage, since part of a package's tests
 can't meet its thresholds.
 
-`pnpm e2e` runs the end-to-end tests in Chrome, against the web app's
-production build, the API, and both databases. A test fails if its
-page logs an error, or if axe finds that it breaks WCAG 2.2 at level A
-or AA, or one of axe's best practices, in English or in the
+`pnpm e2e` runs the end-to-end tests in Chromium, against the web
+app's production build, the API, and both databases. A test fails if
+its page logs an error, or if axe finds that it breaks WCAG 2.2 at
+level A or AA, or one of axe's best practices, in English or in the
 pseudo-locale.
 [Local development](docs/recipes/local-development.md#tests) has the
 details.

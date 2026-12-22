@@ -9,7 +9,7 @@ catches the mail the API sends.
 - Node 26 and pnpm 12, as the [README](../../README.md#development)
   describes.
 - Docker with Compose v2.
-- Playwright's Chromium, for the stories
+- Playwright's Chromium, for the end-to-end tests and the stories
   ([ADR 0026](../decisions/0026-browser-tests-in-playwrights-chromium.md)).
   `pnpm browser:install` downloads it, about 100 MB, into Playwright's
   cache outside the repository, and needs running again after a
@@ -250,18 +250,25 @@ The images leave both out.
 Testcontainers, from the same images as the stack, and removes them
 afterward. The tests never touch the stack's data.
 
-`pnpm e2e` runs the Playwright smoke tests in `e2e`, in the installed
-Google Chrome. It starts throwaway containers as well, loads the
-fixtures, builds the graph, starts the API, and builds and serves the
-web app as it runs in production, each on a free port. Every test runs
-in English and again in the pseudo-locale. Specs take `test` from
-`e2e/test.ts`, whose page fails the test if it logs an error, or if
-axe finds that the page the test ends on breaks WCAG 2.2 at level A or
-AA, or one of axe's best practices. A test that moves through several
-pages also calls `checkAccessibility`, from the same file, on each
-page before it leaves. A failed test keeps a trace in
-`e2e/test-results`, which
+`pnpm e2e` runs the Playwright smoke tests in `e2e`, in Playwright's
+Chromium. It starts throwaway containers as well, loads the fixtures,
+builds the graph, starts the API, and builds and serves the web app as
+it runs in production, each on a free port. Every test runs in English
+and again in the pseudo-locale. Specs take `test` from `e2e/test.ts`,
+whose page fails the test if it logs an error, or if axe finds that
+the page the test ends on breaks WCAG 2.2 at level A or AA, or one of
+axe's best practices. A test that moves through several pages also
+calls `checkAccessibility`, from the same file, on each page before it
+leaves. A failed test keeps a trace in `e2e/test-results`, which
 `pnpm --filter @dubbddb/e2e exec playwright show-trace` replays.
+
+The tests run headless, in the shell that `pnpm browser:install`
+downloads. A run that shows the browser, such as `pnpm e2e --headed`
+or `pnpm e2e --debug`, needs Playwright's full build, Chrome for
+Testing, which
+`pnpm --filter @dubbddb/e2e exec playwright install chromium`
+downloads, about 200 MB. The trace viewer opens in that build when
+it's installed, or else in an installed Chrome or Edge.
 
 ### Stories
 
