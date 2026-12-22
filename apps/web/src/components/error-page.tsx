@@ -9,17 +9,17 @@ import { Container } from './ui/layout.ts';
 import { Heading, Link, Text } from './ui/typography.ts';
 
 /**
-The page for an error that stopped a page from loading, such as the API being
-unavailable. It says what happened in the reader's language, never in the
-API's English, and reports an unexpected error to Sentry from the browser, so
-a page that failed on the server is reported once, as it hydrates (ADR 0020).
-*/
+ * The page for an error that stopped a page from loading, such as the API being
+ * unavailable. It says what happened in the reader's language, never in the
+ * API's English, and reports an unexpected error to Sentry from the browser, so
+ * a page that failed on the server is reported once, as it hydrates (ADR 0020).
+ */
 export function ErrorPage({
   error,
 }: {
   /**
-  What stopped the page: a problem the API answered with, or any other error.
-  */
+   * What stopped the page: a problem the API answered with, or any other error.
+   */
   readonly error: unknown;
 }): React.JSX.Element {
   useEffect(() => {

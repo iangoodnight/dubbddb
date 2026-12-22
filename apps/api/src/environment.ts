@@ -12,25 +12,19 @@ const logLevels = [
 
 export type LogLevel = (typeof logLevels)[number];
 
-/**
-The port the API listens on when PORT isn't set.
-*/
+/** The port the API listens on when PORT isn't set. */
 const defaultPort = 3_000;
 
-/**
-The highest TCP port.
-*/
+/** The highest TCP port. */
 const highestPort = 65_535;
 
 /**
-The fewest characters a shared secret may have: as many as 32 random bytes in
-base64, which `openssl rand -base64 32` prints.
-*/
+ * The fewest characters a shared secret may have: as many as 32 random bytes in
+ * base64, which `openssl rand -base64 32` prints.
+ */
 const minimumSecretLength = 44;
 
-/**
-`schema`, or nothing: an unset variable, or one set to nothing.
-*/
+/** `schema`, or nothing: an unset variable, or one set to nothing. */
 function optional<Schema extends z.ZodType<string>>(schema: Schema) {
   return z.preprocess(
     (value) => (value === '' ? undefined : value),
@@ -39,9 +33,9 @@ function optional<Schema extends z.ZodType<string>>(schema: Schema) {
 }
 
 /**
-The variables the API reads from its environment. `.env.example` sets them for
-the local stack.
-*/
+ * The variables the API reads from its environment. `.env.example` sets them
+ * for the local stack.
+ */
 const environmentSchema = z
   .object({
     // The header in which a proxy in front of the API, such as Fly.io's, puts
@@ -100,15 +94,13 @@ const environmentSchema = z
     },
   }));
 
-/**
-The API's settings, read from the environment.
-*/
+/** The API's settings, read from the environment. */
 export type Settings = z.infer<typeof environmentSchema>;
 
 /**
-Reads the API's settings from `environment`. Throws an error that lists every
-missing or invalid variable.
-*/
+ * Reads the API's settings from `environment`. Throws an error that lists every
+ * missing or invalid variable.
+ */
 export function parseEnvironment(
   environment: Readonly<Record<string, string | undefined>>,
 ): Settings {

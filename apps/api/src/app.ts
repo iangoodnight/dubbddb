@@ -28,9 +28,7 @@ import { handleError, handlePressure } from './problems.ts';
 import type { ReaderOptions } from './readers.ts';
 import { readerAddress } from './readers.ts';
 
-/**
-The Fastify app, typed for Zod schemas.
-*/
+/** The Fastify app, typed for Zod schemas. */
 export type App = FastifyInstance<
   RawServerDefault,
   RawRequestDefaultExpression,
@@ -40,39 +38,33 @@ export type App = FastifyInstance<
 >;
 
 /**
-What `buildApp` needs. The caller owns both database clients and closes them
-after the app.
-*/
+ * What `buildApp` needs. The caller owns both database clients and closes them
+ * after the app.
+ */
 export interface AppOptions {
   readonly commit?: string | undefined;
-  /**
-  Origins whose pages may call the API.
-  */
+  /** Origins whose pages may call the API. */
   readonly corsOrigins: readonly string[];
   readonly database: Kysely<Database>;
   readonly graph: Driver;
-  /**
-  How long each database has to answer `GET /health`, in milliseconds.
-  */
+  /** How long each database has to answer `GET /health`, in milliseconds. */
   readonly healthCheckTimeout?: number;
-  /**
-  Logs nothing when left out, as in tests.
-  */
+  /** Logs nothing when left out, as in tests. */
   readonly logLevel?: LogLevel;
   /**
-  Whether every response asks search engines not to index it, as staging's do,
-  and production's until the release candidate (ADR 0019).
-  */
+   * Whether every response asks search engines not to index it, as staging's
+   * do, and production's until the release candidate (ADR 0019).
+   */
   readonly noindex?: boolean;
   /**
-  How many requests a client may make in each window of `timeWindow`
-  milliseconds.
-  */
+   * How many requests a client may make in each window of `timeWindow`
+   * milliseconds.
+   */
   readonly rateLimit?: { readonly max: number; readonly timeWindow: number };
   /**
-  How the rate limit tells readers apart. Left out, as in tests, it counts the
-  address each request was connected from.
-  */
+   * How the rate limit tells readers apart. Left out, as in tests, it counts
+   * the address each request was connected from.
+   */
   readonly readers?: ReaderOptions;
   readonly version: string;
 }
@@ -80,19 +72,19 @@ export interface AppOptions {
 const defaultRateLimit = { max: 300, timeWindow: 60_000 };
 
 /**
-How long each database has to answer `GET /health` unless `buildApp` is told
-otherwise, in milliseconds.
-*/
+ * How long each database has to answer `GET /health` unless `buildApp` is told
+ * otherwise, in milliseconds.
+ */
 const defaultHealthCheckTimeout = 2_000;
 
 /**
-Builds the API without listening, so tests can send it requests with
-`app.inject()`. Every route follows the conventions in
-docs/conventions/http-api.md, and every error, including an unknown route, is
-answered with problem details. Each request gets a UUID, which the logs and
-any problem's instance carry. `app.swagger()` returns the OpenAPI document,
-whose version is `options.version`.
-*/
+ * Builds the API without listening, so tests can send it requests with
+ * `app.inject()`. Every route follows the conventions in
+ * docs/conventions/http-api.md, and every error, including an unknown route, is
+ * answered with problem details. Each request gets a UUID, which the logs and
+ * any problem's instance carry. `app.swagger()` returns the OpenAPI document,
+ * whose version is `options.version`.
+ */
 export async function buildApp(options: AppOptions): Promise<App> {
   const app = Fastify({
     genReqId: () => randomUUID(),

@@ -6,9 +6,9 @@ import { Container } from './ui/layout.ts';
 import { Heading, Link, Text } from './ui/typography.ts';
 
 /**
-The page for an address that matches no route. The server sends it with a 404
-status.
-*/
+ * The page for an address that matches no route. The server sends it with a 404
+ * status.
+ */
 export function NotFound(): React.JSX.Element {
   return (
     <Container asChild px="4" py="9" size="2">

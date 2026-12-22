@@ -17,9 +17,7 @@ import {
 } from './lib/monitoring/monitoring.ts';
 import { closeOnExit } from './lib/shutdown/shutdown.ts';
 
-/**
-How long the API waits for requests in flight before it exits anyway.
-*/
+/** How long the API waits for requests in flight before it exits anyway. */
 const closeWithin = 10_000;
 
 async function start(settings: Settings): Promise<void> {

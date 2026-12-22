@@ -117,9 +117,9 @@ afterAll(async () => {
 });
 
 /**
-Reads `url`, then reads it again with the ETag it got, as a client or a CDN
-revalidating its copy would.
-*/
+ * Reads `url`, then reads it again with the ETag it got, as a client or a CDN
+ * revalidating its copy would.
+ */
 async function revalidate(url: string) {
   const first = await app.inject({ method: 'GET', url });
   const { etag } = first.headers;

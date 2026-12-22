@@ -15,15 +15,13 @@ import { inOrder } from '../in-order.ts';
 import { createMigrator, migrate } from '../migrator.ts';
 import { rolledBack } from '../testing/transactions.ts';
 
-/**
-A row as Postgres converts it to JSON, keyed by column name.
-*/
+/** A row as Postgres converts it to JSON, keyed by column name. */
 type Row = Record<string, unknown>;
 
 /**
-The catalog's tables, each with the columns of its primary key. The migrator's
-own tables aren't part of the catalog.
-*/
+ * The catalog's tables, each with the columns of its primary key. The
+ * migrator's own tables aren't part of the catalog.
+ */
 async function catalogTables(
   database: Kysely<Database>,
 ): Promise<{ key: string[]; name: string }[]> {
@@ -48,11 +46,12 @@ async function catalogTables(
 }
 
 /**
-Inserts `rows` into the catalog tables that `database` has, in the columns that
-each table has, and drops the rest. While session_replication_role is
-`replica`, Postgres fires no triggers, as when it applies replicated rows: the
-rows go in without foreign key checks, in any table order, and queue no jobs.
-*/
+ * Inserts `rows` into the catalog tables that `database` has, in the columns
+ * that each table has, and drops the rest. While session_replication_role is
+ * `replica`, Postgres fires no triggers, as when it applies replicated rows:
+ * the rows go in without foreign key checks, in any table order, and queue no
+ * jobs.
+ */
 async function insertRows(
   database: Kysely<Database>,
   rows: Record<string, Row[]>,
@@ -76,9 +75,7 @@ async function insertRows(
   });
 }
 
-/**
-Every row of every catalog table, by table name, in primary key order.
-*/
+/** Every row of every catalog table, by table name, in primary key order. */
 async function readRows(
   database: Kysely<Database>,
 ): Promise<Record<string, Row[]>> {

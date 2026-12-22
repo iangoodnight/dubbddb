@@ -7,25 +7,17 @@ import { Heading, Link, Text } from '../../../components/ui/typography.ts';
 import { m } from '../../../lib/paraglide/messages.js';
 import { getLocale } from '../../../lib/paraglide/runtime.js';
 
-/**
-Where questions and requests about privacy go.
-*/
+/** Where questions and requests about privacy go. */
 export const privacyAddress = 'privacy@dubbddb.com';
 
-/**
-The day the policy's text last changed, as an ISO 8601 date.
-*/
+/** The day the policy's text last changed, as an ISO 8601 date. */
 export const lastChanged = '2026-12-18';
 
-/**
-The policy's history: every commit that changed its text.
-*/
+/** The policy's history: every commit that changed its text. */
 export const policyHistory =
   'https://github.com/iangoodnight/dubbddb/commits/main/apps/web/src/features/privacy/messages/en.json';
 
-/**
-A term in one of the policy's lists, and what the policy says about it.
-*/
+/** A term in one of the policy's lists, and what the policy says about it. */
 interface Term {
   readonly term: () => string;
   readonly text: () => string;
@@ -55,10 +47,10 @@ const providers: readonly Term[] = [
 ];
 
 /**
-The privacy policy: what dubbddb keeps about its readers, its curators, and the
-people in its catalog, who else receives it, for how long, and how to ask about
-it.
-*/
+ * The privacy policy: what dubbddb keeps about its readers, its curators, and
+ * the people in its catalog, who else receives it, for how long, and how to ask
+ * about it.
+ */
 export function PrivacyPage(): React.JSX.Element {
   return (
     <Container asChild px="4" py="9" size="2">
@@ -118,9 +110,7 @@ export function PrivacyPage(): React.JSX.Element {
   );
 }
 
-/**
-The day the policy last changed, in the reader's locale.
-*/
+/** The day the policy last changed, in the reader's locale. */
 function LastChanged(): React.JSX.Element {
   // A date with no time of day, read and shown in UTC, so the server and the
   // browser show the same day wherever each one is.
@@ -143,9 +133,7 @@ function Paragraph({
   );
 }
 
-/**
-One part of the policy, under its own heading.
-*/
+/** One part of the policy, under its own heading. */
 function Part({
   children,
   heading,
@@ -180,9 +168,7 @@ function Terms({
   );
 }
 
-/**
-A message with the privacy address, as a link, in place of its `email`.
-*/
+/** A message with the privacy address, as a link, in place of its `email`. */
 function WithAddress({
   message,
 }: {

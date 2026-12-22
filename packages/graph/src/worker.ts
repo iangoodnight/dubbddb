@@ -8,9 +8,9 @@ import { rebuildGraph } from './rebuild.ts';
 import { parseGraphSyncJob, syncEntity } from './sync.ts';
 
 /**
-What `startGraphWorker` and `runGraphJobs` need: both databases, and optionally
-a logger.
-*/
+ * What `startGraphWorker` and `runGraphJobs` need: both databases, and
+ * optionally a logger.
+ */
 export interface GraphJobsOptions {
   readonly connectionString: string;
   readonly database: Kysely<Database>;
@@ -19,11 +19,11 @@ export interface GraphJobsOptions {
 }
 
 /**
-The worker's tasks. Both run in graphile-worker's `graph` queue, one job at a
-time, so a rebuild never interleaves with a sync. The catalog's triggers queue
-`sync_graph` (packages/db/migrations/0002-graph-sync.ts), and
-`pnpm graph:rebuild` queues `rebuild_graph`.
-*/
+ * The worker's tasks. Both run in graphile-worker's `graph` queue, one job at a
+ * time, so a rebuild never interleaves with a sync. The catalog's triggers
+ * queue `sync_graph` (packages/db/migrations/0002-graph-sync.ts), and `pnpm
+ * graph:rebuild` queues `rebuild_graph`.
+ */
 export function graphTasks(
   database: Kysely<Database>,
   graph: Driver,
@@ -40,15 +40,15 @@ export function graphTasks(
 }
 
 /**
-Works through the queued graph jobs and returns once no job is left that it
-can run, as when another worker holds the queue. graphile-worker finishes a
-job by deleting it and unlocking its queue, then fetches the next job without
-waiting for that to commit. On separate connections, the fetch can find the
-queue still locked by the job just finished and end the run with jobs left,
-and since `runOnce` can resolve before the commit too, calling it again can
-find the same lock. One connection runs the two queries in order, so each
-fetch sees the previous job finished.
-*/
+ * Works through the queued graph jobs and returns once no job is left that it
+ * can run, as when another worker holds the queue. graphile-worker finishes a
+ * job by deleting it and unlocking its queue, then fetches the next job without
+ * waiting for that to commit. On separate connections, the fetch can find the
+ * queue still locked by the job just finished and end the run with jobs left,
+ * and since `runOnce` can resolve before the commit too, calling it again can
+ * find the same lock. One connection runs the two queries in order, so each
+ * fetch sees the previous job finished.
+ */
 export async function runGraphJobs({
   connectionString,
   database,
@@ -65,8 +65,8 @@ export async function runGraphJobs({
 }
 
 /**
-Starts a worker that runs graph jobs as they're queued, until it's stopped.
-*/
+ * Starts a worker that runs graph jobs as they're queued, until it's stopped.
+ */
 export async function startGraphWorker({
   connectionString,
   database,

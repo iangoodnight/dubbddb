@@ -9,9 +9,9 @@ import { api, requests } from './api-mock.ts';
 
 declare global {
   /**
-  The JSDOM instance of Vitest's jsdom environment. jsdom ships no types, so
-  this declares only the part of its virtual console that the setup uses.
-  */
+   * The JSDOM instance of Vitest's jsdom environment. jsdom ships no types, so
+   * this declares only the part of its virtual console that the setup uses.
+   */
   const jsdom: {
     readonly virtualConsole: {
       on: (event: 'jsdomError', listener: (error: Error) => void) => void;

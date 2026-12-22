@@ -3,9 +3,7 @@ import type { Kysely } from 'kysely';
 
 import type { NodeLabel } from './schema.ts';
 
-/**
-The catalog tables the graph carries, and the node label for each.
-*/
+/** The catalog tables the graph carries, and the node label for each. */
 export const graphEntities = {
   character: 'Character',
   credit: 'Credit',
@@ -17,18 +15,16 @@ export const graphEntities = {
 export type GraphEntity = keyof typeof graphEntities;
 
 /**
-A relationship that a foreign key becomes. The type names the reference: a
-credit is BY a person, AS a character, and IN a production, and a production
-is OF a work.
-*/
+ * A relationship that a foreign key becomes. The type names the reference: a
+ * credit is BY a person, AS a character, and IN a production, and a production
+ * is OF a work.
+ */
 export interface LinkSpec {
   readonly label: NodeLabel;
   readonly type: 'AS' | 'BY' | 'IN' | 'OF';
 }
 
-/**
-Each table's relationships, in the order a projected row lists targets.
-*/
+/** Each table's relationships, in the order a projected row lists targets. */
 export const linkSpecs = {
   character: [],
   credit: [
@@ -42,33 +38,29 @@ export const linkSpecs = {
 } as const satisfies Record<GraphEntity, readonly LinkSpec[]>;
 
 /**
-A row as the graph holds it: its node's properties, and the ids of the rows its
-links point to, in `linkSpecs` order. Neo4j stores no nulls, so a column left
-empty has no property.
-*/
+ * A row as the graph holds it: its node's properties, and the ids of the rows
+ * its links point to, in `linkSpecs` order. Neo4j stores no nulls, so a column
+ * left empty has no property.
+ */
 export interface ProjectedRow {
   readonly id: string;
   readonly links: readonly string[];
   readonly properties: Readonly<Record<string, boolean | string>>;
 }
 
-/**
-One row by id, or a page of rows whose ids sort after `after`.
-*/
+/** One row by id, or a page of rows whose ids sort after `after`. */
 export type RowSelection =
   { readonly after: string; readonly limit: number } | { readonly id: string };
 
 /**
-Reads a selection of one table's rows as the graph holds them, in id order.
-*/
+ * Reads a selection of one table's rows as the graph holds them, in id order.
+ */
 type RowReader = (
   database: Kysely<Database>,
   selection: RowSelection,
 ) => Promise<ProjectedRow[]>;
 
-/**
-Reads rows of `entity` as the graph holds them, in id order.
-*/
+/** Reads rows of `entity` as the graph holds them, in id order. */
 export async function readRows(
   database: Kysely<Database>,
   entity: GraphEntity,
@@ -77,9 +69,7 @@ export async function readRows(
   return rowReaders[entity](database, selection);
 }
 
-/**
-Reads characters or people, which have the same columns and no links.
-*/
+/** Reads characters or people, which have the same columns and no links. */
 async function readNamedRows(
   database: Kysely<Database>,
   entity: 'character' | 'person',
@@ -101,9 +91,7 @@ async function readNamedRows(
   }));
 }
 
-/**
-The reader of each table that the graph carries.
-*/
+/** The reader of each table that the graph carries. */
 const rowReaders = {
   character: async (database, selection) =>
     readNamedRows(database, 'character', selection),

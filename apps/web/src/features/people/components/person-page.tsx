@@ -21,24 +21,22 @@ const roleNames = {
 } as const satisfies Record<RoleCredit['role'], () => string>;
 
 /**
-A person's page: their name, their other names, and each character they
-voiced, with everyone the catalog credits as that character. The tables carry
-everything the graph shows, as text for screen readers, search engines, and
-link previews.
-*/
+ * A person's page: their name, their other names, and each character they
+ * voiced, with everyone the catalog credits as that character. The tables carry
+ * everything the graph shows, as text for screen readers, search engines, and
+ * link previews.
+ */
 export function PersonPage({
   neighborhood,
   person,
 }: {
   /**
-  The part of the graph around the person: the characters they voiced,
-  everyone the catalog credits as those characters, and the productions and
-  works of those credits.
-  */
+   * The part of the graph around the person: the characters they voiced,
+   * everyone the catalog credits as those characters, and the productions and
+   * works of those credits.
+   */
   readonly neighborhood: Neighborhood;
-  /**
-  The person whose page it is.
-  */
+  /** The person whose page it is. */
   readonly person: Person;
 }): React.JSX.Element {
   const roles = rolesOf(neighborhood, person.id, getLocale());

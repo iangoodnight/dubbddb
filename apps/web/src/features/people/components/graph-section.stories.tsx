@@ -14,9 +14,9 @@ const meta = preview.meta({
 });
 
 /**
-A person's neighborhood, which the browser draws in place of its placeholder
-once the graph's code has loaded, with the legend for its colors.
-*/
+ * A person's neighborhood, which the browser draws in place of its placeholder
+ * once the graph's code has loaded, with the legend for its colors.
+ */
 export const Default = meta.story({
   args: {
     name: wren.name,

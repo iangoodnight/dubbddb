@@ -13,17 +13,15 @@ beforeEach(() => {
 const settings = { dsn: 'https://public@o0.ingest.sentry.io/2' };
 
 /**
-The browser's monitoring, fresh for each test, since it keeps its state for the
-page's life.
-*/
+ * The browser's monitoring, fresh for each test, since it keeps its state for
+ * the page's life.
+ */
 async function freshMonitoring(): Promise<typeof Monitoring> {
   vi.resetModules();
   return import('../browser.ts');
 }
 
-/**
-Waits until the SDK has loaded and started.
-*/
+/** Waits until the SDK has loaded and started. */
 async function sdkStarted(): Promise<void> {
   await vi.waitFor(() => {
     expect(sdk.init).toHaveBeenCalled();

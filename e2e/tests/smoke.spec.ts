@@ -4,8 +4,8 @@ import { expect } from '@playwright/test';
 import { test } from '../test.ts';
 
 /**
-The id of Wren Calloway, from the fixtures, which global-setup.ts looks up.
-*/
+ * The id of Wren Calloway, from the fixtures, which global-setup.ts looks up.
+ */
 function personId(): string {
   const id = process.env['E2E_PERSON_ID'];
   if (id === undefined) {

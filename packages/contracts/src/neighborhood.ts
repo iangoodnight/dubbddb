@@ -3,14 +3,10 @@ import { z } from 'zod';
 import { idSchema, labelSchema, languageTagSchema } from './catalog.ts';
 import { personSchema } from './person.ts';
 
-/**
-How big a part is, in the catalog's order.
-*/
+/** How big a part is, in the catalog's order. */
 const creditRoleSchema = z.enum(['main', 'supporting', 'background']);
 
-/**
-What kind of work it is, in the catalog's order.
-*/
+/** What kind of work it is, in the catalog's order. */
 const workMediumSchema = z.enum([
   'anime',
   'game',
@@ -121,9 +117,9 @@ const workAttributesSchema = z
   });
 
 /**
-A node of a neighborhood: a person, a character, a credit, a production, or a
-work, keyed by its id in the catalog.
-*/
+ * A node of a neighborhood: a person, a character, a credit, a production, or a
+ * work, keyed by its id in the catalog.
+ */
 export const neighborhoodNodeSchema = z
   .object({
     attributes: z
@@ -182,11 +178,11 @@ const neighborhoodEdgeSchema = z
   });
 
 /**
-The body of `GET /v1/people/{id}/neighborhood`: the part of the graph around a
-person, as a graphology serialized graph, which graphology's `Graph.from()`
-reads. Nodes and edges come in key order, so the same graph always makes the
-same body.
-*/
+ * The body of `GET /v1/people/{id}/neighborhood`: the part of the graph around
+ * a person, as a graphology serialized graph, which graphology's `Graph.from()`
+ * reads. Nodes and edges come in key order, so the same graph always makes the
+ * same body.
+ */
 export const neighborhoodSchema = z
   .object({
     attributes: z

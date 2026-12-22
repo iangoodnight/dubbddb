@@ -19,10 +19,10 @@ const meta = preview.meta({
 });
 
 /**
-A person who voiced two characters: their other names, the graph, and each
-character's credits, with the person's own credit in bold and a credit under
-another name.
-*/
+ * A person who voiced two characters: their other names, the graph, and each
+ * character's credits, with the person's own credit in bold and a credit under
+ * another name.
+ */
 export const WithRoles = meta.story({
   args: { neighborhood: wrenNeighborhood, person: wren },
   play: async ({ canvasElement }) => {
@@ -36,9 +36,7 @@ export const WithRoles = meta.story({
   },
 });
 
-/**
-A person the catalog knows by one name, whose page lists no other names.
-*/
+/** A person the catalog knows by one name, whose page lists no other names. */
 export const WithoutOtherNames = meta.story({
   args: { neighborhood: wrenNeighborhood, person: { ...wren, aliases: [] } },
   play: async ({ canvasElement }) => {
@@ -46,9 +44,7 @@ export const WithoutOtherNames = meta.story({
   },
 });
 
-/**
-A person with no credits yet, whose page says so, and has no graph.
-*/
+/** A person with no credits yet, whose page says so, and has no graph. */
 export const WithoutRoles = meta.story({
   args: {
     neighborhood: {

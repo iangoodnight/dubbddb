@@ -53,16 +53,14 @@ const namingConvention = [
   },
 ];
 
-/**
-One config object of the array that `defineConfig` returns.
-*/
+/** One config object of the array that `defineConfig` returns. */
 type Config = ReturnType<typeof defineConfig>[number];
 
 /**
-`config` with every rule that it runs as a warning raised to an error. Some
-presets ship rules as warnings, and here every rule is an error: a warning is
-easy to scroll past, and `--max-warnings 0` fails the lint on one anyway.
-*/
+ * `config` with every rule that it runs as a warning raised to an error. Some
+ * presets ship rules as warnings, and here every rule is an error: a warning is
+ * easy to scroll past, and `--max-warnings 0` fails the lint on one anyway.
+ */
 function raiseWarnings(config: Config): Config {
   if (config.rules === undefined) {
     return config;
@@ -131,12 +129,12 @@ const testTools = [
 ];
 
 /**
-The policies that keep an app's outside packages in its seams (ADR 0018). The
-last policy that matches an import decides, so the first refuses every outside
-package, and the rest allow Node's own modules and `allowed` anywhere, and any
-package in a seam, but the test tools only in tests, which include the web
-app's stories (ADR 0021).
-*/
+ * The policies that keep an app's outside packages in its seams (ADR 0018). The
+ * last policy that matches an import decides, so the first refuses every
+ * outside package, and the rest allow Node's own modules and `allowed`
+ * anywhere, and any package in a seam, but the test tools only in tests, which
+ * include the web app's stories (ADR 0021).
+ */
 function seamPolicies(allowed: readonly string[]) {
   return [
     {
@@ -500,6 +498,9 @@ export default defineConfig(
           number: { groupLength: 3, minimumDigits: 4 },
         },
       ],
+      // A doc comment that fits on one line stays on one line, as TSDoc's form
+      // has it. A longer one keeps ` * ` before each line (below).
+      'unicorn/single-line-block-comment-style': ['error', 'single-line'],
       // A try block branches at most twice, so it's plain what it guards. The
       // rule's own limit, 1, allows no branch, not even a ??.
       'unicorn/try-complexity': ['error', { max: 3 }],
@@ -517,6 +518,10 @@ export default defineConfig(
       // Holds every name to one pattern, where naming-convention, above, has a
       // format for each kind of name.
       'unicorn/id-match': 'off',
+      // Doc comments take TSDoc's form, with ` * ` before each line of a longer
+      // one, which this rule removes. Without it, TypeScript drops a line's
+      // own leading *, as a Markdown list item has, from what an editor shows.
+      'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
       // A package's index.ts re-exports what the package offers, and
       // src/components/ui the UI kit (ADR 0018).
       'unicorn/no-barrel-files': 'off',
@@ -859,6 +864,12 @@ export default defineConfig(
     // package.json gets its own parser and rules below.
     ignores: ['**/package.json'],
     language: 'json/json',
+    rules: {
+      // A block comment, where JSON allows one, takes the form doc comments
+      // take in the code.
+      'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
+      'unicorn/single-line-block-comment-style': ['error', 'single-line'],
+    },
   },
   {
     // tsconfig and turbo.json files allow comments.

@@ -6,21 +6,17 @@ import type { TestProject } from 'vitest/node';
 
 declare module 'vitest' {
   export interface ProvidedContext {
-    /**
-    A migrated Postgres, with graphile-worker's schema installed.
-    */
+    /** A migrated Postgres, with graphile-worker's schema installed. */
     databaseUrl: string;
-    /**
-    How to reach the Neo4j container the tests share.
-    */
+    /** How to reach the Neo4j container the tests share. */
     graphConnection: GraphConnection;
   }
 }
 
 /**
-Starts one Postgres and one Neo4j container for the whole test run, migrates
-Postgres, warms Neo4j up with a first query, and stops both afterward.
-*/
+ * Starts one Postgres and one Neo4j container for the whole test run, migrates
+ * Postgres, warms Neo4j up with a first query, and stops both afterward.
+ */
 export default async function setup(
   project: TestProject,
 ): Promise<() => Promise<void>> {

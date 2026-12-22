@@ -32,13 +32,13 @@ const readyTimeout = 60_000;
 const readyInterval = 250;
 
 /**
-Brings up what the end-to-end tests run against: Postgres and Neo4j in
-Testcontainers, with the migrations, the fixtures, and the graph built from
-them; the API; and the web app's production build, served by srvx as in
-production. Each step runs the same script that a developer runs. The tests
-read the web app's address and a person's id from the environment. Returns the
-teardown.
-*/
+ * Brings up what the end-to-end tests run against: Postgres and Neo4j in
+ * Testcontainers, with the migrations, the fixtures, and the graph built from
+ * them; the API; and the web app's production build, served by srvx as in
+ * production. Each step runs the same script that a developer runs. The tests
+ * read the web app's address and a person's id from the environment. Returns
+ * the teardown.
+ */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const [postgres, neo4j] = await Promise.all([startPostgres(), startNeo4j()]);
   const processes: ChildProcess[] = [];
@@ -125,9 +125,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   }
 }
 
-/**
-Ports that nothing is listening on, all different.
-*/
+/** Ports that nothing is listening on, all different. */
 async function freePorts(count: number): Promise<number[]> {
   const servers: Server[] = Array.from({ length: count }, () =>
     createServer().listen(0, '127.0.0.1'),
@@ -150,9 +148,9 @@ async function freePorts(count: number): Promise<number[]> {
 }
 
 /**
-Whether `url` answers with a success. A server that isn't listening yet
-refuses the request, which counts as no.
-*/
+ * Whether `url` answers with a success. A server that isn't listening yet
+ * refuses the request, which counts as no.
+ */
 async function isAnswering(url: string): Promise<boolean> {
   try {
     const response = await fetch(url);
@@ -162,9 +160,7 @@ async function isAnswering(url: string): Promise<boolean> {
   }
 }
 
-/**
-Runs `script` with Node to the end, and fails unless it succeeds.
-*/
+/** Runs `script` with Node to the end, and fails unless it succeeds. */
 async function run(
   script: string,
   options: { readonly cwd: string; readonly env: NodeJS.ProcessEnv },
@@ -181,9 +177,9 @@ async function run(
 }
 
 /**
-Starts `script` with Node and leaves it running. A `quiet` script's standard
-output is dropped, and its errors still show.
-*/
+ * Starts `script` with Node and leaves it running. A `quiet` script's standard
+ * output is dropped, and its errors still show.
+ */
 function start(
   script: string,
   {
@@ -203,10 +199,10 @@ function start(
 }
 
 /**
-Waits until `url` answers with a success, asking again every `readyInterval`,
-and fails once `deadline` has passed. Each attempt starts after the one before
-it has failed.
-*/
+ * Waits until `url` answers with a success, asking again every `readyInterval`,
+ * and fails once `deadline` has passed. Each attempt starts after the one
+ * before it has failed.
+ */
 async function waitFor(
   url: string,
   deadline = Date.now() + readyTimeout,

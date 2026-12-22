@@ -15,11 +15,12 @@ const english = { ...appEnglish, ...peopleEnglish, ...privacyEnglish };
 const pseudo = { ...appPseudo, ...peoplePseudo, ...privacyPseudo };
 
 /**
-The rules the check runs, by axe's tags: WCAG 2.0, 2.1, and 2.2 at levels A and
-AA, and axe's best practices, which look at the page as a whole, such as one
-main landmark, all content inside landmarks, and headings in order. No axe rule
-checks one of WCAG 2.2's new level A criteria, so axe has no `wcag22a` tag.
-*/
+ * The rules the check runs, by axe's tags: WCAG 2.0, 2.1, and 2.2 at levels A
+ * and AA, and axe's best practices, which look at the page as a whole, such as
+ * one main landmark, all content inside landmarks, and headings in order. No
+ * axe rule checks one of WCAG 2.2's new level A criteria, so axe has no
+ * `wcag22a` tag.
+ */
 const tags = [
   'wcag2a',
   'wcag2aa',
@@ -30,12 +31,12 @@ const tags = [
 ];
 
 /**
-Checks the page as it stands with axe, against WCAG 2.2 at levels A and AA and
-axe's best practices, and fails the test on any violation, naming each rule
-broken, what it asks for, and the elements that break it. The page fixture
-runs it when each test ends; a test that moves through several pages also runs
-it on each one it leaves.
-*/
+ * Checks the page as it stands with axe, against WCAG 2.2 at levels A and AA
+ * and axe's best practices, and fails the test on any violation, naming each
+ * rule broken, what it asks for, and the elements that break it. The page
+ * fixture runs it when each test ends; a test that moves through several pages
+ * also runs it on each one it leaves.
+ */
 export async function checkAccessibility(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page })
     .withTags(tags)
@@ -48,10 +49,10 @@ export async function checkAccessibility(page: Page): Promise<void> {
 }
 
 /**
-Playwright's test, with the web app's messages in the test's locale, and a page
-that fails the test if it throws or logs an error, or if axe finds an
-accessibility violation on it when the test ends.
-*/
+ * Playwright's test, with the web app's messages in the test's locale, and a
+ * page that fails the test if it throws or logs an error, or if axe finds an
+ * accessibility violation on it when the test ends.
+ */
 export const test = base.extend<{ messages: typeof english }>({
   // The messages in the test's locale, to find text by.
   messages: async ({ locale }, use) => {

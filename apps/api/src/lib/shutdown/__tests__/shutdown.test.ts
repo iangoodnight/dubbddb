@@ -2,9 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { closeOnExit } from '../shutdown.ts';
 
-/**
-What close-with-grace calls when the process is asked to stop.
-*/
+/** What close-with-grace calls when the process is asked to stop. */
 type Handler = (event: {
   readonly err?: Error;
   readonly signal?: string;
@@ -20,9 +18,9 @@ vi.mock('close-with-grace', () => ({ default: standIn }));
 const delay = 1_000;
 
 /**
-Calls closeOnExit with `close`, and returns the handler it gave
-close-with-grace.
-*/
+ * Calls closeOnExit with `close`, and returns the handler it gave
+ * close-with-grace.
+ */
 function install(close: (error: Error | undefined) => Promise<void>): Handler {
   const logger = { error: vi.fn() };
   closeOnExit({ delay, logger }, close);

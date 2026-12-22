@@ -7,9 +7,7 @@ import { cypher } from './cypher.ts';
 import type { GraphEntity, ProjectedRow } from './projection.ts';
 import { graphEntities, linkSpecs, readRows } from './projection.ts';
 
-/**
-What a sync job carries: a catalog table and a row's id, nothing more.
-*/
+/** What a sync job carries: a catalog table and a row's id, nothing more. */
 export interface GraphSyncJob {
   readonly entity: GraphEntity;
   readonly id: string;
@@ -18,9 +16,7 @@ export interface GraphSyncJob {
 const uuidPattern =
   /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/v;
 
-/**
-Reads a job's payload, and throws on anything else so the job fails.
-*/
+/** Reads a job's payload, and throws on anything else so the job fails. */
 export function parseGraphSyncJob(payload: unknown): GraphSyncJob {
   if (isRecord(payload)) {
     const { entity, id } = payload;
@@ -37,10 +33,10 @@ export function parseGraphSyncJob(payload: unknown): GraphSyncJob {
 }
 
 /**
-Copies one catalog row's current state from Postgres into Neo4j: it writes the
-row's node, or deletes the node if the row is gone. Running it again, or out of
-order with other rows' jobs, ends in the same graph.
-*/
+ * Copies one catalog row's current state from Postgres into Neo4j: it writes
+ * the row's node, or deletes the node if the row is gone. Running it again, or
+ * out of order with other rows' jobs, ends in the same graph.
+ */
 export async function syncEntity(
   database: Kysely<Database>,
   graph: Driver,
@@ -60,10 +56,10 @@ function isGraphEntity(value: string): value is GraphEntity {
 }
 
 /**
-Writes one row's node and its outgoing relationships, replacing what the node
-held before. A node a link points to may not have been synced yet, so the link
-creates it with just its id, and that row's own job fills it in.
-*/
+ * Writes one row's node and its outgoing relationships, replacing what the node
+ * held before. A node a link points to may not have been synced yet, so the
+ * link creates it with just its id, and that row's own job fills it in.
+ */
 async function writeNode(
   graph: Driver,
   entity: GraphEntity,

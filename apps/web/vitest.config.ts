@@ -9,11 +9,11 @@ import type { StoryMode } from './.storybook/modes.ts';
 import { modeName, storyModes } from './.storybook/modes.ts';
 
 /**
-A project that runs every story as a test in Chrome (ADR 0021), with the
-toolbar set to `mode`'s locale and theme. Storybook's plugin turns each story
-into a test, which fails on an error while it renders, a failed play function,
-or a violation that axe finds.
-*/
+ * A project that runs every story as a test in Chrome (ADR 0021), with the
+ * toolbar set to `mode`'s locale and theme. Storybook's plugin turns each story
+ * into a test, which fails on an error while it renders, a failed play
+ * function, or a violation that axe finds.
+ */
 function storyProject(mode: StoryMode): TestProjectInlineConfiguration {
   const { locale, theme } = mode;
   return {

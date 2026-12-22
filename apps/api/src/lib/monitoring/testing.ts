@@ -1,9 +1,7 @@
 import * as Sentry from '@sentry/node';
 import { z } from 'zod';
 
-/**
-The parts of a report that tests look at.
-*/
+/** The parts of a report that tests look at. */
 const exceptionValueSchema = z.object({ value: z.string() });
 const exceptionSchema = z.object({ values: z.array(exceptionValueSchema) });
 const reportSchema = z.looseObject({
@@ -17,40 +15,36 @@ const itemHeaderSchema = z.object({ type: z.string() });
 export type Report = z.infer<typeof reportSchema>;
 
 /**
-An item of an envelope: its type, such as `event` for an error report or
-`sessions` for a count of sessions, and its payload.
-*/
+ * An item of an envelope: its type, such as `event` for an error report or
+ * `sessions` for a count of sessions, and its payload.
+ */
 interface Item {
   readonly payload: string;
   readonly type: string;
 }
 
 /**
-A Sentry envelope holds a header line, then two lines for each item: its
-header, then its payload.
-*/
+ * A Sentry envelope holds a header line, then two lines for each item: its
+ * header, then its payload.
+ */
 const linesPerItem = 2;
 
-/**
-Waits until every report captured so far has reached the transport.
-*/
+/** Waits until every report captured so far has reached the transport. */
 export async function flushReports(): Promise<void> {
   const timeout = 5_000;
   await Sentry.flush(timeout);
 }
 
-/**
-Whether Sentry runs the integration named `name`.
-*/
+/** Whether Sentry runs the integration named `name`. */
 export function hasIntegration(name: string): boolean {
   return Sentry.getClient()?.getIntegrationByName(name) !== undefined;
 }
 
 /**
-A transport for tests that keeps every report in `reports` instead of sending
-it, and the type of every item it was sent, reports or not, in `itemTypes`, so
-a test can check what Sentry would receive.
-*/
+ * A transport for tests that keeps every report in `reports` instead of sending
+ * it, and the type of every item it was sent, reports or not, in `itemTypes`,
+ * so a test can check what Sentry would receive.
+ */
 export function keepReportsIn(
   reports: Report[],
   itemTypes: string[] = [],
@@ -69,9 +63,7 @@ export function keepReportsIn(
     });
 }
 
-/**
-The items in an envelope as Sentry's SDK sends it.
-*/
+/** The items in an envelope as Sentry's SDK sends it. */
 function itemsIn(body: string | Uint8Array): Item[] {
   const text = typeof body === 'string' ? body : new TextDecoder().decode(body);
   const lines = text

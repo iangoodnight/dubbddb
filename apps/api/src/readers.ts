@@ -3,28 +3,26 @@ import type { FastifyRequest } from 'fastify';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 
-/**
-How the API tells readers apart for its rate limit (ADR 0019).
-*/
+/** How the API tells readers apart for its rate limit (ADR 0019). */
 export interface ReaderOptions {
   /**
-  The header, in lowercase, in which a proxy in front of the API puts the
-  address of the client it accepted the connection from: `fly-client-ip` on
-  Fly.io. Without it, the API counts the address it was connected from.
-  */
+   * The header, in lowercase, in which a proxy in front of the API puts the
+   * address of the client it accepted the connection from: `fly-client-ip` on
+   * Fly.io. Without it, the API counts the address it was connected from.
+   */
   readonly clientAddressHeader?: string | undefined;
   /**
-  The secret the web server sends with a reader's address. Without it, the API
-  ignores any address passed along.
-  */
+   * The secret the web server sends with a reader's address. Without it, the
+   * API ignores any address passed along.
+   */
   readonly forwardingSecret?: string | undefined;
 }
 
 /**
-The address that `request` counts against: the reader's that the web server
-passes along with the shared secret, else the client's in the proxy's header,
-else the address the API was connected from.
-*/
+ * The address that `request` counts against: the reader's that the web server
+ * passes along with the shared secret, else the client's in the proxy's header,
+ * else the address the API was connected from.
+ */
 export function readerAddress(
   request: FastifyRequest,
   { clientAddressHeader, forwardingSecret }: ReaderOptions,
@@ -40,17 +38,17 @@ export function readerAddress(
 }
 
 /**
-`value` if it's an IPv4 or IPv6 address, so a header that holds anything else
-counts as missing.
-*/
+ * `value` if it's an IPv4 or IPv6 address, so a header that holds anything else
+ * counts as missing.
+ */
 function asAddress(value: string | undefined): string | undefined {
   return value === undefined || isIP(value) === 0 ? undefined : value;
 }
 
 /**
-Hashing both sides gives `timingSafeEqual` buffers of one length, so the
-comparison takes as long whatever was sent.
-*/
+ * Hashing both sides gives `timingSafeEqual` buffers of one length, so the
+ * comparison takes as long whatever was sent.
+ */
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
 }

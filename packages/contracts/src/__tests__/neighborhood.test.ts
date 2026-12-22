@@ -12,9 +12,9 @@ const ids = {
 };
 
 /**
-One credit, with everything it names: a node of every kind, and an edge of
-every kind.
-*/
+ * One credit, with everything it names: a node of every kind, and an edge of
+ * every kind.
+ */
 const neighborhood: Neighborhood = {
   attributes: {},
   edges: [

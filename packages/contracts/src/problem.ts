@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { HttpStatus } from './http-status.ts';
 
 /**
-The error codes the API sends. A code names one kind of problem and keeps its
-meaning, so the web app can show a message for each (ADR 0006).
-*/
+ * The error codes the API sends. A code names one kind of problem and keeps its
+ * meaning, so the web app can show a message for each (ADR 0006).
+ */
 export const problemCodes = [
   'internal_error',
   'invalid_request',
@@ -20,17 +20,15 @@ export type ProblemCode = (typeof problemCodes)[number];
 export const problemCodeSchema = z.enum(problemCodes);
 
 /**
-A kind of problem as HTTP carries it: its status code, and its title, which
-RFC 9457 keeps the same for every occurrence.
-*/
+ * A kind of problem as HTTP carries it: its status code, and its title, which
+ * RFC 9457 keeps the same for every occurrence.
+ */
 interface ProblemType {
   readonly status: HttpStatus;
   readonly title: string;
 }
 
-/**
-The problem type behind each code.
-*/
+/** The problem type behind each code. */
 export const problemTypes = {
   internal_error: {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
@@ -53,25 +51,23 @@ export const problemTypes = {
 } as const satisfies Record<ProblemCode, ProblemType>;
 
 /**
-The statuses problems are sent with, one for each problem type, in ascending
-order.
-*/
+ * The statuses problems are sent with, one for each problem type, in ascending
+ * order.
+ */
 const problemStatuses = Object.values(problemTypes)
   .map(({ status }) => status)
   .toSorted((left, right) => left - right);
 
-/**
-The problem type that the schema's examples show.
-*/
+/** The problem type that the schema's examples show. */
 const exampleType = problemTypes.not_found;
 
 /**
-An error response: RFC 9457 problem details, sent as
-`application/problem+json`, with the stable `code` member from ADR 0005.
-`status` is the status of one of the problem types. `title` and `detail` are
-for developers; the web app shows its own message for the code instead. The
-examples in the OpenAPI document describe one `not_found` problem.
-*/
+ * An error response: RFC 9457 problem details, sent as
+ * `application/problem+json`, with the stable `code` member from ADR 0005.
+ * `status` is the status of one of the problem types. `title` and `detail` are
+ * for developers; the web app shows its own message for the code instead. The
+ * examples in the OpenAPI document describe one `not_found` problem.
+ */
 export const problemSchema = z
   .object({
     code: problemCodeSchema.meta({

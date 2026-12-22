@@ -37,9 +37,7 @@ const everyMethod = [
   'OPTIONS',
 ] as const;
 
-/**
-The strong ETag of `GET /v1/fixed`.
-*/
+/** The strong ETag of `GET /v1/fixed`. */
 async function fixedTag(): Promise<string> {
   const response = await app.inject({ method: 'GET', url: '/v1/fixed' });
   const { etag } = response.headers;
@@ -49,9 +47,7 @@ async function fixedTag(): Promise<string> {
   return etag;
 }
 
-/**
-A path that `pattern` matches, with every parameter filled in.
-*/
+/** A path that `pattern` matches, with every parameter filled in. */
 function pathFor(pattern: string): string {
   return pattern.replaceAll(/:\w+/gv, '00000000-0000-0000-0000-000000000000');
 }

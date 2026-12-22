@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 /**
-`schema`, or nothing: an unset variable, or one set to nothing, as a build
-argument that a build doesn't pass is.
-*/
+ * `schema`, or nothing: an unset variable, or one set to nothing, as a build
+ * argument that a build doesn't pass is.
+ */
 function optional<Schema extends z.ZodType<string>>(schema: Schema) {
   return z.preprocess(
     (value) => (value === '' ? undefined : value),
@@ -12,10 +12,10 @@ function optional<Schema extends z.ZodType<string>>(schema: Schema) {
 }
 
 /**
-The variables the web app reads. Vite builds them into the code for the server
-and the browser alike, so only names that start with `VITE_` reach it, and
-`.env.example` sets them for the local stack.
-*/
+ * The variables the web app reads. Vite builds them into the code for the
+ * server and the browser alike, so only names that start with `VITE_` reach it,
+ * and `.env.example` sets them for the local stack.
+ */
 const environmentSchema = z
   .object({
     // The API's address, without a trailing path.
@@ -39,15 +39,13 @@ const environmentSchema = z
     },
   }));
 
-/**
-The web app's settings.
-*/
+/** The web app's settings. */
 export type Settings = z.infer<typeof environmentSchema>;
 
 /**
-Reads the web app's settings from `environment`. Throws an error that lists
-every missing or invalid variable.
-*/
+ * Reads the web app's settings from `environment`. Throws an error that lists
+ * every missing or invalid variable.
+ */
 export function parseEnvironment(environment: unknown): Settings {
   const result = environmentSchema.safeParse(environment);
   if (!result.success) {

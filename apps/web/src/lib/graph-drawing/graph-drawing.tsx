@@ -31,14 +31,14 @@ const appearances = {
 } as const;
 
 /**
-Draws a graph with Sigma, in WebGL, filling its container. ForceAtlas2 lays it
-out in a web worker, or all at once when the reader prefers reduced motion.
-Labels and edges follow the page's light or dark appearance, and clicking a
-node that is clickable calls `onNodeClick` with its id. Sigma, graphology, and
-ForceAtlas2 stay behind this component (ADR 0018).
-
-It runs only in the browser, so a page loads it after hydration.
-*/
+ * Draws a graph with Sigma, in WebGL, filling its container. ForceAtlas2 lays
+ * it out in a web worker, or all at once when the reader prefers reduced
+ * motion. Labels and edges follow the page's light or dark appearance, and
+ * clicking a node that is clickable calls `onNodeClick` with its id. Sigma,
+ * graphology, and ForceAtlas2 stay behind this component (ADR 0018).
+ *
+ * It runs only in the browser, so a page loads it after hydration.
+ */
 export function GraphDrawing({
   edges,
   nodes,
@@ -84,10 +84,10 @@ export function GraphDrawing({
 }
 
 /**
-Runs ForceAtlas2 in a web worker for a moment after the graph appears. The
-hook ends the worker when the graph goes away, so stopping is enough here,
-and the layout can start again if React runs the effect again.
-*/
+ * Runs ForceAtlas2 in a web worker for a moment after the graph appears. The
+ * hook ends the worker when the graph goes away, so stopping is enough here,
+ * and the layout can start again if React runs the effect again.
+ */
 function ForceLayout(): undefined {
   const sigma = useSigma<NodeAttributes>();
   const { start, stop } = useWorkerLayoutForceAtlas2({
@@ -103,9 +103,7 @@ function ForceLayout(): undefined {
   }, [start, stop]);
 }
 
-/**
-Calls `onNodeClick` when the reader clicks a node that is clickable.
-*/
+/** Calls `onNodeClick` when the reader clicks a node that is clickable. */
 function NodeClicks({
   onNodeClick,
 }: {

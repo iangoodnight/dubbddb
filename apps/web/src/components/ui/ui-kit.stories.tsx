@@ -12,9 +12,9 @@ import { Heading, Link, Text } from './typography.ts';
 const meta = preview.meta({ title: 'Design System/UI kit' });
 
 /**
-Headings at the sizes a page uses, and text at each size it gives a paragraph
-or a note, with a link in a sentence.
-*/
+ * Headings at the sizes a page uses, and text at each size it gives a paragraph
+ * or a note, with a link in a sentence.
+ */
 export const Typography = meta.story({
   render: () => (
     <>
@@ -45,8 +45,8 @@ export const Typography = meta.story({
 });
 
 /**
-Labeled values, a table of credits, and a card, as a person's page has them.
-*/
+ * Labeled values, a table of credits, and a card, as a person's page has them.
+ */
 export const Data = meta.story({
   render: () => (
     <Container size="3">

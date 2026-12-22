@@ -14,20 +14,18 @@ import { jsonResponse, problemResponse, problemResponses } from './openapi.ts';
 import { sendProblem } from './problems.ts';
 
 /**
-How long a client or a CDN may reuse a read of the catalog or the graph before
-it revalidates with the ETag, in seconds.
-*/
+ * How long a client or a CDN may reuse a read of the catalog or the graph
+ * before it revalidates with the ETag, in seconds.
+ */
 const catalogMaxAge = 300;
 
 /**
-The Cache-Control of a successful read of the catalog or the graph. Reads never
-depend on the session, so a CDN may store them.
-*/
+ * The Cache-Control of a successful read of the catalog or the graph. Reads
+ * never depend on the session, so a CDN may store them.
+ */
 const catalogCacheControl = `public, max-age=${String(catalogMaxAge)}`;
 
-/**
-What the people routes read from.
-*/
+/** What the people routes read from. */
 export interface PeopleOptions {
   readonly database: Kysely<Database>;
   readonly graph: Driver;
@@ -36,10 +34,10 @@ export interface PeopleOptions {
 const personParameters = z.object({ id: personSchema.shape.id });
 
 /**
-Adds `GET /v1/people/{id}`, which reads a person from the catalog, with their
-aliases, and `GET /v1/people/{id}/neighborhood`, which reads the part of the
-graph around them.
-*/
+ * Adds `GET /v1/people/{id}`, which reads a person from the catalog, with their
+ * aliases, and `GET /v1/people/{id}/neighborhood`, which reads the part of the
+ * graph around them.
+ */
 export function peopleRoutes(
   app: App,
   { database, graph }: PeopleOptions,
@@ -118,10 +116,10 @@ export function peopleRoutes(
 }
 
 /**
-Reads the person with `id`, or nothing when there's no such person. Their
-aliases come in the catalog's order of kinds, then by name and language, so
-the same data always makes the same body, and the same ETag.
-*/
+ * Reads the person with `id`, or nothing when there's no such person. Their
+ * aliases come in the catalog's order of kinds, then by name and language, so
+ * the same data always makes the same body, and the same ETag.
+ */
 async function readPerson(
   database: Kysely<Database>,
   id: string,

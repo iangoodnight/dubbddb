@@ -9,9 +9,7 @@ import type { GraphEntity, ProjectedRow } from './projection.ts';
 import { graphEntities, linkSpecs, readRows } from './projection.ts';
 import { applySchema } from './schema.ts';
 
-/**
-Rows that others point to come first, so every link finds its node.
-*/
+/** Rows that others point to come first, so every link finds its node. */
 const rebuildOrder = [
   'work',
   'production',
@@ -21,20 +19,18 @@ const rebuildOrder = [
 ] as const satisfies readonly GraphEntity[];
 
 /**
-How many rows each read and write takes, unless the caller says otherwise.
-*/
+ * How many rows each read and write takes, unless the caller says otherwise.
+ */
 const defaultBatchSize = 500;
 
-/**
-Sorts before every UUID, so the first page starts at the beginning.
-*/
+/** Sorts before every UUID, so the first page starts at the beginning. */
 const beforeFirstId = '00000000-0000-0000-0000-000000000000';
 
 /**
-Recreates the graph from Postgres: clears it, applies its schema, then copies
-every row in batches, the rows that others point to first. Returns how many
-rows of each table it copied.
-*/
+ * Recreates the graph from Postgres: clears it, applies its schema, then copies
+ * every row in batches, the rows that others point to first. Returns how many
+ * rows of each table it copied.
+ */
 export async function rebuildGraph(
   database: Kysely<Database>,
   graph: Driver,
@@ -50,8 +46,8 @@ export async function rebuildGraph(
 }
 
 /**
-Deletes every node and relationship, a batch at a time, until none are left.
-*/
+ * Deletes every node and relationship, a batch at a time, until none are left.
+ */
 async function clearGraph(graph: Driver, batchSize: number): Promise<void> {
   const { records } = await graph.executeQuery<
     EagerResult<{ deleted: Integer }>
@@ -67,10 +63,10 @@ async function clearGraph(graph: Driver, batchSize: number): Promise<void> {
 }
 
 /**
-Copies one table's rows to the graph a page at a time, in id order, from the
-row after `after`, and returns how many it copied. Each page starts after the
-last row of the page before it, so a full page is followed by the next.
-*/
+ * Copies one table's rows to the graph a page at a time, in id order, from the
+ * row after `after`, and returns how many it copied. Each page starts after the
+ * last row of the page before it, so a full page is followed by the next.
+ */
 async function copyRows(
   copy: {
     readonly batchSize: number;
@@ -95,9 +91,7 @@ async function copyRows(
     : copied + (await copyRows(copy, last.id));
 }
 
-/**
-Writes a batch of one table's rows, with their relationships.
-*/
+/** Writes a batch of one table's rows, with their relationships. */
 async function writeBatch(
   graph: Driver,
   entity: GraphEntity,

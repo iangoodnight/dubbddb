@@ -8,7 +8,5 @@ const meta = preview.meta({
   title: 'Design System/NotFound',
 });
 
-/**
-An address that matches none of the site's pages.
-*/
+/** An address that matches none of the site's pages. */
 export const Default = meta.story({});

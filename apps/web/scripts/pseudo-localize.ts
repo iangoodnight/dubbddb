@@ -1,12 +1,10 @@
 /**
-A message in inlang's message format: a pattern, or the variants of one, chosen
-by its selectors.
-*/
+ * A message in inlang's message format: a pattern, or the variants of one,
+ * chosen by its selectors.
+ */
 export type Message = readonly Variant[] | string;
 
-/**
-The messages of one locale, keyed by name, with the file's schema URL.
-*/
+/** The messages of one locale, keyed by name, with the file's schema URL. */
 export type MessageFile = Readonly<Record<string, Message>>;
 
 interface Variant {
@@ -80,10 +78,10 @@ const placeholder = /^\{[^\{\}]*\}$/v;
 const graphemes = new Intl.Segmenter('en', { granularity: 'grapheme' });
 
 /**
-`value` as a message file, after checking that it is one: every value a
-pattern, or a list of variants with a pattern for each match. Throws an error
-naming `source` otherwise.
-*/
+ * `value` as a message file, after checking that it is one: every value a
+ * pattern, or a list of variants with a pattern for each match. Throws an error
+ * naming `source` otherwise.
+ */
 export function parseMessageFile(value: unknown, source: string): MessageFile {
   if (!isMessageFile(value)) {
     throw new Error(`${source} is not a file of messages in inlang's format.`);
@@ -92,11 +90,11 @@ export function parseMessageFile(value: unknown, source: string): MessageFile {
 }
 
 /**
-A pattern in the pseudo-locale: every letter accented, every vowel doubled, so
-the text runs about a third longer, as translations often do, and the whole
-wrapped in brackets, so text that gets cut off shows. Placeholders such as
-`{name}` stay as they are.
-*/
+ * A pattern in the pseudo-locale: every letter accented, every vowel doubled,
+ * so the text runs about a third longer, as translations often do, and the
+ * whole wrapped in brackets, so text that gets cut off shows. Placeholders such
+ * as `{name}` stay as they are.
+ */
 export function pseudoLocalize(pattern: string): string {
   const parts = pattern.split(/(?<placeholder>\{[^\{\}]*\})/v);
   const text = parts
@@ -105,9 +103,7 @@ export function pseudoLocalize(pattern: string): string {
   return `[${text}]`;
 }
 
-/**
-Every message of `messages` in the pseudo-locale, under the same names.
-*/
+/** Every message of `messages` in the pseudo-locale, under the same names. */
 export function pseudoLocalizeMessages(messages: MessageFile): MessageFile {
   return Object.fromEntries(
     Object.entries(messages).map(([name, message]) => [

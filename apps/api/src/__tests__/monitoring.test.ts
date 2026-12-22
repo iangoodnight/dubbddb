@@ -37,9 +37,9 @@ const app = await buildApp({
 });
 
 /**
-Adds a route at `path` that fails with `message`, answering with `status`.
-Each test fails with a message of its own, so it finds its own reports.
-*/
+ * Adds a route at `path` that fails with `message`, answering with `status`.
+ * Each test fails with a message of its own, so it finds its own reports.
+ */
 function failingRoute(path: string, message: string, status?: number): void {
   app.get(path, { config: { cacheControl: 'no-store' } }, () => {
     throw Object.assign(
@@ -65,10 +65,10 @@ afterAll(async () => {
 });
 
 /**
-The reports for the error whose message is `message`, once at least one has
-arrived. Sentry can capture an error after its response is sent, so a test
-waits for the report rather than flushing once.
-*/
+ * The reports for the error whose message is `message`, once at least one has
+ * arrived. Sentry can capture an error after its response is sent, so a test
+ * waits for the report rather than flushing once.
+ */
 async function arrivedReportsOf(message: string): Promise<Report[]> {
   await vi.waitFor(async () => {
     expect(await reportsOf(message)).not.toHaveLength(0);
@@ -76,9 +76,7 @@ async function arrivedReportsOf(message: string): Promise<Report[]> {
   return reportsOf(message);
 }
 
-/**
-The reports sent so far for the error whose message is `message`.
-*/
+/** The reports sent so far for the error whose message is `message`. */
 async function reportsOf(message: string): Promise<Report[]> {
   await flushReports();
   return reports.filter(

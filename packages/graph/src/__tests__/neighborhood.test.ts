@@ -56,9 +56,9 @@ async function addCharacter(
 }
 
 /**
-Inserts into `catalog` a credit for a main role, citing `sourceId`, as every
-credit must.
-*/
+ * Inserts into `catalog` a credit for a main role, citing `sourceId`, as every
+ * credit must.
+ */
 async function addCredit(
   catalog: Kysely<Database>,
   sourceId: string,
@@ -117,9 +117,9 @@ async function addSource(catalog: Kysely<Database>): Promise<string> {
 }
 
 /**
-Orders by key, one UTF-16 code unit at a time, which is the order the API
-promises.
-*/
+ * Orders by key, one UTF-16 code unit at a time, which is the order the API
+ * promises.
+ */
 function byKey(
   left: { readonly key: string },
   right: { readonly key: string },
@@ -130,9 +130,7 @@ function byKey(
   return left.key < right.key ? -1 : 1;
 }
 
-/**
-The edges of a credit: as whom, by whom, and in which production.
-*/
+/** The edges of a credit: as whom, by whom, and in which production. */
 function creditEdges(
   credit: string,
   {
@@ -171,11 +169,11 @@ function node(key: string, attributes: NodeAttributes): NeighborhoodNode {
 }
 
 /**
-A fictional series with two English dubs. Kaname, Wren, and Rowan each voice
-Kaito, in the original and in each dub, and Rowan's credit gives another name.
-Juniper voices Mira in the same dub as Wren, so she shares his production but
-not his neighborhood.
-*/
+ * A fictional series with two English dubs. Kaname, Wren, and Rowan each voice
+ * Kaito, in the original and in each dub, and Rowan's credit gives another
+ * name. Juniper voices Mira in the same dub as Wren, so she shares his
+ * production but not his neighborhood.
+ */
 async function seed() {
   return database.transaction().execute(async (transaction) => {
     const { id: work } = await transaction

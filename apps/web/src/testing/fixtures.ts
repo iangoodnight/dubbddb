@@ -184,9 +184,9 @@ export const wrenNeighborhood: Neighborhood = {
 };
 
 /**
-The problem the API sends for `code`, with a detail in English for developers,
-which no page shows.
-*/
+ * The problem the API sends for `code`, with a detail in English for
+ * developers, which no page shows.
+ */
 export function problemFor(code: ProblemCode): Problem {
   const { status, title } = problemTypes[code];
   return {

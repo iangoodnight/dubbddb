@@ -5,17 +5,15 @@ import type {
   DrawingNode,
 } from '../../../lib/graph-drawing/graph.ts';
 
-/**
-What a node of the neighborhood is.
-*/
+/** What a node of the neighborhood is. */
 export type NodeKind = NodeAttributes['kind'];
 
 type NodeAttributes = Neighborhood['nodes'][number]['attributes'];
 
 /**
-The color of each kind of node: step 9 of a Radix color scale, which reads
-against the light and the dark background alike.
-*/
+ * The color of each kind of node: step 9 of a Radix color scale, which reads
+ * against the light and the dark background alike.
+ */
 export const nodeColors = {
   character: '#d6409f',
   credit: '#8b8d98',
@@ -35,11 +33,11 @@ const nodeSizes = {
 } as const satisfies Record<'center' | NodeKind, number>;
 
 /**
-The neighborhood as nodes and edges to draw, with the person whose id is
-`personId` in the center. Each node is colored by its kind. Credits have no
-label, since they only join a person, a character, and a production, and every
-person but the one in the center can be clicked, to open their page.
-*/
+ * The neighborhood as nodes and edges to draw, with the person whose id is
+ * `personId` in the center. Each node is colored by its kind. Credits have no
+ * label, since they only join a person, a character, and a production, and
+ * every person but the one in the center can be clicked, to open their page.
+ */
 export function drawNeighborhood(
   neighborhood: Neighborhood,
   personId: string,

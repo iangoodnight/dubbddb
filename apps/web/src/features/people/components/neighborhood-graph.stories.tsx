@@ -23,10 +23,10 @@ const meta = preview.meta({
 });
 
 /**
-A person's neighborhood, drawn with Sigma in WebGL. The preview asks for less
-motion and repeats Math.random's numbers, so the graph is laid out at once,
-with its nodes in the same places every time.
-*/
+ * A person's neighborhood, drawn with Sigma in WebGL. The preview asks for less
+ * motion and repeats Math.random's numbers, so the graph is laid out at once,
+ * with its nodes in the same places every time.
+ */
 export const Default = meta.story({
   args: { neighborhood: wrenNeighborhood, personId: ids.wren },
   play: async ({ canvasElement }) => {

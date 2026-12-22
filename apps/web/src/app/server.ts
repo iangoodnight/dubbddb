@@ -13,10 +13,11 @@ monitorServer(parseEnvironment(import.meta.env).monitoring);
 readSavedChoiceFromRequests();
 
 /**
-Renders the page for `request`. Paraglide picks its locale from the request's
-saved choice, in its cookie, then its Accept-Language header. An error that escapes Start's own handling
-goes to Sentry, and srvx then answers with a 500.
-*/
+ * Renders the page for `request`. Paraglide picks its locale from the request's
+ * saved choice, in its cookie, then its Accept-Language header. An error that
+ * escapes Start's own handling goes to Sentry, and srvx then answers with a
+ * 500.
+ */
 async function render(request: Request): Promise<Response> {
   try {
     return await paraglideMiddleware(request, async () =>
