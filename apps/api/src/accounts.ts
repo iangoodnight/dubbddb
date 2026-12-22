@@ -134,8 +134,15 @@ export function accountsRoutes(
         operationId: 'suspendAccount',
         params: accountParameters,
         response: {
+          [HttpStatus.CREATED]: jsonResponse(
+            'The account, which this suspends.',
+            accountSummarySchema,
+          ),
           [HttpStatus.NOT_FOUND]: problemResponse('No account has that id.'),
-          [HttpStatus.OK]: jsonResponse('The account.', accountSummarySchema),
+          [HttpStatus.OK]: jsonResponse(
+            'The account, which was suspended already, and keeps this reason.',
+            accountSummarySchema,
+          ),
           ...problemResponses,
         },
         summary: 'Suspend an account',
@@ -167,7 +174,10 @@ export function accountsRoutes(
           .where('userId', '=', target.id)
           .execute();
       });
-      return { ...target, isSuspended: true };
+      // A suspension is made, or its reason replaced (RFC 9110, 9.3.4).
+      return reply
+        .code(target.isSuspended ? HttpStatus.OK : HttpStatus.CREATED)
+        .send({ ...target, isSuspended: true });
     },
   );
 
@@ -181,7 +191,9 @@ export function accountsRoutes(
         operationId: 'unsuspendAccount',
         params: accountParameters,
         response: {
-          [HttpStatus.NOT_FOUND]: problemResponse('No account has that id.'),
+          [HttpStatus.NOT_FOUND]: problemResponse(
+            'No account has that id, or it isn’t suspended.',
+          ),
           [HttpStatus.OK]: jsonResponse('The account.', accountSummarySchema),
           ...problemResponses,
         },
@@ -198,6 +210,14 @@ export function accountsRoutes(
       );
       if (target === undefined) {
         return reply;
+      }
+      if (!target.isSuspended) {
+        return sendProblem(
+          request,
+          reply,
+          'not_found',
+          'The account isn’t suspended.',
+        );
       }
       await database
         .updateTable('user')

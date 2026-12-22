@@ -94,7 +94,7 @@ export async function buildAppWithAccounts({
     });
     const invitation = cookieFrom(
       held.headers['set-cookie'],
-      auth.cookieName.replace('session', 'invitation'),
+      auth.invitationCookieName,
     );
     const headers = { cookie: invitation ?? '', origin: webOrigin };
     await app.inject({

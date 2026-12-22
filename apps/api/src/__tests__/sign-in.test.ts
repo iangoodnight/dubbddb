@@ -41,7 +41,7 @@ async function holdInvitation(): Promise<string> {
     method: 'PUT',
     url: '/v1/invitation',
   });
-  expect(held.statusCode).toBe(HttpStatus.NO_CONTENT);
+  expect(held.statusCode).toBe(HttpStatus.CREATED);
   return cookieFrom(held.headers['set-cookie'], 'dubbddb.invitation') ?? '';
 }
 
@@ -282,6 +282,27 @@ describe('the code’s email', () => {
       .poll(async () => latestMessageTo(mailpit, email))
       .toContain('12345678');
     expect(failures).toHaveLength(0);
+  });
+});
+
+describe('a 401 from Better Auth', () => {
+  it('carries the session cookie’s challenge', async () => {
+    const answer = await app.inject({
+      method: 'GET',
+      url: '/auth/list-accounts',
+    });
+    expect(answer.statusCode).toBe(HttpStatus.UNAUTHORIZED);
+    expect(answer.headers['www-authenticate']).toBe(
+      `Cookie realm="dubbddb", cookie-name="${accounts.auth.cookieName}"`,
+    );
+  });
+});
+
+describe('a served route of Better Auth’s, with another method', () => {
+  it('answers 405, with the one it takes', async () => {
+    const answer = await app.inject({ method: 'GET', url: '/auth/sign-out' });
+    expect(answer.statusCode).toBe(HttpStatus.METHOD_NOT_ALLOWED);
+    expect(answer.headers.allow).toBe('POST, OPTIONS');
   });
 });
 

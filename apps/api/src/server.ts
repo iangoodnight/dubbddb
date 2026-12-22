@@ -4,6 +4,7 @@
 // from the repository root, which reads `.env` and restarts on changes.
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
+import type { FastifyBaseLogger } from 'fastify';
 
 import packageJson from '../package.json' with { type: 'json' };
 
@@ -42,10 +43,15 @@ async function start(settings: Settings): Promise<void> {
   });
   const graph = createGraph(settings.graph);
   const mailer = createMailer(accounts.mail);
+  // Better Auth logs through the app's logger, which the app makes.
+  const logs: { logger?: FastifyBaseLogger } = {};
   const auth = createAuth({
     baseUrl: accounts.apiUrl,
     database,
     invitations: invitationStore(database),
+    log: (level, message) => {
+      logs.logger?.[level](message);
+    },
     origins: settings.corsOrigins,
     providers: accounts.providers,
     secret: accounts.secret,
@@ -63,6 +69,7 @@ async function start(settings: Settings): Promise<void> {
     readers: settings.readers,
     version: packageJson.version,
   });
+  logs.logger = app.log;
   const close = async (): Promise<void> => {
     await app.close();
     await Promise.all([

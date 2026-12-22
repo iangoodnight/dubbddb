@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { getSchema } from 'better-auth/db';
 import { admin, emailOTP } from 'better-auth/plugins';
 import { createHmac } from 'node:crypto';
+import { format } from 'node:util';
 import { z } from 'zod';
 
 import type { Role } from './access.ts';
@@ -58,6 +59,8 @@ export interface Auth {
    * first sign-in, whatever the method.
    */
   readonly invitationCookie: (token: string) => string;
+  /** The invitation cookie's name, which a browser holding one sends. */
+  readonly invitationCookieName: string;
   /**
    * The account signed in on a request with `headers`, if any. It doesn't move
    * the session's end, which Better Auth's own routes do.
@@ -81,10 +84,18 @@ export interface AuthOptions {
   readonly baseUrl: string;
   readonly database: Kysely<Database>;
   readonly invitations: Invitations;
+  readonly limits?: boolean;
   /**
    * Whether Better Auth's limits apply. They do unless a test turns them off.
    */
-  readonly limits?: boolean;
+  /**
+   * Where Better Auth's warnings and errors go, such as the API's own logger.
+   * Without it, they go nowhere, as in the tests.
+   */
+  readonly log?: (
+    level: 'debug' | 'error' | 'info' | 'warn',
+    message: string,
+  ) => void;
   /** The web app's origins, whose pages may call Better Auth's routes. */
   readonly origins: readonly string[];
   readonly providers?: {
@@ -170,6 +181,7 @@ export function createAuth(options: AuthOptions): Auth {
         `Max-Age=${String(invitationCookieLifetime)}`,
         ...(isSecure ? ['Secure'] : []),
       ].join('; '),
+    invitationCookieName,
     signedIn: async (headers) => {
       const signedIn = await auth.api.getSession({
         headers,
@@ -343,6 +355,14 @@ function settingsFor(options: AuthOptions) {
         return undefined;
       }),
     },
+    logger:
+      options.log === undefined
+        ? { disabled: true }
+        : {
+            log: (level, message, ...details: unknown[]) => {
+              options.log?.(level, format(message, ...details));
+            },
+          },
     plugins: [
       admin({
         ac: accessControl,

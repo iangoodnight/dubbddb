@@ -204,7 +204,7 @@ describe('the origin check', () => {
       method: 'PUT',
       url: '/v1/invitation',
     });
-    expect(answer.statusCode).toBe(HttpStatus.NOT_FOUND);
+    expect(answer.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
   });
 });
 

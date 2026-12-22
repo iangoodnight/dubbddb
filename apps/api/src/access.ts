@@ -119,6 +119,14 @@ export function applyOriginCheck(app: App, origins: readonly string[]): void {
   });
 }
 
+/**
+ * The challenge every `401` carries, as RFC 9110 requires: the `Cookie` scheme,
+ * which names the session cookie that signing in sets (ADR 0016).
+ */
+export function cookieChallenge(auth: Pick<Auth, 'cookieName'>): string {
+  return `Cookie realm="dubbddb", cookie-name="${auth.cookieName}"`;
+}
+
 /** A Fastify request's headers, as the Fetch API's `Headers`. */
 export function headersOf(request: FastifyRequest): Headers {
   const headers = new Headers();
@@ -145,10 +153,7 @@ async function checkAccess(
   }
   const account = await auth.signedIn(headersOf(request));
   if (account === undefined) {
-    void reply.header(
-      'www-authenticate',
-      `Cookie realm="dubbddb", cookie-name="${auth.cookieName}"`,
-    );
+    void reply.header('www-authenticate', cookieChallenge(auth));
     return sendProblem(
       request,
       reply,

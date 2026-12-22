@@ -5,7 +5,11 @@ import type { HTTPMethods } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
-import { buildAppWithAccounts, webOrigin } from '../testing/accounts.ts';
+import {
+  buildAppWithAccounts,
+  cookieFrom,
+  webOrigin,
+} from '../testing/accounts.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
@@ -23,6 +27,9 @@ afterAll(async () => {
  * names' 32.
  */
 const nameSuffixLength = 8;
+
+/** A day, in milliseconds, for an agreement made before today. */
+const aDay = 86_400_000;
 
 /** A public name no other test uses. */
 function newName(): string {
@@ -104,13 +111,32 @@ describe('the account', () => {
     const first = await send(cookie, 'PUT', '/v1/account/license', {
       license: 'CC0-1.0',
     });
-    expect(first.statusCode).toBe(HttpStatus.OK);
+    expect(first.statusCode).toBe(HttpStatus.CREATED);
     const { licenseAgreedAt } = first.json<{ licenseAgreedAt: string }>();
     expect(licenseAgreedAt).toBeDefined();
     const again = await send(cookie, 'PUT', '/v1/account/license', {
       license: 'CC0-1.0',
     });
+    expect(again.statusCode).toBe(HttpStatus.OK);
     expect(again.json()).toMatchObject({ licenseAgreedAt });
+  });
+
+  it('replaces an agreement to an earlier license, with a new date', async () => {
+    const { accountId, cookie } = await accounts.signIn();
+    const earlier = new Date(Date.now() - aDay);
+    await database
+      .updateTable('user')
+      .set({ license: 'CC-BY-4.0', licenseAgreedAt: earlier })
+      .where('id', '=', accountId)
+      .execute();
+    const agreed = await send(cookie, 'PUT', '/v1/account/license', {
+      license: 'CC0-1.0',
+    });
+    expect(agreed.statusCode).toBe(HttpStatus.OK);
+    const { licenseAgreedAt = '' } = agreed.json<{
+      licenseAgreedAt?: string;
+    }>();
+    expect(Date.parse(licenseAgreedAt)).toBeGreaterThan(earlier.getTime());
   });
 
   it('lists its sessions, and ends one at once', async () => {
@@ -150,6 +176,7 @@ describe('invitations', () => {
     const made = await send(moderator.cookie, 'POST', '/v1/invitations');
     expect(made.statusCode).toBe(HttpStatus.CREATED);
     const { id, token } = made.json<{ id: string; token: string }>();
+    expect(made.headers.location).toBe(`/v1/invitations/${id}`);
     const listed = await send(moderator.cookie, 'GET', '/v1/invitations');
     expect(listed.json()).toContainEqual(
       expect.objectContaining({ id, role: 'contributor' }),
@@ -172,7 +199,35 @@ describe('invitations', () => {
       method: 'PUT',
       url: '/v1/invitation',
     });
-    expect(held.statusCode).toBe(HttpStatus.NOT_FOUND);
+    expect(held.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
+  });
+
+  it('are held by a browser once, then replaced', async () => {
+    const moderator = await accounts.signIn({ role: 'moderator' });
+    const makeOne = async (): Promise<string> => {
+      const made = await send(moderator.cookie, 'POST', '/v1/invitations');
+      return made.json<{ token: string }>().token;
+    };
+    const [first, second] = await Promise.all([makeOne(), makeOne()]);
+    const held = await app.inject({
+      body: { token: first },
+      headers: { origin: webOrigin },
+      method: 'PUT',
+      url: '/v1/invitation',
+    });
+    expect(held.statusCode).toBe(HttpStatus.CREATED);
+    const cookie =
+      cookieFrom(
+        held.headers['set-cookie'],
+        accounts.auth.invitationCookieName,
+      ) ?? '';
+    const replaced = await app.inject({
+      body: { token: second },
+      headers: { cookie, origin: webOrigin },
+      method: 'PUT',
+      url: '/v1/invitation',
+    });
+    expect(replaced.statusCode).toBe(HttpStatus.NO_CONTENT);
   });
 
   it('can’t be revoked twice', async () => {
@@ -246,7 +301,12 @@ describe('suspensions', () => {
     const suspended = await send(moderator.cookie, 'PUT', url, {
       reason: 'A test of suspending.',
     });
+    expect(suspended.statusCode).toBe(HttpStatus.CREATED);
     expect(suspended.json()).toMatchObject({ isSuspended: true });
+    const reasoned = await send(moderator.cookie, 'PUT', url, {
+      reason: 'A test of a new reason.',
+    });
+    expect(reasoned.statusCode).toBe(HttpStatus.OK);
     const signedOut = await send(contributor.cookie, 'GET', '/v1/account');
     expect(signedOut.statusCode).toBe(HttpStatus.UNAUTHORIZED);
     await app.inject({
@@ -265,6 +325,8 @@ describe('suspensions', () => {
     expect(refused.statusCode).toBe(HttpStatus.FORBIDDEN);
     const restored = await send(moderator.cookie, 'DELETE', url);
     expect(restored.json()).toMatchObject({ isSuspended: false });
+    const again = await send(moderator.cookie, 'DELETE', url);
+    expect(again.statusCode).toBe(HttpStatus.NOT_FOUND);
   });
 
   it('reach only accounts below the moderator’s role', async () => {

@@ -59,7 +59,7 @@ describe('the limits on signing in', () => {
       { length: perMinute + 1 },
       () => `${randomUUID()}@dubbddb.test`,
     );
-    const statuses: number[] = [];
+    const answers: { retryAfter?: unknown; status: number }[] = [];
     // One after another, as a burst comes.
     await inOrder(emails, async (email) => {
       const answer = await app.inject({
@@ -68,12 +68,18 @@ describe('the limits on signing in', () => {
         method: 'POST',
         url: '/auth/sign-in/email-otp',
       });
-      statuses.push(answer.statusCode);
+      answers.push({
+        retryAfter: answer.headers['retry-after'],
+        status: answer.statusCode,
+      });
     });
-    expect(statuses.slice(0, perMinute)).not.toContain(
-      HttpStatus.TOO_MANY_REQUESTS,
-    );
-    expect(statuses.at(-1)).toBe(HttpStatus.TOO_MANY_REQUESTS);
+    expect(
+      answers.slice(0, perMinute).map(({ status }) => status),
+    ).not.toContain(HttpStatus.TOO_MANY_REQUESTS);
+    const refused = answers.at(-1);
+    expect(refused?.status).toBe(HttpStatus.TOO_MANY_REQUESTS);
+    // Whole seconds before the next try (RFC 9110, 10.2.3).
+    expect(String(refused?.retryAfter)).toMatch(/^\d+$/v);
   });
 
   it('count the address the API finds, never one a client claims', async () => {

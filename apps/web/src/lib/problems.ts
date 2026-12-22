@@ -19,6 +19,7 @@ const problemMessages = {
   unauthenticated: m.problemUnexpected,
   unavailable: m.problemUnavailable,
   unsupported_media_type: m.problemUnexpected,
+  unusable_invitation: m.problemUnexpected,
 } as const satisfies Record<ProblemCode, () => string>;
 
 /**

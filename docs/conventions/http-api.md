@@ -15,7 +15,9 @@ follows them without extra work.
 - Resources live under `/v1`. `/health`, which monitors poll, sits
   outside it, and so do Better Auth's routes for signing in, under
   `/auth`, which the OpenAPI document leaves out
-  ([ADR 0016](../decisions/0016-accounts-and-sign-in.md)).
+  ([ADR 0016](../decisions/0016-accounts-and-sign-in.md)). Each of
+  them is a route of the API's own, on its own method, so these rules
+  hold for them too.
 - Paths are nouns, collections are plural, and paths stay shallow:
   `/v1/people/{id}`, not a chain of parents.
 - Something that each resource has one of is a singular noun under it,
@@ -54,6 +56,12 @@ follows them without extra work.
   this without code of their own.
 - Work that isn't idempotent is a `POST` to a noun, such as
   `/v1/auth/password-reset`. `DELETE` carries no content.
+- Each write answers with the status RFC 9110 gives it. A `PUT` that
+  makes its target, such as an account's first agreement to the
+  license, answers `201`, and one that replaces it `200` with the
+  result, or `204`. A `POST` that makes a resource answers `201`, with
+  the new resource in `Location`. A `DELETE` of something that isn't
+  there answers `404`.
 
 ## Access
 
@@ -72,6 +80,8 @@ every route's access.
   `403 forbidden`.
 - The access check runs before the body is read, so a request that may
   not use a route learns that first, whatever it sent.
+- Better Auth's routes are public, and refuse a request themselves. A
+  `401` from one carries the same challenge.
 
 ## Caching
 
@@ -119,6 +129,7 @@ shows its own message for each `code`. The problem types so far:
 | `public_name_taken`      | 409    | Another account has the public name, whatever its case                              |
 | `unsupported_media_type` | 415    | The body isn't JSON, or a `PATCH` body isn't a merge patch                          |
 | `invalid_patch`          | 422    | A merge patch names a member the resource doesn't have, or clears one that can't be |
+| `unusable_invitation`    | 422    | The invitation's token was used, revoked, or has expired, or never named one        |
 | `rate_limited`           | 429    | The client has used its rate limit. `Retry-After` says when to retry.               |
 | `internal_error`         | 500    | Something unexpected failed. Its message stays in the logs.                         |
 | `unavailable`            | 503    | The API is shedding load. `Retry-After` says when to retry.                         |
@@ -188,7 +199,8 @@ no browser, and passes
   from each address, and Better Auth's other routes 100. Each email
   address may be sent 3 codes in 10 minutes, whoever asks. These
   counts live in Postgres, so every API machine shares them, and each
-  is deleted once its window has passed.
+  is deleted once its window has passed. A `429` from one of them
+  carries `Retry-After`, as the API's own does.
 - When the event loop falls behind, the API sheds load with
   `503 unavailable` until it catches up.
 

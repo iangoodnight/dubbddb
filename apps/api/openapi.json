@@ -646,7 +646,8 @@
               "rate_limited",
               "unauthenticated",
               "unavailable",
-              "unsupported_media_type"
+              "unsupported_media_type",
+              "unusable_invitation"
             ],
             "description": "The stable code that clients act on.",
             "examples": ["not_found"]
@@ -947,7 +948,15 @@
         },
         "responses": {
           "200": {
-            "description": "The account.",
+            "description": "The account, which had agreed before: to this license, whose date stays, or to an earlier one, which this replaces.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Account" }
+              }
+            }
+          },
+          "201": {
+            "description": "The account, which agrees to the license for the first time.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Account" }
@@ -1190,7 +1199,15 @@
         ],
         "responses": {
           "200": {
-            "description": "The account.",
+            "description": "The account, which was suspended already, and keeps this reason.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountSummary" }
+              }
+            }
+          },
+          "201": {
+            "description": "The account, which this suspends.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/AccountSummary" }
@@ -1252,7 +1269,7 @@
             }
           },
           "404": {
-            "description": "No account has that id.",
+            "description": "No account has that id, or it isn’t suspended.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1293,11 +1310,14 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "The browser holds the invitation for an hour."
+          "201": {
+            "description": "The browser, which held no invitation, holds this one for an hour."
           },
-          "404": {
-            "description": "No usable invitation has that token.",
+          "204": {
+            "description": "The browser holds this invitation for an hour, in place of the one it held."
+          },
+          "422": {
+            "description": "No usable invitation has that token: it was used, revoked, or has expired, or never existed.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }

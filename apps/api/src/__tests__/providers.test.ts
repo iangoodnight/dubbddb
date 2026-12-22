@@ -283,3 +283,24 @@ describe('signing in with a provider', () => {
     ).toBeDefined();
   });
 });
+
+describe('Better Auth’s warnings and errors', () => {
+  it('reach the log the API gives, and not the console', async () => {
+    const lines: string[] = [];
+    await using logged = await buildAppWithAccounts({
+      database,
+      graph,
+      log: (level, message) => {
+        lines.push(`${level}: ${message}`);
+      },
+      providers: {
+        github: { clientId: 'a-client-id', clientSecret: 'a-client-secret' },
+      },
+    });
+    // A callback without the state its sign-in began with.
+    await logged.app.inject({ method: 'GET', url: '/auth/callback/github' });
+    expect(
+      lines.some((line) => line.startsWith('error: State not found')),
+    ).toBe(true);
+  });
+});

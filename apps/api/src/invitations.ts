@@ -6,6 +6,7 @@ import {
   newInvitationSchema,
 } from '@dubbddb/contracts';
 import type { Database, Kysely } from '@dubbddb/db';
+import type { FastifyRequest } from 'fastify';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
@@ -127,11 +128,14 @@ export function invitationRoutes(
           'Brings an invitation to this browser’s first sign-in, by any method, as a cookie on the API’s host. The invitation’s link carries its token.',
         operationId: 'holdInvitation',
         response: {
-          [HttpStatus.NO_CONTENT]: emptyResponse(
-            'The browser holds the invitation for an hour.',
+          [HttpStatus.CREATED]: emptyResponse(
+            'The browser, which held no invitation, holds this one for an hour.',
           ),
-          [HttpStatus.NOT_FOUND]: problemResponse(
-            'No usable invitation has that token.',
+          [HttpStatus.NO_CONTENT]: emptyResponse(
+            'The browser holds this invitation for an hour, in place of the one it held.',
+          ),
+          [HttpStatus.UNPROCESSABLE_CONTENT]: problemResponse(
+            'No usable invitation has that token: it was used, revoked, or has expired, or never existed.',
           ),
           ...problemResponses,
         },
@@ -141,16 +145,23 @@ export function invitationRoutes(
     },
     async (request, reply) => {
       const { token } = request.body;
-      return (await invitationStore(database).isValid(token))
-        ? sendNoContent(
-            reply.header('set-cookie', auth.invitationCookie(token)),
-          )
-        : sendProblem(
-            request,
-            reply,
-            'not_found',
-            'No usable invitation has that token.',
-          );
+      if (!(await invitationStore(database).isValid(token))) {
+        return sendProblem(
+          request,
+          reply,
+          'unusable_invitation',
+          'No usable invitation has that token: it was used, revoked, or has expired, or never existed.',
+        );
+      }
+      // The target, the invitation this browser holds, is made if it held
+      // none, and replaced if it did (RFC 9110, 9.3.4).
+      const status = hasCookie(request, auth.invitationCookieName)
+        ? HttpStatus.NO_CONTENT
+        : HttpStatus.CREATED;
+      return sendNoContent(
+        reply.header('set-cookie', auth.invitationCookie(token)),
+        status,
+      );
     },
   );
 
@@ -229,8 +240,10 @@ export function invitationRoutes(
         lifetime: invitationLifetime,
         role: 'contributor',
       });
+      // Location names the invitation made (RFC 9110, 9.3.3).
       return reply
         .code(HttpStatus.CREATED)
+        .header('location', `/v1/invitations/${id}`)
         .send({ expiresAt: expiresAt.toISOString(), id, token });
     },
   );
@@ -280,4 +293,11 @@ export function invitationRoutes(
         : sendNoContent(reply);
     },
   );
+}
+
+/** Whether `request` brings a cookie named `name`. */
+function hasCookie(request: FastifyRequest, name: string): boolean {
+  return (request.headers.cookie ?? '')
+    .split(';')
+    .some((pair) => pair.trimStart().startsWith(`${name}=`));
 }

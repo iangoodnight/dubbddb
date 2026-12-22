@@ -120,27 +120,50 @@ export function accountRoutes(
           'Records that the signed-in account agrees to the contribution license in force, CC0 1.0, before its first edit (ADR 0015). An earlier agreement keeps its date.',
         operationId: 'agreeToLicense',
         response: {
-          [HttpStatus.OK]: jsonResponse('The account.', accountSchema),
+          [HttpStatus.CREATED]: jsonResponse(
+            'The account, which agrees to the license for the first time.',
+            accountSchema,
+          ),
+          [HttpStatus.OK]: jsonResponse(
+            'The account, which had agreed before: to this license, whose date stays, or to an earlier one, which this replaces.',
+            accountSchema,
+          ),
           ...problemResponses,
         },
         summary: 'Agree to the license',
         tags: ['accounts'],
       },
     },
-    async (request) => {
+    async (request, reply) => {
       const { accountId } = accountOf(request);
-      const now = new Date();
-      await database
-        .updateTable('user')
-        .set({
-          license: contributionLicense,
-          licenseAgreedAt: now,
-          updatedAt: now,
-        })
-        .where('id', '=', accountId)
-        .where('license', 'is distinct from', contributionLicense)
-        .execute();
-      return readAccount(database, accountId);
+      const isFirst = await database
+        .transaction()
+        .execute(async (transaction) => {
+          const { license } = await transaction
+            .selectFrom('user')
+            .select('license')
+            .where('id', '=', accountId)
+            .forUpdate()
+            .executeTakeFirstOrThrow();
+          if (license !== contributionLicense) {
+            const now = new Date();
+            await transaction
+              .updateTable('user')
+              .set({
+                license: contributionLicense,
+                licenseAgreedAt: now,
+                updatedAt: now,
+              })
+              .where('id', '=', accountId)
+              .execute();
+          }
+          return license === null;
+        });
+      // The first agreement makes the target; a later one finds it there
+      // (RFC 9110, 9.3.4).
+      return reply
+        .code(isFirst ? HttpStatus.CREATED : HttpStatus.OK)
+        .send(await readAccount(database, accountId));
     },
   );
 

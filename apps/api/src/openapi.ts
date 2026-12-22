@@ -63,12 +63,17 @@ export function jsonResponse<Schema extends z.ZodType>(
 }
 
 /**
- * Answers `204 No Content`, whose schema, `emptyResponse`'s, types the body as
- * `null`.
+ * Answers `status`, `204 No Content` unless another is given, with no content,
+ * which `emptyResponse`'s schema types as `null`.
  */
-export function sendNoContent(reply: FastifyReply): FastifyReply {
-  // eslint-disable-next-line unicorn/no-null -- A 204 has no body, which its schema describes as null.
-  return reply.code(HttpStatus.NO_CONTENT).send(null);
+export function sendNoContent(
+  reply: FastifyReply,
+  status: HttpStatus = HttpStatus.NO_CONTENT,
+): FastifyReply {
+  return status === HttpStatus.NO_CONTENT
+    ? // eslint-disable-next-line unicorn/no-null -- A 204 has no body, which its schema describes as null.
+      reply.code(status).send(null)
+    : reply.code(status).send();
 }
 
 const problemContent = { [problemMediaType]: { schema: problemSchema } };

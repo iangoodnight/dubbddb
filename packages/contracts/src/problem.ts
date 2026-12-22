@@ -18,6 +18,7 @@ export const problemCodes = [
   'unauthenticated',
   'unavailable',
   'unsupported_media_type',
+  'unusable_invitation',
 ] as const;
 
 export type ProblemCode = (typeof problemCodes)[number];
@@ -70,15 +71,19 @@ export const problemTypes = {
     status: HttpStatus.UNSUPPORTED_MEDIA_TYPE,
     title: 'Unsupported media type',
   },
+  unusable_invitation: {
+    status: HttpStatus.UNPROCESSABLE_CONTENT,
+    title: 'Unusable invitation',
+  },
 } as const satisfies Record<ProblemCode, ProblemType>;
 
 /**
- * The statuses problems are sent with, one for each problem type, in ascending
- * order.
+ * The statuses problems are sent with, each once, though problem types may
+ * share one, in ascending order.
  */
-const problemStatuses = Object.values(problemTypes)
-  .map(({ status }) => status)
-  .toSorted((left, right) => left - right);
+const problemStatuses = [
+  ...new Set(Object.values(problemTypes).map(({ status }) => status)),
+].toSorted((left, right) => left - right);
 
 /** The problem type that the schema's examples show. */
 const exampleType = problemTypes.not_found;
