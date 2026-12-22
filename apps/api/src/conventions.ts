@@ -34,6 +34,12 @@ const methodOrder = [
   'OPTIONS',
 ] as const;
 
+/**
+ * The one patch format `PATCH` takes, JSON Merge Patch (RFC 7396), which
+ * `Accept-Patch` advertises (RFC 5789).
+ */
+export const mergePatchMediaType = 'application/merge-patch+json';
+
 /** The request headers a page from another origin may send. */
 const allowedRequestHeaders = 'Content-Type, If-Match, If-None-Match';
 
@@ -55,6 +61,9 @@ interface Route {
  *   a request whose If-None-Match matches it gets 304.
  * - A successful read gets its route's Cache-Control, and anything else gets
  *   `no-store`. A GET route without one is refused when it's added.
+ * - OPTIONS on a path that takes PATCH, and a PATCH of another type, which
+ *   gets 415, say in `Accept-Patch` that PATCH takes JSON Merge Patch.
+ * - A PATCH body of another type than JSON Merge Patch gets 415.
  * - A PATCH body is a JSON Merge Patch for its route's object schema: one that
  *   names a member the schema doesn't have, or sets one to `null` that `null`
  *   doesn't clear, gets `422 invalid_patch`. A PATCH route without an object
@@ -152,6 +161,15 @@ export function applyConventions(app: App): void {
     if (request.method !== 'PATCH' || !(schema instanceof z.ZodObject)) {
       return undefined;
     }
+    const mediaType = mediaTypeOf(request.headers['content-type']);
+    if (mediaType !== undefined && mediaType !== mergePatchMediaType) {
+      return sendProblem(
+        request,
+        reply,
+        'unsupported_media_type',
+        `PATCH takes ${mergePatchMediaType}, not ${mediaType}.`,
+      );
+    }
     const refusal = patchRefusal(schema, request.body);
     return refusal === undefined
       ? undefined
@@ -161,6 +179,13 @@ export function applyConventions(app: App): void {
   app.addHook('onSend', async (request, reply, payload) => {
     if (!reply.hasHeader('cache-control')) {
       void reply.header('cache-control', cacheControlOf(request, reply));
+    }
+    // A patch of another type learns the one the API takes (RFC 5789, 2.2).
+    if (
+      request.method === 'PATCH' &&
+      reply.statusCode === HttpStatus.UNSUPPORTED_MEDIA_TYPE
+    ) {
+      void reply.header('accept-patch', mergePatchMediaType);
     }
     if (
       isRead(request) &&
@@ -191,6 +216,10 @@ function answerOptions(
       .header('access-control-allow-methods', allowed.join(', '))
       .header('access-control-allow-headers', allowedRequestHeaders)
       .header('access-control-max-age', String(preflightMaxAge));
+  }
+  // A resource that takes PATCH says in what format (RFC 5789, 3.1).
+  if (allowed.includes('PATCH')) {
+    void reply.header('accept-patch', mergePatchMediaType);
   }
   return reply.code(HttpStatus.NO_CONTENT).send();
 }
@@ -265,6 +294,11 @@ function isNotModified(header: string | undefined, tag: string): boolean {
  */
 function isRead(request: FastifyRequest): boolean {
   return request.method === 'GET' || request.method === 'HEAD';
+}
+
+/** A Content-Type's media type, in lowercase, without its parameters. */
+function mediaTypeOf(contentType: string | undefined): string | undefined {
+  return contentType?.split(';', 1)[0]?.trim().toLowerCase();
 }
 
 /**

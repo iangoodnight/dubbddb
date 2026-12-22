@@ -23,7 +23,7 @@ import { applyAccess, applyOriginCheck } from './access.ts';
 import { accountRoutes } from './account.ts';
 import { accountsRoutes } from './accounts.ts';
 import { authRoutes } from './auth.ts';
-import { applyConventions } from './conventions.ts';
+import { applyConventions, mergePatchMediaType } from './conventions.ts';
 import type { LogLevel } from './environment.ts';
 import { healthRoute } from './health.ts';
 import { invitationRoutes } from './invitations.ts';
@@ -143,7 +143,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   applyAccess(app, options.auth);
   // A JSON merge patch is JSON, which PATCH routes take (ADR 0016).
   app.addContentTypeParser(
-    'application/merge-patch+json',
+    mergePatchMediaType,
     { parseAs: 'string' },
     app.getDefaultJsonParser('error', 'error'),
   );

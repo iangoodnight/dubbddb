@@ -271,6 +271,33 @@ async function sendPatch(patch: string) {
   });
 }
 
+describe('Accept-Patch', () => {
+  it('names the merge patch on OPTIONS for a path that takes PATCH', async () => {
+    const patchable = await app.inject({
+      method: 'OPTIONS',
+      url: '/v1/patchable',
+    });
+    const fixed = await app.inject({ method: 'OPTIONS', url: '/v1/fixed' });
+    expect(patchable.headers['accept-patch']).toBe(
+      'application/merge-patch+json',
+    );
+    expect(fixed.headers['accept-patch']).toBeUndefined();
+  });
+
+  it('names it on the 415 for a patch of another type', async () => {
+    const response = await app.inject({
+      body: '{}',
+      headers: { 'content-type': 'application/json' },
+      method: 'PATCH',
+      url: '/v1/patchable',
+    });
+    expect(response.statusCode).toBe(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    expect(response.headers['accept-patch']).toBe(
+      'application/merge-patch+json',
+    );
+  });
+});
+
 describe('a merge patch', () => {
   it.each(['{"title":"A member it lacks"}', '{"name":null}'])(
     '%s is refused with invalid_patch',
