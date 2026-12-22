@@ -1,6 +1,6 @@
 import type { GraphJobFailure } from '@dubbddb/graph';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { reportGraphJobFailure } from '../graph-failures.ts';
 import {
@@ -12,19 +12,21 @@ import { flushReports, keepReportsIn } from '../lib/monitoring/testing.ts';
 
 const reports: Report[] = [];
 
-startMonitoring({
-  dsn: 'https://public@sentry.invalid/1',
-  environment: 'test',
-  release: '0.0.0+abc1234',
-  transport: keepReportsIn(reports),
-});
-
-afterAll(async () => {
-  await stopMonitoring();
+beforeAll(() => {
+  startMonitoring({
+    dsn: 'https://public@sentry.invalid/1',
+    environment: 'test',
+    release: '0.0.0+abc1234',
+    transport: keepReportsIn(reports),
+  });
 });
 
 beforeEach(() => {
   reports.length = 0;
+});
+
+afterAll(async () => {
+  await stopMonitoring();
 });
 
 /** How many attempts graphile-worker gives a job unless it says otherwise. */

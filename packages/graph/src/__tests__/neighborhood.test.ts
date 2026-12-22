@@ -28,12 +28,12 @@ const database = createDatabase(databaseUrl);
 const graph = createGraph(inject('graphConnection'));
 const context = { database, databaseUrl, graph };
 
-afterAll(async () => {
-  await Promise.all([database.destroy(), graph.close()]);
-});
-
 beforeEach(async () => {
   await reset(context);
+});
+
+afterAll(async () => {
+  await Promise.all([database.destroy(), graph.close()]);
 });
 
 const options = {

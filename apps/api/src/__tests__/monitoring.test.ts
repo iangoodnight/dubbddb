@@ -4,6 +4,7 @@ import { createGraph } from '@dubbddb/graph';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it, vi } from 'vitest';
 
+import type { App } from '../app.ts';
 import { buildApp } from '../app.ts';
 import {
   reportError,
@@ -23,27 +24,38 @@ const graph = createGraph(inject('graphConnection'));
 const reports: Report[] = [];
 const itemTypes: string[] = [];
 
-// Sentry starts before the app is built, as in server.ts, so its Fastify
-// integration attaches to the app.
-startMonitoring({
-  dsn: 'https://public@sentry.invalid/1',
-  environment: 'test',
-  release: '0.0.0+abc1234',
-  transport: keepReportsIn(reports, itemTypes),
-});
-const app = await buildApp({
-  corsOrigins: [],
-  database,
-  graph,
-  version: '0.0.0',
+/**
+ * A route for each error the tests cause, each failing with a message of its
+ * own, so a test finds its own reports.
+ */
+const failures: readonly {
+  readonly message: string;
+  readonly path: string;
+  readonly status?: number;
+}[] = [
+  { message: 'Broken on purpose.', path: '/v1/broken' },
+  { message: 'Broken for a reader.', path: '/v1/broken-for-a-reader' },
+  {
+    message: 'Refused on purpose.',
+    path: '/v1/refused',
+    status: HttpStatus.BAD_REQUEST,
+  },
+  { message: 'Broken after a refusal.', path: '/v1/broken-after-a-refusal' },
+  { message: 'Broken after a request.', path: '/v1/broken-after-a-request' },
+];
+const { app, url } = await monitoredApp();
+
+afterAll(async () => {
+  await app.close();
+  await Promise.all([stopMonitoring(), database.destroy(), graph.close()]);
 });
 
-/**
- * Adds a route at `path` that fails with `message`, answering with `status`.
- * Each test fails with a message of its own, so it finds its own reports.
- */
-function failingRoute(path: string, message: string, status?: number): void {
-  app.get(
+/** Adds a route at `path` that fails with `message`, answering with `status`. */
+function addFailingRoute(
+  server: App,
+  { message, path, status }: (typeof failures)[number],
+): void {
+  server.get(
     path,
     { config: { access: 'public', cacheControl: 'no-store' } },
     () => {
@@ -55,21 +67,6 @@ function failingRoute(path: string, message: string, status?: number): void {
   );
 }
 
-failingRoute('/v1/broken', 'Broken on purpose.');
-failingRoute('/v1/broken-for-a-reader', 'Broken for a reader.');
-failingRoute('/v1/refused', 'Refused on purpose.', HttpStatus.BAD_REQUEST);
-failingRoute('/v1/broken-after-a-refusal', 'Broken after a refusal.');
-failingRoute('/v1/broken-after-a-request', 'Broken after a request.');
-
-// Over HTTP, not `app.inject`, since Sentry reads a request's details from
-// Node's HTTP server, which `inject` bypasses.
-const url = await app.listen({ host: '127.0.0.1', port: 0 });
-
-afterAll(async () => {
-  await app.close();
-  await Promise.all([stopMonitoring(), database.destroy(), graph.close()]);
-});
-
 /**
  * The reports for the error whose message is `message`, once at least one has
  * arrived. Sentry can capture an error after its response is sent, so a test
@@ -80,6 +77,35 @@ async function arrivedReportsOf(message: string): Promise<Report[]> {
     await expect(reportsOf(message)).resolves.not.toHaveLength(0);
   });
   return await reportsOf(message);
+}
+
+/**
+ * Starts Sentry, builds the app with a route for each failure, and has it
+ * listen over HTTP. Sentry starts first, as in server.ts, so its Fastify
+ * integration attaches to the app. The tests go over HTTP, not `app.inject`,
+ * since Sentry reads a request's details from Node's HTTP server, which
+ * `inject` bypasses.
+ */
+async function monitoredApp(): Promise<{ app: App; url: string }> {
+  startMonitoring({
+    dsn: 'https://public@sentry.invalid/1',
+    environment: 'test',
+    release: '0.0.0+abc1234',
+    transport: keepReportsIn(reports, itemTypes),
+  });
+  const monitored = await buildApp({
+    corsOrigins: [],
+    database,
+    graph,
+    version: '0.0.0',
+  });
+  for (const failure of failures) {
+    addFailingRoute(monitored, failure);
+  }
+  return {
+    app: monitored,
+    url: await monitored.listen({ host: '127.0.0.1', port: 0 }),
+  };
 }
 
 /** The reports sent so far for the error whose message is `message`. */

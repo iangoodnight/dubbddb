@@ -5,48 +5,19 @@ import { afterAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
 import { buildApp } from '../app.ts';
+import type { AppWithAccounts } from '../testing/accounts.ts';
 import { buildAppWithAccounts, webOrigin } from '../testing/accounts.ts';
 import { healthCheckTimeout } from '../testing/support.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
-// With accounts, so the tests walk every route the API serves.
-const accounts = await buildAppWithAccounts({
-  database,
-  graph,
-  healthCheckTimeout,
-});
-const { app } = accounts;
 const fixedCacheControl = 'public, max-age=60';
-// A public read whose body never changes, for the ETag tests.
-app.get(
-  '/v1/fixed',
-  { config: { access: 'public', cacheControl: fixedCacheControl } },
-  () => ({
-    isFixed: true,
-  }),
+// With accounts, so the tests walk every route the API serves, and with the
+// routes only these tests use, added before the route table below is read.
+const accounts = withTestRoutes(
+  await buildAppWithAccounts({ database, graph, healthCheckTimeout }),
 );
-
-// A resource to read and patch, with a member that `null` can't clear and one
-// it can.
-app.get(
-  '/v1/patchable',
-  { config: { access: 'public', cacheControl: 'no-store' } },
-  () => ({}),
-);
-app.patch(
-  '/v1/patchable',
-  {
-    config: { access: 'public' },
-    schema: {
-      body: z.strictObject({
-        name: z.string().optional(),
-        note: z.string().nullable().optional(),
-      }),
-    },
-  },
-  (request) => request.body,
-);
+const { app } = accounts;
 
 afterAll(async () => {
   await accounts[Symbol.asyncDispose]();
@@ -76,6 +47,40 @@ async function fixedTag(): Promise<string> {
 /** A path that `pattern` matches, with every parameter filled in. */
 function pathFor(pattern: string): string {
   return pattern.replaceAll(/:\w+/gv, '00000000-0000-0000-0000-000000000000');
+}
+
+/**
+ * `built` with the routes that exist only for these tests: a public read whose
+ * body never changes, for the ETag tests, and a resource to read and patch,
+ * with a member that `null` can't clear and one it can.
+ */
+function withTestRoutes(built: AppWithAccounts): AppWithAccounts {
+  built.app.get(
+    '/v1/fixed',
+    { config: { access: 'public', cacheControl: fixedCacheControl } },
+    () => ({
+      isFixed: true,
+    }),
+  );
+  built.app.get(
+    '/v1/patchable',
+    { config: { access: 'public', cacheControl: 'no-store' } },
+    () => ({}),
+  );
+  built.app.patch(
+    '/v1/patchable',
+    {
+      config: { access: 'public' },
+      schema: {
+        body: z.strictObject({
+          name: z.string().optional(),
+          note: z.string().nullable().optional(),
+        }),
+      },
+    },
+    (request) => request.body,
+  );
+  return built;
 }
 
 describe('every route', () => {
