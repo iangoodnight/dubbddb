@@ -4,6 +4,7 @@ import type { App } from './app.ts';
 import type { Permission } from './lib/auth/access.ts';
 import { hasPermission } from './lib/auth/access.ts';
 import type { Auth, SignedIn } from './lib/auth/auth.ts';
+import { nameAccountOnReports } from './lib/monitoring/monitoring.ts';
 import { sendProblem } from './problems.ts';
 
 declare module 'fastify' {
@@ -167,5 +168,6 @@ async function checkAccess(
     );
   }
   signedInAccounts.set(request, account);
+  nameAccountOnReports(account.accountId);
   return undefined;
 }

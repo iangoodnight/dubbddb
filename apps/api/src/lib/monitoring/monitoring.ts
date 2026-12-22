@@ -75,6 +75,16 @@ export interface ReportDetails {
 }
 
 /**
+ * Names the signed-in account on the reports of the request being handled, by
+ * its id alone, so one curator's repeated error reads as one person's: never
+ * its email address or public name (ADR 0020). Each request has its own scope,
+ * so the name goes no further.
+ */
+export function nameAccountOnReports(accountId: string): void {
+  Sentry.getIsolationScope().setUser({ id: accountId });
+}
+
+/**
  * The release's name in Sentry: the version, and the commit when known, as
  * `0.1.0+<commit>`.
  */

@@ -114,6 +114,9 @@ export async function buildAppWithAccounts({
     if (cookie === undefined) {
       throw new Error(`Signing in failed: ${signedIn.body}`);
     }
+    // From the database rather than a signed-in request, which, through
+    // `inject`, would name the account on the process's Sentry scope instead
+    // of the request's own.
     const { id } = await database
       .selectFrom('user')
       .select('id')
