@@ -40,7 +40,7 @@ if (connectionString === undefined || connectionString === '') {
         truncate table credit_source, credit, source, person_alias, person,
           "character", production, work
       `.execute(transaction);
-      return loadFixtures(transaction, catalogFixtures);
+      return await loadFixtures(transaction, catalogFixtures);
     });
     process.stdout.write(
       `Loaded ${String(counts.works)} works, ${String(counts.productions)} productions, ${String(counts.people)} people, ${String(counts.characters)} characters, ${String(counts.sources)} sources, and ${String(counts.credits)} credits.\n`,

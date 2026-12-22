@@ -146,7 +146,7 @@ export function invitationRoutes(
     async (request, reply) => {
       const { token } = request.body;
       if (!(await invitationStore(database).isValid(token))) {
-        return sendProblem(
+        return await sendProblem(
           request,
           reply,
           'unusable_invitation',
@@ -158,7 +158,7 @@ export function invitationRoutes(
       const status = hasCookie(request, auth.invitationCookieName)
         ? HttpStatus.NO_CONTENT
         : HttpStatus.CREATED;
-      return sendNoContent(
+      return await sendNoContent(
         reply.header('set-cookie', auth.invitationCookie(token)),
         status,
       );
@@ -241,7 +241,7 @@ export function invitationRoutes(
         role: 'contributor',
       });
       // Location names the invitation made (RFC 9110, 9.3.3).
-      return reply
+      return await reply
         .code(HttpStatus.CREATED)
         .header('location', `/v1/invitations/${id}`)
         .send({ expiresAt: expiresAt.toISOString(), id, token });
@@ -284,13 +284,13 @@ export function invitationRoutes(
         .returning('id')
         .executeTakeFirst();
       return revoked === undefined
-        ? sendProblem(
+        ? await sendProblem(
             request,
             reply,
             'not_found',
             'No usable invitation has that id.',
           )
-        : sendNoContent(reply);
+        : await sendNoContent(reply);
     },
   );
 }

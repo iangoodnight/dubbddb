@@ -47,7 +47,7 @@ export async function authRoutes(
     app.route({
       config: { access: 'public', cacheControl: 'no-store' },
       handler: async (request, reply) =>
-        sendResponse(
+        await sendResponse(
           reply,
           auth,
           await auth.handle(webRequestOf(request, auth.baseUrl, readers)),
@@ -130,7 +130,7 @@ async function callbackRoutes(
               readers,
             }),
           );
-          return sendResponse(
+          return await sendResponse(
             reply,
             auth,
             answer,
@@ -177,7 +177,7 @@ async function sendResponse(
     void reply.header('retry-after', retryAfter);
   }
   void reply.header('cache-control', 'no-store');
-  return reply.send(await response.text());
+  return await reply.send(await response.text());
 }
 
 /**

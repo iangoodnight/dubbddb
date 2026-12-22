@@ -144,7 +144,11 @@ async function freePorts(count: number): Promise<number[]> {
   const servers: Server[] = Array.from({ length: count }, () =>
     createServer().listen(0, '127.0.0.1'),
   );
-  await Promise.all(servers.map(async (server) => once(server, 'listening')));
+  await Promise.all(
+    servers.map(async (server) => {
+      await once(server, 'listening');
+    }),
+  );
   const ports = servers.map((server) => {
     const address = server.address();
     if (address === null || typeof address === 'string') {

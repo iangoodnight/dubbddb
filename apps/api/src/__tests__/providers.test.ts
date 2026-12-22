@@ -168,7 +168,7 @@ async function signInWith(signIn: ProviderSignIn) {
   const cookies = [started.headers['set-cookie'] ?? []]
     .flat()
     .map((cookie) => cookie.split(';', 1)[0]);
-  return app.inject({
+  return await app.inject({
     body: new URLSearchParams({ code: 'a-code', state }).toString(),
     headers: {
       'content-type': 'application/x-www-form-urlencoded',

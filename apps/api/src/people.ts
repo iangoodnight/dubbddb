@@ -67,12 +67,12 @@ export function peopleRoutes(
       const person = await readPerson(database, id);
       return (
         person ??
-        sendProblem(
+        (await sendProblem(
           request,
           reply,
           'not_found',
           `The catalog has no person with the id ${id}.`,
-        )
+        ))
       );
     },
   );
@@ -104,12 +104,12 @@ export function peopleRoutes(
       const neighborhood = await readNeighborhood(graph, id);
       return (
         neighborhood ??
-        sendProblem(
+        (await sendProblem(
           request,
           reply,
           'not_found',
           `The graph has no person with the id ${id}.`,
-        )
+        ))
       );
     },
   );

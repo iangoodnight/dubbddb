@@ -32,10 +32,12 @@ describe('createDatabase', () => {
     // Each query holds its connection a moment, so the ones beyond the
     // pool's size wait for one, and every connection opened shows up.
     const results = await Promise.all(
-      Array.from({ length: queries }, async () =>
-        sql<{
-          pid: number;
-        }>`select pg_backend_pid() as pid, pg_sleep(0.05)`.execute(pooled),
+      Array.from(
+        { length: queries },
+        async () =>
+          await sql<{
+            pid: number;
+          }>`select pg_backend_pid() as pid, pg_sleep(0.05)`.execute(pooled),
       ),
     );
     const connections = new Set(results.map(({ rows }) => rows[0]?.pid));

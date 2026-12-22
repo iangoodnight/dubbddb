@@ -103,7 +103,7 @@ describe('GET /health', () => {
     app.setErrorHandler(handleError);
     await app.register(underPressure, {
       // A failing external check puts the app under pressure at once.
-      healthCheck: async () => failedCheck,
+      healthCheck: async () => await failedCheck,
       healthCheckInterval: 60_000,
       pressureHandler: handlePressure,
     });

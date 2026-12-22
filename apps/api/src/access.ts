@@ -83,9 +83,9 @@ export function applyAccess(app: App, auth: Auth | undefined): void {
   if (auth !== undefined) {
     // Before Fastify reads the body, so a request that may not use a route
     // learns that first, whatever it sent.
-    app.addHook('onRequest', async (request, reply) =>
-      checkAccess(auth, request, reply),
-    );
+    app.addHook('onRequest', async (request, reply) => {
+      await checkAccess(auth, request, reply);
+    });
   }
 }
 
@@ -109,7 +109,7 @@ export function applyOriginCheck(app: App, origins: readonly string[]): void {
         ? site === 'same-site' || site === 'cross-site'
         : !allowed.has(origin);
     return isRefused
-      ? sendProblem(
+      ? await sendProblem(
           request,
           reply,
           'forbidden',
@@ -154,7 +154,7 @@ async function checkAccess(
   const account = await auth.signedIn(headersOf(request));
   if (account === undefined) {
     void reply.header('www-authenticate', cookieChallenge(auth));
-    return sendProblem(
+    return await sendProblem(
       request,
       reply,
       'unauthenticated',
@@ -165,7 +165,7 @@ async function checkAccess(
     access !== 'signed-in' &&
     !hasPermission(account.role, access.permission)
   ) {
-    return sendProblem(
+    return await sendProblem(
       request,
       reply,
       'forbidden',

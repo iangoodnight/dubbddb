@@ -107,7 +107,7 @@ export async function startGraphWorker({
   logger,
   onFailure,
 }: GraphJobsOptions): Promise<Runner> {
-  return run({
+  return await run({
     // The graph queue already runs one job at a time; one slot keeps this
     // worker from holding connections it can't use.
     concurrency: 1,

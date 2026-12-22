@@ -98,7 +98,7 @@ export function accountsRoutes(
         request.params.id,
       );
       if (target === undefined) {
-        return reply;
+        return await reply;
       }
       const { role } = request.body;
       const isModerated =
@@ -107,7 +107,7 @@ export function accountsRoutes(
         !isModerated &&
         !hasPermission(accountOf(request).role, { account: ['grant-any'] })
       ) {
-        return sendProblem(
+        return await sendProblem(
           request,
           reply,
           'forbidden',
@@ -157,7 +157,7 @@ export function accountsRoutes(
         request.params.id,
       );
       if (target === undefined) {
-        return reply;
+        return await reply;
       }
       await database.transaction().execute(async (transaction) => {
         await transaction
@@ -175,7 +175,7 @@ export function accountsRoutes(
           .execute();
       });
       // A suspension is made, or its reason replaced (RFC 9110, 9.3.4).
-      return reply
+      return await reply
         .code(target.isSuspended ? HttpStatus.OK : HttpStatus.CREATED)
         .send({ ...target, isSuspended: true });
     },
@@ -209,10 +209,10 @@ export function accountsRoutes(
         request.params.id,
       );
       if (target === undefined) {
-        return reply;
+        return await reply;
       }
       if (!target.isSuspended) {
-        return sendProblem(
+        return await sendProblem(
           request,
           reply,
           'not_found',

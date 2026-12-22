@@ -18,7 +18,7 @@ const settings = { dsn: 'https://public@o0.ingest.sentry.io/2' };
  */
 async function freshMonitoring(): Promise<typeof Monitoring> {
   vi.resetModules();
-  return import('../browser.ts');
+  return await import('../browser.ts');
 }
 
 /** Waits until the SDK has loaded and started. */

@@ -45,7 +45,7 @@ async function send(
 ) {
   const contentType =
     method === 'PATCH' ? 'application/merge-patch+json' : 'application/json';
-  return app.inject({
+  return await app.inject({
     headers: {
       cookie,
       origin: webOrigin,

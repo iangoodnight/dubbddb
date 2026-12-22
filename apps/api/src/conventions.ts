@@ -163,7 +163,7 @@ export function applyConventions(app: App): void {
     }
     const mediaType = mediaTypeOf(request.headers['content-type']);
     if (mediaType !== undefined && mediaType !== mergePatchMediaType) {
-      return sendProblem(
+      return await sendProblem(
         request,
         reply,
         'unsupported_media_type',
@@ -173,7 +173,7 @@ export function applyConventions(app: App): void {
     const refusal = patchRefusal(schema, request.body);
     return refusal === undefined
       ? undefined
-      : sendProblem(request, reply, 'invalid_patch', refusal);
+      : await sendProblem(request, reply, 'invalid_patch', refusal);
   });
 
   app.addHook('onSend', async (request, reply, payload) => {

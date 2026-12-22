@@ -8,7 +8,7 @@ import { getFromApi } from '../../../lib/api-client.ts';
  * credited as those characters, and the productions and works of those credits.
  */
 export async function fetchNeighborhood(id: string): Promise<Neighborhood> {
-  return getFromApi(
+  return await getFromApi(
     `/v1/people/${encodeURIComponent(id)}/neighborhood`,
     neighborhoodSchema,
   );
@@ -16,5 +16,5 @@ export async function fetchNeighborhood(id: string): Promise<Neighborhood> {
 
 /** A person from the catalog. */
 export async function fetchPerson(id: string): Promise<Person> {
-  return getFromApi(`/v1/people/${encodeURIComponent(id)}`, personSchema);
+  return await getFromApi(`/v1/people/${encodeURIComponent(id)}`, personSchema);
 }

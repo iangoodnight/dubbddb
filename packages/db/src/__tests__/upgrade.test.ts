@@ -104,7 +104,7 @@ const shared = createDatabase(inject('databaseUrl'));
 // The fixtures as the newest schema stores them, from a load that rolls back.
 const fixtureRows = await rolledBack(shared, async (transaction) => {
   await loadFixtures(transaction, catalogFixtures);
-  return readRows(transaction);
+  return await readRows(transaction);
 });
 
 // The upgrade gets a database of its own on the same server.

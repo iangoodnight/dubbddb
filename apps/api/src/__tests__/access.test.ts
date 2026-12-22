@@ -166,7 +166,7 @@ describe('the route table', () => {
     '$method $url takes any signed-in account',
     async (route) => {
       const statuses = await Promise.all(
-        roles.map(async (role) => statusOf(route, sessions.get(role))),
+        roles.map(async (role) => await statusOf(route, sessions.get(role))),
       );
       for (const status of statuses) {
         expect([HttpStatus.FORBIDDEN, HttpStatus.UNAUTHORIZED]).not.toContain(
