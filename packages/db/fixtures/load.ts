@@ -6,12 +6,12 @@ import type { CreditRole, PersonAliasKind, WorkMedium } from '../src/schema.ts';
 
 /** How many rows of each kind `loadFixtures` inserted. */
 export interface FixtureCounts {
-  characters: number;
-  credits: number;
-  people: number;
-  productions: number;
-  sources: number;
-  works: number;
+  readonly characters: number;
+  readonly credits: number;
+  readonly people: number;
+  readonly productions: number;
+  readonly sources: number;
+  readonly works: number;
 }
 
 /**

@@ -14,7 +14,7 @@ declare module 'fastify' {
      * a permission (ADR 0016). Every route declares one, which is checked as
      * the route is added.
      */
-    access?: Access;
+    readonly access?: Access;
   }
 
   interface FastifyInstance {

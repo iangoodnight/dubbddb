@@ -1,10 +1,9 @@
 import { HttpStatus } from '@dubbddb/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import { cookieChallenge, headersOf } from './access.ts';
-import type { App } from './app.ts';
+import type { App, ZodReadonlyReplies } from './app.ts';
 import type { Auth } from './lib/auth/auth.ts';
 import { addressHeader } from './lib/auth/auth.ts';
 import type { ReaderOptions } from './readers.ts';
@@ -107,7 +106,7 @@ async function callbackRoutes(
   readers: ReaderOptions,
 ): Promise<void> {
   await app.register((plugin, _options, done) => {
-    const scope = plugin.withTypeProvider<ZodTypeProvider>();
+    const scope = plugin.withTypeProvider<ZodReadonlyReplies>();
     scope.addContentTypeParser(
       formMediaType,
       { parseAs: 'string' },

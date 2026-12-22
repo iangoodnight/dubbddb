@@ -27,7 +27,7 @@ export interface AppWithAccounts extends AsyncDisposable {
   readonly app: App;
   readonly auth: Auth;
   /** Every code the app sent, newest last, in place of email. */
-  readonly codes: CodeMessage[];
+  readonly codes: readonly CodeMessage[];
   /**
    * Signs a new account in, through an invitation and an emailed code, and
    * returns the `Cookie` header that carries its session.

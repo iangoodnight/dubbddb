@@ -109,41 +109,47 @@ const seed: readonly Step[] = [
   { character: 0, kind: 'addCredit', person: 0, production: 1, role: 'main' },
 ];
 
-/** The rows a run has created so far. */
+/**
+ * The rows a run has created so far. Each step returns the catalog that follows
+ * it.
+ */
 interface Catalog {
-  readonly characters: string[];
-  readonly credits: CreditRow[];
+  readonly characters: readonly string[];
+  readonly credits: readonly CreditRow[];
   /** A fresh name, so every name in a run is distinct. */
   readonly name: (kind: string) => string;
-  readonly people: string[];
-  readonly productions: string[];
+  readonly people: readonly string[];
+  readonly productions: readonly string[];
   readonly source: string;
-  readonly works: { hasOriginal: boolean; readonly id: string }[];
+  readonly works: readonly {
+    readonly hasOriginal: boolean;
+    readonly id: string;
+  }[];
 }
 
 interface CreditRow {
   readonly character: string;
   readonly id: string;
-  person: string;
-  production: string;
+  readonly person: string;
+  readonly production: string;
 }
 
 /** One kind of step, with the fields it carries. */
 type StepOf<Kind extends Step['kind']> = Extract<Step, { readonly kind: Kind }>;
 
-async function addCharacter(catalog: Catalog): Promise<void> {
+async function addCharacter(catalog: Catalog): Promise<Catalog> {
   const { id } = await database
     .insertInto('character')
     .values({ name: catalog.name('Character'), nameLanguage: 'en' })
     .returning('id')
     .executeTakeFirstOrThrow();
-  catalog.characters.push(id);
+  return { ...catalog, characters: [...catalog.characters, id] };
 }
 
 async function addCredit(
   catalog: Catalog,
   step: StepOf<'addCredit'>,
-): Promise<void> {
+): Promise<Catalog> {
   const person = pick(catalog.people, step.person);
   const character = pick(catalog.characters, step.character);
   const production = pick(catalog.productions, step.production);
@@ -153,7 +159,7 @@ async function addCredit(
     production === undefined ||
     hasCredit(catalog, { character, person, production })
   ) {
-    return;
+    return catalog;
   }
   const id = await database.transaction().execute(async (transaction) => {
     const credit = await transaction
@@ -172,25 +178,28 @@ async function addCredit(
       .execute();
     return credit.id;
   });
-  catalog.credits.push({ character, id, person, production });
+  return {
+    ...catalog,
+    credits: [...catalog.credits, { character, id, person, production }],
+  };
 }
 
-async function addPerson(catalog: Catalog): Promise<void> {
+async function addPerson(catalog: Catalog): Promise<Catalog> {
   const { id } = await database
     .insertInto('person')
     .values({ name: catalog.name('Person'), nameLanguage: 'en' })
     .returning('id')
     .executeTakeFirstOrThrow();
-  catalog.people.push(id);
+  return { ...catalog, people: [...catalog.people, id] };
 }
 
 async function addProduction(
   catalog: Catalog,
   step: StepOf<'addProduction'>,
-): Promise<void> {
+): Promise<Catalog> {
   const work = pick(catalog.works, step.work);
   if (work === undefined) {
-    return;
+    return catalog;
   }
   const isOriginal = step.original && !work.hasOriginal;
   const { id } = await database
@@ -203,11 +212,18 @@ async function addProduction(
     })
     .returning('id')
     .executeTakeFirstOrThrow();
-  work.hasOriginal ||= isOriginal;
-  catalog.productions.push(id);
+  return {
+    ...catalog,
+    productions: [...catalog.productions, id],
+    works: catalog.works.map((each) =>
+      each === work
+        ? { ...work, hasOriginal: work.hasOriginal || isOriginal }
+        : each,
+    ),
+  };
 }
 
-async function addWork(catalog: Catalog): Promise<void> {
+async function addWork(catalog: Catalog): Promise<Catalog> {
   const { id } = await database
     .insertInto('work')
     .values({
@@ -217,52 +233,49 @@ async function addWork(catalog: Catalog): Promise<void> {
     })
     .returning('id')
     .executeTakeFirstOrThrow();
-  catalog.works.push({ hasOriginal: false, id });
+  return {
+    ...catalog,
+    works: [...catalog.works, { hasOriginal: false, id }],
+  };
 }
 
 /**
  * Applies one step. An edit goes to Postgres, whose triggers queue the sync
  * jobs; a worker pass runs the jobs queued so far.
  */
-async function apply(catalog: Catalog, step: Step): Promise<void> {
+async function apply(catalog: Catalog, step: Step): Promise<Catalog> {
   switch (step.kind) {
     case 'addCharacter': {
-      await addCharacter(catalog);
-      break;
+      return await addCharacter(catalog);
     }
     case 'addCredit': {
-      await addCredit(catalog, step);
-      break;
+      return await addCredit(catalog, step);
     }
     case 'addPerson': {
-      await addPerson(catalog);
-      break;
+      return await addPerson(catalog);
     }
     case 'addProduction': {
-      await addProduction(catalog, step);
-      break;
+      return await addProduction(catalog, step);
     }
     case 'addWork': {
-      await addWork(catalog);
-      break;
+      return await addWork(catalog);
     }
     case 'deleteCredit': {
-      await deleteCredit(catalog, step);
-      break;
+      return await deleteCredit(catalog, step);
     }
     case 'moveCredit': {
-      await moveCredit(catalog, step);
-      break;
+      return await moveCredit(catalog, step);
     }
     case 'renamePerson': {
-      await renamePerson(catalog, step);
-      break;
+      return await renamePerson(catalog, step);
     }
     case 'runWorker': {
+      // A worker pass changes the graph, not the catalog.
       await runJobs(context);
       break;
     }
   }
+  return catalog;
 }
 
 function createCatalog(source: string): Catalog {
@@ -284,13 +297,16 @@ function createCatalog(source: string): Catalog {
 async function deleteCredit(
   catalog: Catalog,
   step: StepOf<'deleteCredit'>,
-): Promise<void> {
+): Promise<Catalog> {
   const credit = pick(catalog.credits, step.credit);
   if (credit === undefined) {
-    return;
+    return catalog;
   }
   await database.deleteFrom('credit').where('id', '=', credit.id).execute();
-  catalog.credits.splice(catalog.credits.indexOf(credit), 1);
+  return {
+    ...catalog,
+    credits: catalog.credits.filter((each) => each !== credit),
+  };
 }
 
 /**
@@ -321,7 +337,7 @@ function hasCredit(
 async function moveCredit(
   catalog: Catalog,
   step: StepOf<'moveCredit'>,
-): Promise<void> {
+): Promise<Catalog> {
   const credit = pick(catalog.credits, step.credit);
   const production = pick(catalog.productions, step.production);
   if (
@@ -329,14 +345,19 @@ async function moveCredit(
     production === undefined ||
     hasCredit(catalog, { ...credit, production })
   ) {
-    return;
+    return catalog;
   }
   await database
     .updateTable('credit')
     .set({ productionId: production })
     .where('id', '=', credit.id)
     .execute();
-  credit.production = production;
+  return {
+    ...catalog,
+    credits: catalog.credits.map((each) =>
+      each === credit ? { ...credit, production } : each,
+    ),
+  };
 }
 
 function pick<T>(rows: readonly T[], index: number): T | undefined {
@@ -346,16 +367,17 @@ function pick<T>(rows: readonly T[], index: number): T | undefined {
 async function renamePerson(
   catalog: Catalog,
   step: StepOf<'renamePerson'>,
-): Promise<void> {
+): Promise<Catalog> {
   const person = pick(catalog.people, step.person);
   if (person === undefined) {
-    return;
+    return catalog;
   }
   await database
     .updateTable('person')
     .set({ name: catalog.name('Renamed person') })
     .where('id', '=', person)
     .execute();
+  return catalog;
 }
 
 describe('rebuildGraph', () => {
@@ -375,9 +397,9 @@ describe('rebuildGraph', () => {
               .values({ title: 'Generated end credits' })
               .returning('id')
               .executeTakeFirstOrThrow();
-            const catalog = createCatalog(source);
+            let catalog = createCatalog(source);
             await inOrder([...seed, ...steps], async (step) => {
-              await apply(catalog, step);
+              catalog = await apply(catalog, step);
             });
             await runJobs(context);
             const synced = await snapshot(graph);

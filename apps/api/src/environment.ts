@@ -1,3 +1,4 @@
+import type { ReadonlyDeep } from '@dubbddb/contracts';
 import { z } from 'zod';
 
 const logLevels = [
@@ -106,7 +107,7 @@ const variablesSchema = z
     },
   );
 
-type Variables = z.infer<typeof variablesSchema>;
+type Variables = ReadonlyDeep<z.infer<typeof variablesSchema>>;
 
 /**
  * What accounts need: the API's own address, the secret, and where email goes.
@@ -192,7 +193,7 @@ const environmentSchema = variablesSchema.transform((variables) => ({
 }));
 
 /** The API's settings, read from the environment. */
-export type Settings = z.infer<typeof environmentSchema>;
+export type Settings = ReadonlyDeep<z.infer<typeof environmentSchema>>;
 
 /**
  * Reads the API's settings from `environment`. Throws an error that lists every
