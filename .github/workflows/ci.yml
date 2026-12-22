@@ -70,7 +70,7 @@ jobs:
           !startsWith(github.event.pull_request.title, 'chore(release)')
         run: pnpm changeset status --since=origin/main
 
-      - name: Check formatting, lint, and types
+      - name: Check formatting, lint, types, and unused code
         run: pnpm check
 
       # Builds the web app for the server and the browser, as a deploy would.
