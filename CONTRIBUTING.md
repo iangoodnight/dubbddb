@@ -242,9 +242,12 @@ And each permission a job asks for has a comment saying why,
 ## Workflow
 
 Each piece of work starts as an issue, opened from one of the forms:
-feature request, task, or bug report. Branch off `main` with a name
-made of the Conventional Commits type, the issue number, and a short
-slug:
+feature request, task, or bug report. Write each paragraph and list
+item of it on one line, and let the page wrap it: GitHub shows every
+line break in an issue as it is, so text wrapped at 72 columns, as a
+commit message is, reads as short, ragged lines. Branch off `main`
+with a name made of the Conventional Commits type, the issue number,
+and a short slug:
 
 ```text
 <type>/<issue>-<slug>
@@ -286,7 +289,8 @@ refs: #12
 Push the branch and open a pull request against `main`. The template
 asks for `Closes #<issue>` in the description, which closes the issue
 when the pull request merges, and for what changed, why, and how it
-was checked.
+was checked. Write the description as an issue is written, each
+paragraph and list item on one line.
 
 CI runs `pnpm check` on every push to the pull request. Merge once it
 passes, with **Create a merge commit**, which keeps every commit and
