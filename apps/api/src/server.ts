@@ -10,17 +10,28 @@ import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from './app.ts';
 import type { Settings } from './environment.ts';
 import { parseEnvironment } from './environment.ts';
+import { invitationStore } from './invitations.ts';
+import { createAuth } from './lib/auth/auth.ts';
+import { createMailer } from './lib/email/email.ts';
 import {
   releaseName,
+  reportError,
   startMonitoring,
   stopMonitoring,
 } from './lib/monitoring/monitoring.ts';
 import { closeOnExit } from './lib/shutdown/shutdown.ts';
+import { sendCodesBy } from './sign-in-mail.ts';
 
 /** How long the API waits for requests in flight before it exits anyway. */
 const closeWithin = 10_000;
 
 async function start(settings: Settings): Promise<void> {
+  const { accounts } = settings;
+  if (accounts === undefined) {
+    throw new Error(
+      'The API serves accounts, so it needs API_URL, AUTH_SECRET, MAIL_FROM, SMTP_HOST, and SMTP_PORT. .env.example sets them for the local stack.',
+    );
+  }
   // Before the app is built, so Sentry's Fastify integration attaches to it.
   startMonitoring({
     ...settings.monitoring,
@@ -30,7 +41,19 @@ async function start(settings: Settings): Promise<void> {
     maxConnections: settings.databasePoolSize,
   });
   const graph = createGraph(settings.graph);
+  const mailer = createMailer(accounts.mail);
+  const auth = createAuth({
+    baseUrl: accounts.apiUrl,
+    database,
+    invitations: invitationStore(database),
+    origins: settings.corsOrigins,
+    providers: accounts.providers,
+    secret: accounts.secret,
+    sendCode: sendCodesBy(mailer, reportError),
+    signups: accounts.signups,
+  });
   const app = await buildApp({
+    auth,
     commit: settings.commit,
     corsOrigins: settings.corsOrigins,
     database,
@@ -42,7 +65,12 @@ async function start(settings: Settings): Promise<void> {
   });
   const close = async (): Promise<void> => {
     await app.close();
-    await Promise.all([database.destroy(), graph.close(), stopMonitoring()]);
+    await Promise.all([
+      database.destroy(),
+      graph.close(),
+      mailer[Symbol.asyncDispose](),
+      stopMonitoring(),
+    ]);
   };
   try {
     await app.listen({ host: settings.host, port: settings.port });

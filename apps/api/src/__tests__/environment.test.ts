@@ -27,6 +27,7 @@ describe('parseEnvironment', () => {
 
   it('fills in defaults for the local stack', () => {
     expect(parseEnvironment(required)).toStrictEqual({
+      accounts: undefined,
       commit: undefined,
       corsOrigins: ['http://localhost:5173'],
       databasePoolSize: undefined,
@@ -123,5 +124,69 @@ describe('parseEnvironment', () => {
     expect(() => parseEnvironment({})).toThrow(
       /DATABASE_URL[\s\S]*NEO4J_PASSWORD[\s\S]*NEO4J_URI[\s\S]*NEO4J_USERNAME/v,
     );
+  });
+
+  describe('accounts', () => {
+    const accountSettings = {
+      API_URL: 'https://api.dubbddb.test',
+      AUTH_SECRET: forwardingSecret,
+      MAIL_FROM: 'dubbddb <no-reply@dubbddb.test>',
+      SMTP_HOST: 'smtp.example.test',
+      SMTP_PORT: '587',
+    };
+
+    it('are read once every setting they need is set', () => {
+      expect(
+        parseEnvironment({ ...required, ...accountSettings }).accounts,
+      ).toMatchObject({
+        apiUrl: 'https://api.dubbddb.test',
+        mail: {
+          from: 'dubbddb <no-reply@dubbddb.test>',
+          host: 'smtp.example.test',
+        },
+        signups: 'invitation',
+      });
+    });
+
+    it('are left out while any of those settings is missing', () => {
+      expect(
+        parseEnvironment({ ...required, ...accountSettings, SMTP_HOST: '' })
+          .accounts,
+      ).toBeUndefined();
+    });
+
+    it('sign in through a provider only when both its keys are set', () => {
+      const { accounts } = parseEnvironment({
+        ...required,
+        ...accountSettings,
+        DISCORD_CLIENT_ID: 'an-id',
+        GITHUB_CLIENT_ID: 'an-id',
+        GITHUB_CLIENT_SECRET: 'a-secret',
+      });
+      expect(accounts?.providers).toStrictEqual({
+        discord: undefined,
+        github: { clientId: 'an-id', clientSecret: 'a-secret' },
+      });
+    });
+
+    it('refuse an SMTP username without its password', () => {
+      expect(() =>
+        parseEnvironment({
+          ...required,
+          ...accountSettings,
+          SMTP_USERNAME: 'no-reply@dubbddb.test',
+        }),
+      ).toThrow(/SMTP_PASSWORD/v);
+    });
+
+    it('refuse a secret shorter than 32 random bytes', () => {
+      expect(() =>
+        parseEnvironment({
+          ...required,
+          ...accountSettings,
+          AUTH_SECRET: 'too-short',
+        }),
+      ).toThrow(/AUTH_SECRET/v);
+    });
   });
 });

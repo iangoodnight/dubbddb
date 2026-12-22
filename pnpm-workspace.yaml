@@ -87,6 +87,8 @@ catalog:
   # It is released with Vitest, and the two versions match.
   '@vitest/utils': 5.1.2
   babel-plugin-react-compiler: 1.0.0
+  # Accounts and sign-in in the API (ADR 0016).
+  better-auth: 1.7.31
   # Snapshots the stories in Chromatic and publishes the Storybook (ADR 0022).
   chromatic: 19.0.3
   close-with-grace: 2.5.0
@@ -120,7 +122,8 @@ catalog:
   kysely: 0.29.10
   kysely-codegen: 0.20.0
   lefthook: 2.3.3
-  # Mocks the API for the web app's tests, at the network level.
+  # Mocks the network in tests: the API in the web app's, and GitHub's and
+  # Discord's sign-in in the API's.
   msw: 3.0.11
   neo4j-driver: 6.3.2
   # Sends the API's email over SMTP: to Mailpit in development and the tests,

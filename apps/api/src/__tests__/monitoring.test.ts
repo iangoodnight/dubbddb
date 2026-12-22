@@ -41,12 +41,16 @@ const app = await buildApp({
  * Each test fails with a message of its own, so it finds its own reports.
  */
 function failingRoute(path: string, message: string, status?: number): void {
-  app.get(path, { config: { cacheControl: 'no-store' } }, () => {
-    throw Object.assign(
-      new Error(message),
-      status === undefined ? {} : { statusCode: status },
-    );
-  });
+  app.get(
+    path,
+    { config: { access: 'public', cacheControl: 'no-store' } },
+    () => {
+      throw Object.assign(
+        new Error(message),
+        status === undefined ? {} : { statusCode: status },
+      );
+    },
+  );
 }
 
 failingRoute('/v1/broken', 'Broken on purpose.');

@@ -45,7 +45,11 @@ async function withApp(
     readers,
     version: '0.0.0',
   });
-  app.get('/v1/counted', { config: { cacheControl: 'no-store' } }, () => ({}));
+  app.get(
+    '/v1/counted',
+    { config: { access: 'public', cacheControl: 'no-store' } },
+    () => ({}),
+  );
   try {
     await body(async (headers) => {
       const response = await app.inject({

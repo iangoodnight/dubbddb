@@ -53,7 +53,7 @@ export function healthRoute(
   app.get(
     '/health',
     {
-      config: { cacheControl: 'no-store', rateLimit: false },
+      config: { access: 'public', cacheControl: 'no-store', rateLimit: false },
       logLevel: 'warn',
       schema: {
         description:

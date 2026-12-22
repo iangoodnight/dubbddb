@@ -1,10 +1,11 @@
-import { problemSchema } from '@dubbddb/contracts';
+import { HttpStatus, problemSchema } from '@dubbddb/contracts';
 import swagger from '@fastify/swagger';
+import type { FastifyReply } from 'fastify';
 import {
   jsonSchemaTransform,
   jsonSchemaTransformObject,
 } from 'fastify-type-provider-zod';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import type { App } from './app.ts';
 import { problemMediaType } from './problems.ts';
@@ -17,6 +18,11 @@ export const jsonMediaType = 'application/json';
  * one.
  */
 const tags = [
+  {
+    description:
+      'Accounts: the signed-in account, its sessions, invitations, and roles. Signing in itself is under /auth, outside this document.',
+    name: 'accounts',
+  },
   { description: 'Whether the API and its databases are up.', name: 'health' },
   { description: 'People who voice characters.', name: 'people' },
 ];
@@ -35,6 +41,14 @@ interface DocumentWithSchemas {
 const schemaReferencePrefix = '#/components/schemas/';
 
 /**
+ * A response with no body, such as a `204`: a schema of `null`, which the
+ * OpenAPI document shows as a response without content.
+ */
+export function emptyResponse(description: string): z.ZodNull {
+  return z.null().meta({ description });
+}
+
+/**
  * A response whose body matches `schema`, as an OpenAPI response object, so the
  * document says what the response means.
  */
@@ -46,6 +60,15 @@ export function jsonResponse<Schema extends z.ZodType>(
   description: string;
 } {
   return { content: { [jsonMediaType]: { schema } }, description };
+}
+
+/**
+ * Answers `204 No Content`, whose schema, `emptyResponse`'s, types the body as
+ * `null`.
+ */
+export function sendNoContent(reply: FastifyReply): FastifyReply {
+  // eslint-disable-next-line unicorn/no-null -- A 204 has no body, which its schema describes as null.
+  return reply.code(HttpStatus.NO_CONTENT).send(null);
 }
 
 const problemContent = { [problemMediaType]: { schema: problemSchema } };

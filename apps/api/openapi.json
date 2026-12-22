@@ -12,6 +12,275 @@
   },
   "components": {
     "schemas": {
+      "RoleInput": {
+        "type": "string",
+        "enum": ["contributor", "trusted", "moderator", "admin"],
+        "description": "What the account may do. Each role adds to the rights of those before it.",
+        "examples": ["contributor"]
+      },
+      "AccountPatchInput": {
+        "type": "object",
+        "properties": {
+          "publicName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "pattern": "^[\\p{L}\\p{N}]+(?:[ \\-._][\\p{L}\\p{N}]+)*$",
+            "description": "The name shown on the account’s edits: 2 to 32 letters and digits, with single spaces, periods, hyphens, or underscores between them.",
+            "examples": ["Ada Example"]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A change to the signed-in account."
+      },
+      "LicenseAgreementInput": {
+        "type": "object",
+        "properties": {
+          "license": {
+            "type": "string",
+            "const": "CC0-1.0",
+            "description": "The SPDX id of the license in force: CC0-1.0.",
+            "examples": ["CC0-1.0"]
+          }
+        },
+        "required": ["license"],
+        "description": "An agreement to the contribution license."
+      },
+      "InvitationTokenInput": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The token from the invitation’s link.",
+            "examples": ["q3VYxm2dTq1y7Wc0e8vYg5kR2hZp9sLwN4bXa6cJ1fE"]
+          }
+        },
+        "required": ["token"],
+        "description": "An invitation’s token."
+      },
+      "RoleChangeInput": {
+        "type": "object",
+        "properties": { "role": { "$ref": "#/components/schemas/RoleInput" } },
+        "required": ["role"],
+        "description": "A new role for an account."
+      },
+      "SuspensionInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Why the account is suspended, for moderators.",
+            "examples": [
+              "Proposed the same unsourced credits after three rejections."
+            ]
+          }
+        },
+        "required": ["reason"],
+        "description": "A suspension."
+      },
+      "Role": {
+        "type": "string",
+        "enum": ["contributor", "trusted", "moderator", "admin"],
+        "description": "What the account may do. Each role adds to the rights of those before it.",
+        "examples": ["contributor"]
+      },
+      "Account": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "The address the account signs in with by code.",
+            "examples": ["ada@example.com"]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The account's id.",
+            "examples": ["0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d"]
+          },
+          "licenseAgreedAt": {
+            "description": "When the account agreed to the contribution license, CC0 1.0. Missing until it does, and an account edits only once it has.",
+            "examples": ["2027-01-15T18:30:00Z"],
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "publicName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "pattern": "^[\\p{L}\\p{N}]+(?:[ \\-._][\\p{L}\\p{N}]+)*$",
+            "description": "The name shown on the account’s edits: 2 to 32 letters and digits, with single spaces, periods, hyphens, or underscores between them.",
+            "examples": ["Ada Example"]
+          },
+          "role": { "$ref": "#/components/schemas/Role" }
+        },
+        "required": ["email", "id", "role"],
+        "description": "The signed-in account."
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When it began.",
+            "examples": ["2027-01-15T18:30:00Z"]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When it ends unless it is used, which moves its end.",
+            "examples": ["2027-02-14T18:30:00Z"]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The session's id.",
+            "examples": ["0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d"]
+          },
+          "ipAddress": {
+            "description": "The address it began from: an IPv6 address only as its first half.",
+            "examples": ["203.0.113.7"],
+            "type": "string"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether it is the session that asked.",
+            "examples": [true]
+          },
+          "userAgent": {
+            "description": "The browser it began in, as the browser named itself.",
+            "examples": [
+              "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_2) Firefox/146.0"
+            ],
+            "type": "string"
+          }
+        },
+        "required": ["createdAt", "expiresAt", "id", "isCurrent"],
+        "description": "A session of the signed-in account."
+      },
+      "Invitation": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When it was made.",
+            "examples": ["2027-01-15T18:30:00Z"]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When it stops working, unless it was used before.",
+            "examples": ["2027-01-29T18:30:00Z"]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The invitation's id.",
+            "examples": ["0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d"]
+          },
+          "inviter": {
+            "description": "The public name of the account that made it. Missing for the first admin’s, which a command made, and once that account is deleted.",
+            "examples": ["Ada Example"],
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "pattern": "^[\\p{L}\\p{N}]+(?:[ \\-._][\\p{L}\\p{N}]+)*$"
+          },
+          "revokedAt": {
+            "description": "When a moderator revoked it, if one did.",
+            "examples": ["2027-01-16T09:00:00Z"],
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "role": { "$ref": "#/components/schemas/Role" },
+          "usedAt": {
+            "description": "When it made an account, if it has.",
+            "examples": ["2027-01-16T09:00:00Z"],
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": ["createdAt", "expiresAt", "id", "role"],
+        "description": "An invitation to make an account."
+      },
+      "NewInvitation": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When it stops working, unless it is used before.",
+            "examples": ["2027-01-29T18:30:00Z"]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The invitation's id.",
+            "examples": ["0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d"]
+          },
+          "token": {
+            "type": "string",
+            "description": "The secret the invitation’s link carries. Only a hash of it is kept, so it is shown once.",
+            "examples": ["q3VYxm2dTq1y7Wc0e8vYg5kR2hZp9sLwN4bXa6cJ1fE"]
+          }
+        },
+        "required": ["expiresAt", "id", "token"],
+        "description": "A new invitation."
+      },
+      "AccountSummary": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When it was made.",
+            "examples": ["2027-01-15T18:30:00Z"]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The account's id.",
+            "examples": ["0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d"]
+          },
+          "isSuspended": {
+            "type": "boolean",
+            "description": "Whether it is suspended, so it can’t sign in.",
+            "examples": [false]
+          },
+          "publicName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "pattern": "^[\\p{L}\\p{N}]+(?:[ \\-._][\\p{L}\\p{N}]+)*$",
+            "description": "The name shown on the account’s edits: 2 to 32 letters and digits, with single spaces, periods, hyphens, or underscores between them.",
+            "examples": ["Ada Example"]
+          },
+          "role": { "$ref": "#/components/schemas/Role" }
+        },
+        "required": ["createdAt", "id", "isSuspended", "role"],
+        "description": "An account, as moderators see it."
+      },
       "HealthReport": {
         "type": "object",
         "properties": {
@@ -367,12 +636,17 @@
           "code": {
             "type": "string",
             "enum": [
+              "forbidden",
               "internal_error",
+              "invalid_patch",
               "invalid_request",
               "method_not_allowed",
               "not_found",
+              "public_name_taken",
               "rate_limited",
-              "unavailable"
+              "unauthenticated",
+              "unavailable",
+              "unsupported_media_type"
             ],
             "description": "The stable code that clients act on.",
             "examples": ["not_found"]
@@ -389,7 +663,7 @@
           },
           "status": {
             "type": "number",
-            "enum": [400, 404, 405, 429, 500, 503],
+            "enum": [400, 401, 403, 404, 405, 409, 415, 422, 429, 500, 503],
             "description": "The HTTP status code.",
             "examples": [404]
           },
@@ -566,6 +840,606 @@
           }
         }
       }
+    },
+    "/v1/account": {
+      "get": {
+        "operationId": "getAccount",
+        "summary": "Read the account",
+        "tags": ["accounts"],
+        "description": "Reads the signed-in account.",
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Account" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateAccount",
+        "summary": "Change the account",
+        "tags": ["accounts"],
+        "description": "Changes the signed-in account’s public name, which its edits show. Names are unique whatever their case.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AccountPatchInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Account" }
+              }
+            }
+          },
+          "409": {
+            "description": "Another account has that public name.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "422": {
+            "description": "The patch names a member the account doesn’t have, or clears its public name.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/license": {
+      "put": {
+        "operationId": "agreeToLicense",
+        "summary": "Agree to the license",
+        "tags": ["accounts"],
+        "description": "Records that the signed-in account agrees to the contribution license in force, CC0 1.0, before its first edit (ADR 0015). An earlier agreement keeps its date.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LicenseAgreementInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Account" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/sessions": {
+      "get": {
+        "operationId": "listSessions",
+        "summary": "List the sessions",
+        "tags": ["accounts"],
+        "description": "Lists the signed-in account’s sessions, newest first, with the browser and address each began from (ADR 0016).",
+        "responses": {
+          "200": {
+            "description": "The sessions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Session" }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/sessions/{id}": {
+      "delete": {
+        "operationId": "endSession",
+        "summary": "End a session",
+        "tags": ["accounts"],
+        "description": "Ends one of the signed-in account’s sessions, at once. Ending the current one signs out.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "example": "0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "The session's id."
+          }
+        ],
+        "responses": {
+          "204": { "description": "The session has ended." },
+          "404": {
+            "description": "The account has no session with that id.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/accounts": {
+      "get": {
+        "operationId": "listAccounts",
+        "summary": "List the accounts",
+        "tags": ["accounts"],
+        "description": "Lists the accounts, newest first.",
+        "responses": {
+          "200": {
+            "description": "The accounts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/AccountSummary" }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/accounts/{id}/role": {
+      "put": {
+        "operationId": "changeRole",
+        "summary": "Change a role",
+        "tags": ["accounts"],
+        "description": "Changes an account’s role. Moderators move accounts between contributor and trusted; admins grant any role.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RoleChangeInput" }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "example": "0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountSummary" }
+              }
+            }
+          },
+          "404": {
+            "description": "No account has that id.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/accounts/{id}/suspension": {
+      "put": {
+        "operationId": "suspendAccount",
+        "summary": "Suspend an account",
+        "tags": ["accounts"],
+        "description": "Suspends an account whose role is below the caller’s: it can’t sign in, and its sessions end at once.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SuspensionInput" }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "example": "0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountSummary" }
+              }
+            }
+          },
+          "404": {
+            "description": "No account has that id.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unsuspendAccount",
+        "summary": "End a suspension",
+        "tags": ["accounts"],
+        "description": "Ends an account’s suspension, so it can sign in again. Its reason stays on record.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "example": "0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AccountSummary" }
+              }
+            }
+          },
+          "404": {
+            "description": "No account has that id.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitation": {
+      "put": {
+        "operationId": "holdInvitation",
+        "summary": "Hold an invitation",
+        "tags": ["accounts"],
+        "description": "Brings an invitation to this browser’s first sign-in, by any method, as a cookie on the API’s host. The invitation’s link carries its token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/InvitationTokenInput" }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The browser holds the invitation for an hour."
+          },
+          "404": {
+            "description": "No usable invitation has that token.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitations": {
+      "get": {
+        "operationId": "listInvitations",
+        "summary": "List the invitations",
+        "tags": ["accounts"],
+        "description": "Lists the invitations, newest first.",
+        "responses": {
+          "200": {
+            "description": "The invitations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Invitation" }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createInvitation",
+        "summary": "Make an invitation",
+        "tags": ["accounts"],
+        "description": "Makes an invitation for one contributor, which works once, for 14 days. Its token is in this answer only.",
+        "responses": {
+          "201": {
+            "description": "The invitation, with its token.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NewInvitation" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitations/{id}": {
+      "delete": {
+        "operationId": "revokeInvitation",
+        "summary": "Revoke an invitation",
+        "tags": ["accounts"],
+        "description": "Revokes an invitation that hasn’t been used yet.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "example": "0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "The invitation's id."
+          }
+        ],
+        "responses": {
+          "204": { "description": "The invitation no longer works." },
+          "404": {
+            "description": "No usable invitation has that id.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request can't be answered as sent. Problem details say why.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The API failed, or is shedding load. Problem details say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "servers": [
@@ -580,6 +1454,10 @@
   ],
   "security": [],
   "tags": [
+    {
+      "description": "Accounts: the signed-in account, its sessions, invitations, and roles. Signing in itself is under /auth, outside this document.",
+      "name": "accounts"
+    },
     {
       "description": "Whether the API and its databases are up.",
       "name": "health"

@@ -1,10 +1,13 @@
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from '../src/app.ts';
+import { invitationStore } from '../src/invitations.ts';
+import { createAuth } from '../src/lib/auth/auth.ts';
 
 /**
  * The OpenAPI document, committed so that changes to the API show up in review.
@@ -12,6 +15,9 @@ import { buildApp } from '../src/app.ts';
 export const openApiDocumentPath = fileURLToPath(
   new URL('../openapi.json', import.meta.url),
 );
+
+/** How many random bytes the throwaway secret holds. */
+const secretBytes = 32;
 
 /**
  * Generates the OpenAPI document from the routes' schemas, formatted like the
@@ -26,7 +32,18 @@ export async function generateOpenApiDocument(): Promise<string> {
     url: 'bolt://127.0.0.1:9',
     username: 'nobody',
   });
+  // Accounts, so that their routes are described; nothing signs in.
+  const auth = createAuth({
+    baseUrl: 'https://api.dubbddb.com',
+    database,
+    invitations: invitationStore(database),
+    origins: [],
+    secret: randomBytes(secretBytes).toString('base64'),
+    sendCode: () => undefined,
+    signups: 'invitation',
+  });
   const app = await buildApp({
+    auth,
     corsOrigins: [],
     database,
     graph,

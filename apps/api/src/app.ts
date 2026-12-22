@@ -19,9 +19,15 @@ import {
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
 
+import { applyAccess, applyOriginCheck } from './access.ts';
+import { accountRoutes } from './account.ts';
+import { accountsRoutes } from './accounts.ts';
+import { authRoutes } from './auth.ts';
 import { applyConventions } from './conventions.ts';
 import type { LogLevel } from './environment.ts';
 import { healthRoute } from './health.ts';
+import { invitationRoutes } from './invitations.ts';
+import type { Auth } from './lib/auth/auth.ts';
 import { describeRoutes } from './openapi.ts';
 import { peopleRoutes } from './people.ts';
 import { handleError, handlePressure } from './problems.ts';
@@ -42,6 +48,12 @@ export type App = FastifyInstance<
  * after the app.
  */
 export interface AppOptions {
+  /**
+   * Accounts and sign-in. Without them, as in the tests of public routes, the
+   * API serves no account routes, and a route that needs an account answers
+   * `401`.
+   */
+  readonly auth?: Auth | undefined;
   readonly commit?: string | undefined;
   /** Origins whose pages may call the API. */
   readonly corsOrigins: readonly string[];
@@ -96,8 +108,12 @@ export async function buildApp(options: AppOptions): Promise<App> {
   app.setErrorHandler(handleError);
   // CORS headers go on first, so a browser can read even a rejection. The
   // conventions answer OPTIONS, preflights included, from the route table.
+  // Pages from those origins send the session cookie on the requests that
+  // need it, so CORS lets them (ADR 0016). Better Auth's limits answer with
+  // X-Retry-After.
   await app.register(cors, {
-    exposedHeaders: ['ETag', 'Retry-After'],
+    credentials: true,
+    exposedHeaders: ['ETag', 'Retry-After', 'X-Retry-After'],
     origin: [...options.corsOrigins],
     preflight: false,
   });
@@ -118,6 +134,19 @@ export async function buildApp(options: AppOptions): Promise<App> {
     ...(options.rateLimit ?? defaultRateLimit),
     keyGenerator: (request) => readerAddress(request, readers),
   });
+  applyOriginCheck(app, [
+    ...options.corsOrigins,
+    ...(options.auth === undefined
+      ? []
+      : [new URL(options.auth.baseUrl).origin]),
+  ]);
+  applyAccess(app, options.auth);
+  // A JSON merge patch is JSON, which PATCH routes take (ADR 0016).
+  app.addContentTypeParser(
+    'application/merge-patch+json',
+    { parseAs: 'string' },
+    app.getDefaultJsonParser('error', 'error'),
+  );
   await describeRoutes(app, options.version);
   applyConventions(app);
   healthRoute(app, {
@@ -128,5 +157,11 @@ export async function buildApp(options: AppOptions): Promise<App> {
     version: options.version,
   });
   peopleRoutes(app, { database: options.database, graph: options.graph });
+  if (options.auth !== undefined) {
+    authRoutes(app, options.auth, readers);
+    accountRoutes(app, { database: options.database });
+    accountsRoutes(app, { database: options.database });
+    invitationRoutes(app, { auth: options.auth, database: options.database });
+  }
   return app;
 }
