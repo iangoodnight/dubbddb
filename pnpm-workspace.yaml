@@ -119,6 +119,8 @@ catalog:
   # ESLint loads eslint.config.ts through jiti.
   jiti: 2.7.0
   jsdom: 31.3.0
+  # Finds files, exports, and dependencies that nothing uses, and import cycles.
+  knip: 6.57.0
   kysely: 0.29.10
   kysely-codegen: 0.20.0
   lefthook: 2.3.3

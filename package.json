@@ -76,6 +76,7 @@
     "eslint-plugin-storybook": "catalog:",
     "eslint-plugin-unicorn": "catalog:",
     "jiti": "catalog:",
+    "knip": "catalog:",
     "lefthook": "catalog:",
     "prettier": "catalog:",
     "turbo": "catalog:",
