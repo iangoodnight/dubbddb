@@ -13,20 +13,18 @@ import { sql } from 'kysely';
 import { setTimeout as delay } from 'node:timers/promises';
 
 /**
-The job's key, which finds it again to remove it, and which replaces a job an
-earlier run left behind.
-*/
+ * The job's key, which finds it again to remove it, and which replaces a job an
+ * earlier run left behind.
+ */
 const jobKey = 'rehearsal:failing-job';
 
 /**
-How long the worker gets to fail the job, in milliseconds. It hears of a new
-job at once, unless another job in the queue, such as a rebuild, is running.
-*/
+ * How long the worker gets to fail the job, in milliseconds. It hears of a new
+ * job at once, unless another job in the queue, such as a rebuild, is running.
+ */
 const patience = 15_000;
 
-/**
-Whether the worker has tried the job and failed.
-*/
+/** Whether the worker has tried the job and failed. */
 async function hasFailed(database: Kysely<Database>): Promise<boolean> {
   const { rows } = await sql<{ failed: boolean }>`
     select exists (

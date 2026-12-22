@@ -11,14 +11,14 @@ import { z } from 'zod';
 import { cypher } from './cypher.ts';
 
 /**
-Finds the person, the characters they voiced, and every credit for those
-characters, with the person, production, and work that each credit names.
-Each node comes back as its properties, its id among them, plus its kind.
-
-A node that a link created holds only its id until its own row syncs. A person
-who is still such a node isn't found, and a credit that names one waits until
-the node fills in.
-*/
+ * Finds the person, the characters they voiced, and every credit for those
+ * characters, with the person, production, and work that each credit names.
+ * Each node comes back as its properties, its id among them, plus its kind.
+ *
+ * A node that a link created holds only its id until its own row syncs. A
+ * person who is still such a node isn't found, and a credit that names one
+ * waits until the node fills in.
+ */
 const neighborhoodQuery = cypher`
   match (center:Person {id: $id})
   where center.name is not null
@@ -44,9 +44,9 @@ const neighborhoodQuery = cypher`
 `;
 
 /**
-A node as the query returns it, made into a node of the neighborhood: its id
-becomes the key, and the rest are its attributes, which the contract checks.
-*/
+ * A node as the query returns it, made into a node of the neighborhood: its id
+ * becomes the key, and the rest are its attributes, which the contract checks.
+ */
 const nodeSchema = z
   .looseObject({ id: z.string() })
   .transform(({ id, ...attributes }) => ({ attributes, key: id }))
@@ -66,9 +66,9 @@ const resultSchema = z.object({
 });
 
 /**
-How graphology builds every neighborhood: each edge leads one way, and two
-nodes have at most one edge between them.
-*/
+ * How graphology builds every neighborhood: each edge leads one way, and two
+ * nodes have at most one edge between them.
+ */
 const options = {
   allowSelfLoops: false,
   multi: false,
@@ -76,11 +76,11 @@ const options = {
 } as const;
 
 /**
-Reads the part of the graph around the person with `id`: the characters they
-voiced, every credit for those characters, and the people, productions, and
-works that the credits name. Returns nothing when the graph doesn't have the
-person's row, as when it was added a moment ago.
-*/
+ * Reads the part of the graph around the person with `id`: the characters they
+ * voiced, every credit for those characters, and the people, productions, and
+ * works that the credits name. Returns nothing when the graph doesn't have the
+ * person's row, as when it was added a moment ago.
+ */
 export async function readNeighborhood(
   graph: Driver,
   id: string,
@@ -116,9 +116,9 @@ export async function readNeighborhood(
 }
 
 /**
-Orders two keys one UTF-16 code unit at a time, so the order is the same in
-every locale.
-*/
+ * Orders two keys one UTF-16 code unit at a time, so the order is the same in
+ * every locale.
+ */
 function compareKeys(
   left: { readonly key: string },
   right: { readonly key: string },
@@ -130,10 +130,10 @@ function compareKeys(
 }
 
 /**
-The edge of `kind` from `source` to `target`. A credit has one edge of each
-kind, and a production one to its work, so the source and the kind make a key
-that is unique and stays the same.
-*/
+ * The edge of `kind` from `source` to `target`. A credit has one edge of each
+ * kind, and a production one to its work, so the source and the kind make a key
+ * that is unique and stays the same.
+ */
 function edge(
   source: NeighborhoodNode,
   kind: EdgeAttributes['kind'],
@@ -148,9 +148,9 @@ function edge(
 }
 
 /**
-One of each key in `items`, in key order, so the same graph always makes the
-same body.
-*/
+ * One of each key in `items`, in key order, so the same graph always makes the
+ * same body.
+ */
 function uniqueByKey<Item extends { readonly key: string }>(
   items: readonly Item[],
 ): Item[] {

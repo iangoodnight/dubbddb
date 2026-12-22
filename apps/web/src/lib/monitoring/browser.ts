@@ -1,22 +1,18 @@
 import type { MonitoringSettings, SentryOptions } from './options.ts';
 import { sentryOptions } from './options.ts';
 
-/**
-Fetches Sentry's SDK, a chunk of its own.
-*/
+/** Fetches Sentry's SDK, a chunk of its own. */
 const fetchSdk = async () => import('./sdk.ts');
 
-/**
-The part of Sentry's SDK that reports an error.
-*/
+/** The part of Sentry's SDK that reports an error. */
 interface Reporter {
   readonly captureException: (error: unknown) => unknown;
 }
 
 /**
-Sentry's SDK, or `undefined` when the page couldn't fetch it, as offline, which
-leaves its errors unreported.
-*/
+ * Sentry's SDK, or `undefined` when the page couldn't fetch it, as offline,
+ * which leaves its errors unreported.
+ */
 async function importSdk(): Promise<
   Awaited<ReturnType<typeof fetchSdk>> | undefined
 > {
@@ -28,9 +24,9 @@ async function importSdk(): Promise<
 }
 
 /**
-What the browser's monitoring holds between calls: whether it started, the
-errors waiting for the SDK, and the SDK once it has loaded.
-*/
+ * What the browser's monitoring holds between calls: whether it started, the
+ * errors waiting for the SDK, and the SDK once it has loaded.
+ */
 const state: {
   readonly held: unknown[];
   reporter?: Reporter;
@@ -38,10 +34,10 @@ const state: {
 } = { held: [], started: false };
 
 /**
-Starts reporting the browser's errors to Sentry when `settings.dsn` is set
-(ADR 0020). The SDK loads after the page, and until it has, errors the browser
-doesn't catch wait here.
-*/
+ * Starts reporting the browser's errors to Sentry when `settings.dsn` is set
+ * (ADR 0020). The SDK loads after the page, and until it has, errors the
+ * browser doesn't catch wait here.
+ */
 export function monitorBrowser(settings: MonitoringSettings): void {
   const options = sentryOptions(settings);
   if (options === undefined || state.started) {
@@ -56,9 +52,9 @@ export function monitorBrowser(settings: MonitoringSettings): void {
 }
 
 /**
-Reports an error that the app caught and showed, such as one that stopped a
-page from loading. Does nothing unless monitoring started.
-*/
+ * Reports an error that the app caught and showed, such as one that stopped a
+ * page from loading. Does nothing unless monitoring started.
+ */
 export function reportError(error: unknown): void {
   if (state.reporter !== undefined) {
     state.reporter.captureException(error);
@@ -76,9 +72,9 @@ function holdRejection(event: PromiseRejectionEvent): void {
 }
 
 /**
-Loads Sentry's SDK, a chunk of its own, starts it, and hands it the errors
-held so far. From then on, its own handlers catch what the browser doesn't.
-*/
+ * Loads Sentry's SDK, a chunk of its own, starts it, and hands it the errors
+ * held so far. From then on, its own handlers catch what the browser doesn't.
+ */
 async function loadSdk(options: SentryOptions): Promise<void> {
   const sentry = await importSdk();
   if (sentry === undefined) {
@@ -94,9 +90,9 @@ async function loadSdk(options: SentryOptions): Promise<void> {
 }
 
 /**
-Runs `task` once the page has loaded and the browser is idle, so the SDK
-never competes with the page.
-*/
+ * Runs `task` once the page has loaded and the browser is idle, so the SDK
+ * never competes with the page.
+ */
 function whenIdle(task: () => void): void {
   const idle = (): void => {
     if ('requestIdleCallback' in globalThis) {

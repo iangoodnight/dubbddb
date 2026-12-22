@@ -1,22 +1,18 @@
 import { getLocale } from '../lib/paraglide/runtime.js';
 
 /**
-A name to list, with the language and script it's written in, and a key that
-tells it apart from the other names.
-*/
+ * A name to list, with the language and script it's written in, and a key that
+ * tells it apart from the other names.
+ */
 export interface ListedName {
-  /**
-  What tells this name apart from the others in the list.
-  */
+  /** What tells this name apart from the others in the list. */
   readonly id: string;
   /**
-  The language the name is written in, and its script when that differs from
-  the language's usual one, as a BCP 47 tag such as `ja` or `ja-Latn`.
-  */
+   * The language the name is written in, and its script when that differs from
+   * the language's usual one, as a BCP 47 tag such as `ja` or `ja-Latn`.
+   */
   readonly language: string;
-  /**
-  The name, as it's written.
-  */
+  /** The name, as it's written. */
   readonly name: string;
 }
 
@@ -27,18 +23,16 @@ interface Part {
 }
 
 /**
-`names`, joined the way the reader's locale joins a list, such as "A, B, and
-C" in English. Each name keeps its own language, so screen readers and fonts
-treat its script correctly (ADR 0006). The list is one span, so a flex
-container, such as a data list's value, lays it out as one item and keeps the
-spaces around each separator.
-*/
+ * `names`, joined the way the reader's locale joins a list, such as "A, B, and
+ * C" in English. Each name keeps its own language, so screen readers and fonts
+ * treat its script correctly (ADR 0006). The list is one span, so a flex
+ * container, such as a data list's value, lays it out as one item and keeps the
+ * spaces around each separator.
+ */
 export function NameList({
   names,
 }: {
-  /**
-  The names, in the order the list gives them.
-  */
+  /** The names, in the order the list gives them. */
   readonly names: readonly ListedName[];
 }): React.JSX.Element {
   return (
@@ -53,9 +47,9 @@ export function NameList({
 }
 
 /**
-The pieces of the formatted list: each name with its language, and the
-separators between them in the reader's locale.
-*/
+ * The pieces of the formatted list: each name with its language, and the
+ * separators between them in the reader's locale.
+ */
 function listParts(names: readonly ListedName[], locale: string): Part[] {
   const parts = new Intl.ListFormat(locale, {
     type: 'conjunction',

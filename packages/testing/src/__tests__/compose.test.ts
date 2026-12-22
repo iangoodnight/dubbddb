@@ -11,9 +11,7 @@ const flyNeo4j = {
   staging: new URL('../../../../infra/fly/staging/neo4j.toml', import.meta.url),
 };
 
-/**
-The image that the Fly config at `url` runs.
-*/
+/** The image that the Fly config at `url` runs. */
 async function flyImage(url: URL): Promise<string | undefined> {
   const config = await readFile(url, 'utf8');
   return /^[\t ]*image = '(?<image>[^']+)'$/mv.exec(config)?.groups?.['image'];

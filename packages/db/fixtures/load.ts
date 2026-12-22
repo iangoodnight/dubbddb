@@ -10,9 +10,7 @@ export interface FixtureCharacter {
   readonly nameLanguage: string;
 }
 
-/**
-How many rows of each kind `loadFixtures` inserted.
-*/
+/** How many rows of each kind `loadFixtures` inserted. */
 export interface FixtureCounts {
   characters: number;
   credits: number;
@@ -46,9 +44,9 @@ export interface FixturePerson {
 }
 
 /**
-A catalog to load, in which rows refer to one another by keys that exist only
-in the fixtures.
-*/
+ * A catalog to load, in which rows refer to one another by keys that exist only
+ * in the fixtures.
+ */
 export interface Fixtures {
   readonly characters: readonly FixtureCharacter[];
   readonly credits: readonly FixtureCredit[];
@@ -76,9 +74,7 @@ export interface FixtureWork {
   readonly titleLanguage: string;
 }
 
-/**
-Maps fixture keys to the ids of the rows inserted for them.
-*/
+/** Maps fixture keys to the ids of the rows inserted for them. */
 class KeyMap {
   readonly #ids = new Map<string, string>();
   readonly #kind: string;
@@ -106,10 +102,11 @@ class KeyMap {
 }
 
 /**
-Inserts `fixtures` one statement at a time, in the order they list them, so
-that the rows' time-ordered ids sort the same way. Run it inside a transaction:
-the commit is when Postgres checks that every credit cites a source.
-*/
+ * Inserts `fixtures` one statement at a time, in the order they list them, so
+ * that the rows' time-ordered ids sort the same way. Run it inside a
+ * transaction: the commit is when Postgres checks that every credit cites a
+ * source.
+ */
 export async function loadFixtures(
   database: Kysely<Database>,
   fixtures: Fixtures,

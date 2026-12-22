@@ -5,9 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 
-/**
-The generated types, committed so that changes show up in review.
-*/
+/** The generated types, committed so that changes show up in review. */
 export const schemaTypesPath = fileURLToPath(
   new URL('../src/schema.ts', import.meta.url),
 );
@@ -17,11 +15,11 @@ const codegenCli = fileURLToPath(
 );
 
 /**
-Generates the Kysely types for the database at `url` with kysely-codegen,
-formatted like the rest of the repository. Names are camelCase, to match the
-plugin in `createDatabase`. Kysely's migration tables and graphile-worker's
-job tables are left out.
-*/
+ * Generates the Kysely types for the database at `url` with kysely-codegen,
+ * formatted like the rest of the repository. Names are camelCase, to match the
+ * plugin in `createDatabase`. Kysely's migration tables and graphile-worker's
+ * job tables are left out.
+ */
 export async function generateSchemaTypes(url: string): Promise<string> {
   const directory = await mkdtemp(path.join(tmpdir(), 'dubbddb-codegen-'));
   try {
@@ -48,9 +46,9 @@ export async function generateSchemaTypes(url: string): Promise<string> {
 }
 
 /**
-Runs kysely-codegen's command-line entry with Node, and fails unless it
-succeeds.
-*/
+ * Runs kysely-codegen's command-line entry with Node, and fails unless it
+ * succeeds.
+ */
 async function runCodegen(cliArguments: readonly string[]): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     execFile(process.execPath, [codegenCli, ...cliArguments], (error) => {

@@ -1,8 +1,6 @@
 import type { Neighborhood, NeighborhoodNode } from '@dubbddb/contracts';
 
-/**
-Something the catalog names, with the language and script of its name.
-*/
+/** Something the catalog names, with the language and script of its name. */
 export interface Named {
   readonly id: string;
   readonly language: string;
@@ -10,18 +8,18 @@ export interface Named {
 }
 
 /**
-A character the person voiced, with every credit for voicing it that the
-neighborhood holds: the person's own first, then everyone else's.
-*/
+ * A character the person voiced, with every credit for voicing it that the
+ * neighborhood holds: the person's own first, then everyone else's.
+ */
 export interface Role {
   readonly character: Named;
   readonly credits: readonly RoleCredit[];
 }
 
 /**
-A credit for voicing a character: who, in which production of which work, and
-how big a part.
-*/
+ * A credit for voicing a character: who, in which production of which work, and
+ * how big a part.
+ */
 export interface RoleCredit {
   // The name the production's credits give the person, when it differs.
   readonly creditedAs: string | undefined;
@@ -37,9 +35,9 @@ type Kind = NodeAttributes['kind'];
 type NodeAttributes = Neighborhood['nodes'][number]['attributes'];
 
 /**
-The roles of the person with the id `personId` in their neighborhood, sorted
-by character name in `locale`.
-*/
+ * The roles of the person with the id `personId` in their neighborhood, sorted
+ * by character name in `locale`.
+ */
 export function rolesOf(
   neighborhood: Neighborhood,
   personId: string,

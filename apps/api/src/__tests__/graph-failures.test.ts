@@ -27,25 +27,19 @@ beforeEach(() => {
   reports.length = 0;
 });
 
-/**
-How many attempts graphile-worker gives a job unless it says otherwise.
-*/
+/** How many attempts graphile-worker gives a job unless it says otherwise. */
 const attempts = 25;
 
-/**
-The attempt after a job's first, which is neither its first nor its last.
-*/
+/** The attempt after a job's first, which is neither its first nor its last. */
 const secondAttempt = 2;
 
-/**
-The row the failing jobs project.
-*/
+/** The row the failing jobs project. */
 const row = { id: randomUUID(), table: 'person' };
 
 /**
-A sync job's failed `attempt`, failing with `message`. Each test fails with a
-message of its own, since Sentry drops a report that repeats the one before.
-*/
+ * A sync job's failed `attempt`, failing with `message`. Each test fails with a
+ * message of its own, since Sentry drops a report that repeats the one before.
+ */
 function failure(attempt: number, message: string): GraphJobFailure {
   return {
     attempt,
@@ -56,9 +50,7 @@ function failure(attempt: number, message: string): GraphJobFailure {
   };
 }
 
-/**
-Reports `failures`, and returns the reports that reach Sentry.
-*/
+/** Reports `failures`, and returns the reports that reach Sentry. */
 async function reported(
   ...failures: readonly GraphJobFailure[]
 ): Promise<Report[]> {

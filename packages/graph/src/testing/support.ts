@@ -10,23 +10,21 @@ import { runGraphJobs } from '../worker.ts';
 const discard = (): undefined => undefined;
 
 /**
-A graphile-worker logger that drops what it's given, to keep the test output
-clear.
-*/
+ * A graphile-worker logger that drops what it's given, to keep the test output
+ * clear.
+ */
 export const silent = new Logger(() => discard);
 
 /**
-The clients a test file shares, and the URL graphile-worker connects with.
-*/
+ * The clients a test file shares, and the URL graphile-worker connects with.
+ */
 export interface TestContext {
   readonly database: Kysely<Database>;
   readonly databaseUrl: string;
   readonly graph: Driver;
 }
 
-/**
-Empties the catalog, the job queue, and the graph.
-*/
+/** Empties the catalog, the job queue, and the graph. */
 export async function reset(context: TestContext): Promise<void> {
   await sql`
     truncate table credit_source, credit, source, person_alias, person,
@@ -38,10 +36,10 @@ export async function reset(context: TestContext): Promise<void> {
 }
 
 /**
-Runs every queued job, the way the worker would, then returns. A job that fails
-is retried later rather than reported, and no other worker runs in the tests to
-take a job left queued, so either one fails the test instead.
-*/
+ * Runs every queued job, the way the worker would, then returns. A job that
+ * fails is retried later rather than reported, and no other worker runs in the
+ * tests to take a job left queued, so either one fails the test instead.
+ */
 export async function runJobs({
   database,
   databaseUrl,
@@ -64,9 +62,7 @@ export async function runJobs({
   }
 }
 
-/**
-Every node and relationship in the graph, in a stable order.
-*/
+/** Every node and relationship in the graph, in a stable order. */
 export async function snapshot(graph: Driver): Promise<unknown[]> {
   const { records } = await graph.executeQuery(
     `match (node)

@@ -9,64 +9,52 @@ import { EventEmitter } from 'node:events';
 import { rebuildGraph } from './rebuild.ts';
 import { parseGraphSyncJob, syncEntity } from './sync.ts';
 
-/**
-A failed attempt at a graph job.
-*/
+/** A failed attempt at a graph job. */
 export interface GraphJobFailure {
-  /**
-  The attempt that failed, counting from 1.
-  */
+  /** The attempt that failed, counting from 1. */
   readonly attempt: number;
   /**
-  How many attempts the job gets. graphile-worker retries a failed job later,
-  each time after a longer wait, until this many have failed.
-  */
+   * How many attempts the job gets. graphile-worker retries a failed job later,
+   * each time after a longer wait, until this many have failed.
+   */
   readonly attempts: number;
-  /**
-  What the attempt threw.
-  */
+  /** What the attempt threw. */
   readonly error: unknown;
-  /**
-  The row that a sync job's payload names, when it names one.
-  */
+  /** The row that a sync job's payload names, when it names one. */
   readonly row?: GraphJobRow;
-  /**
-  The job's task: `sync_graph` or `rebuild_graph`.
-  */
+  /** The job's task: `sync_graph` or `rebuild_graph`. */
   readonly task: string;
 }
 
-/**
-A catalog row, named by its table and its id, never by what it holds.
-*/
+/** A catalog row, named by its table and its id, never by what it holds. */
 export interface GraphJobRow {
   readonly id: string;
   readonly table: string;
 }
 
 /**
-What `startGraphWorker` and `runGraphJobs` need: both databases, and optionally
-a logger and a function to call when a job fails.
-*/
+ * What `startGraphWorker` and `runGraphJobs` need: both databases, and
+ * optionally a logger and a function to call when a job fails.
+ */
 export interface GraphJobsOptions {
   readonly connectionString: string;
   readonly database: Kysely<Database>;
   readonly graph: Driver;
   readonly logger?: Logger;
   /**
-  Called with each failed attempt at a job, as it fails, so that the caller can
-  report it. graphile-worker catches what a job throws, so the worker's logs
-  would otherwise be the only place a failure shows.
-  */
+   * Called with each failed attempt at a job, as it fails, so that the caller
+   * can report it. graphile-worker catches what a job throws, so the worker's
+   * logs would otherwise be the only place a failure shows.
+   */
   readonly onFailure?: (failure: GraphJobFailure) => void;
 }
 
 /**
-The worker's tasks. Both run in graphile-worker's `graph` queue, one job at a
-time, so a rebuild never interleaves with a sync. The catalog's triggers queue
-`sync_graph` (packages/db/migrations/0002-graph-sync.ts), and
-`pnpm graph:rebuild` queues `rebuild_graph`.
-*/
+ * The worker's tasks. Both run in graphile-worker's `graph` queue, one job at a
+ * time, so a rebuild never interleaves with a sync. The catalog's triggers
+ * queue `sync_graph` (packages/db/migrations/0002-graph-sync.ts), and `pnpm
+ * graph:rebuild` queues `rebuild_graph`.
+ */
 export function graphTasks(
   database: Kysely<Database>,
   graph: Driver,
@@ -83,15 +71,15 @@ export function graphTasks(
 }
 
 /**
-Works through the queued graph jobs and returns once no job is left that it
-can run, as when another worker holds the queue. graphile-worker finishes a
-job by deleting it and unlocking its queue, then fetches the next job without
-waiting for that to commit. On separate connections, the fetch can find the
-queue still locked by the job just finished and end the run with jobs left,
-and since `runOnce` can resolve before the commit too, calling it again can
-find the same lock. One connection runs the two queries in order, so each
-fetch sees the previous job finished.
-*/
+ * Works through the queued graph jobs and returns once no job is left that it
+ * can run, as when another worker holds the queue. graphile-worker finishes a
+ * job by deleting it and unlocking its queue, then fetches the next job without
+ * waiting for that to commit. On separate connections, the fetch can find the
+ * queue still locked by the job just finished and end the run with jobs left,
+ * and since `runOnce` can resolve before the commit too, calling it again can
+ * find the same lock. One connection runs the two queries in order, so each
+ * fetch sees the previous job finished.
+ */
 export async function runGraphJobs({
   connectionString,
   database,
@@ -110,8 +98,8 @@ export async function runGraphJobs({
 }
 
 /**
-Starts a worker that runs graph jobs as they're queued, until it's stopped.
-*/
+ * Starts a worker that runs graph jobs as they're queued, until it's stopped.
+ */
 export async function startGraphWorker({
   connectionString,
   database,
@@ -141,10 +129,11 @@ export async function startGraphWorker({
 }
 
 /**
-The events through which graphile-worker tells `onFailure` of each failed
-attempt at a job, as options to spread into its own, or none without it. The
-events stay in this package, so that callers depend on `GraphJobFailure` alone.
-*/
+ * The events through which graphile-worker tells `onFailure` of each failed
+ * attempt at a job, as options to spread into its own, or none without it. The
+ * events stay in this package, so that callers depend on `GraphJobFailure`
+ * alone.
+ */
 function failureEvents(onFailure: GraphJobsOptions['onFailure']): {
   events?: WorkerEvents;
 } {
@@ -167,10 +156,10 @@ function failureEvents(onFailure: GraphJobsOptions['onFailure']): {
 }
 
 /**
-The row that a job's payload names, by its `entity`, the row's table, and its
-`id`. A failure reports the names even when they aren't valid, which may be
-why the job failed.
-*/
+ * The row that a job's payload names, by its `entity`, the row's table, and its
+ * `id`. A failure reports the names even when they aren't valid, which may be
+ * why the job failed.
+ */
 function rowNamedBy(payload: unknown): GraphJobRow | undefined {
   if (!isRecord(payload)) {
     return undefined;

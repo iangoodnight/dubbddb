@@ -7,17 +7,17 @@ import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from '../src/app.ts';
 
 /**
-The OpenAPI document, committed so that changes to the API show up in review.
-*/
+ * The OpenAPI document, committed so that changes to the API show up in review.
+ */
 export const openApiDocumentPath = fileURLToPath(
   new URL('../openapi.json', import.meta.url),
 );
 
 /**
-Generates the OpenAPI document from the routes' schemas, formatted like the
-rest of the repository. Describing the routes runs no queries, and neither
-client connects before its first, so the clients point nowhere.
-*/
+ * Generates the OpenAPI document from the routes' schemas, formatted like the
+ * rest of the repository. Describing the routes runs no queries, and neither
+ * client connects before its first, so the clients point nowhere.
+ */
 export async function generateOpenApiDocument(): Promise<string> {
   // Nothing listens on port 9.
   const database = createDatabase('postgresql://nobody@127.0.0.1:9/nowhere');

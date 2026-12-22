@@ -21,11 +21,11 @@ beforeEach(async () => {
 });
 
 /**
-One step of a run: an edit to the catalog, or a pass of the graph worker.
-Numbers pick an existing row by position, wrapping around, so any generated
-sequence can be applied; an edit with nothing to act on, or one the schema
-would refuse, is skipped.
-*/
+ * One step of a run: an edit to the catalog, or a pass of the graph worker.
+ * Numbers pick an existing row by position, wrapping around, so any generated
+ * sequence can be applied; an edit with nothing to act on, or one the schema
+ * would refuse, is skipped.
+ */
 type Step =
   | {
       readonly character: number;
@@ -52,10 +52,10 @@ type Step =
   | { readonly kind: 'runWorker' };
 
 /**
-Any step. Credit edits and worker passes come up most often, so most runs add,
-move, and delete credits, and the worker sees both single edits and several
-queued at once.
-*/
+ * Any step. Credit edits and worker passes come up most often, so most runs
+ * add, move, and delete credits, and the worker sees both single edits and
+ * several queued at once.
+ */
 const anyStep: fc.Arbitrary<Step> = fc.oneof(
   fc.constant({ kind: 'addWork' } as const),
   fc.record({
@@ -95,9 +95,9 @@ const anyStep: fc.Arbitrary<Step> = fc.oneof(
 );
 
 /**
-Where every run starts, so its steps have rows to act on: a work with an
-original and a dub, two people, two characters, and a credit.
-*/
+ * Where every run starts, so its steps have rows to act on: a work with an
+ * original and a dub, two people, two characters, and a credit.
+ */
 const seed: readonly Step[] = [
   { kind: 'addWork' },
   { kind: 'addProduction', original: true, work: 0 },
@@ -109,15 +109,11 @@ const seed: readonly Step[] = [
   { character: 0, kind: 'addCredit', person: 0, production: 1, role: 'main' },
 ];
 
-/**
-The rows a run has created so far.
-*/
+/** The rows a run has created so far. */
 interface Catalog {
   readonly characters: string[];
   readonly credits: CreditRow[];
-  /**
-  A fresh name, so every name in a run is distinct.
-  */
+  /** A fresh name, so every name in a run is distinct. */
   readonly name: (kind: string) => string;
   readonly people: string[];
   readonly productions: string[];
@@ -132,9 +128,7 @@ interface CreditRow {
   production: string;
 }
 
-/**
-One kind of step, with the fields it carries.
-*/
+/** One kind of step, with the fields it carries. */
 type StepOf<Kind extends Step['kind']> = Extract<Step, { readonly kind: Kind }>;
 
 async function addCharacter(catalog: Catalog): Promise<void> {
@@ -227,9 +221,9 @@ async function addWork(catalog: Catalog): Promise<void> {
 }
 
 /**
-Applies one step. An edit goes to Postgres, whose triggers queue the sync jobs;
-a worker pass runs the jobs queued so far.
-*/
+ * Applies one step. An edit goes to Postgres, whose triggers queue the sync
+ * jobs; a worker pass runs the jobs queued so far.
+ */
 async function apply(catalog: Catalog, step: Step): Promise<void> {
   switch (step.kind) {
     case 'addCharacter': {
@@ -300,9 +294,9 @@ async function deleteCredit(
 }
 
 /**
-Damages the graph the way a lost job or a hand edit could: drops a node, and
-adds one that Postgres doesn't have.
-*/
+ * Damages the graph the way a lost job or a hand edit could: drops a node, and
+ * adds one that Postgres doesn't have.
+ */
 async function drift(): Promise<void> {
   await graph.executeQuery(
     'match (node) with node order by node.id limit 1 detach delete node',

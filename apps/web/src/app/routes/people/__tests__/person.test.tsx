@@ -39,9 +39,7 @@ vi.mock(
   }),
 );
 
-/**
-Renders the app's router at `path`, with `options` for React's root.
-*/
+/** Renders the app's router at `path`, with `options` for React's root. */
 function renderAt(path: string, options?: RenderOptions): RenderResult {
   globalThis.history.replaceState(undefined, '', path);
   return render(<RouterProvider router={getRouter()} />, options);

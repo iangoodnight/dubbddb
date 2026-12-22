@@ -25,14 +25,15 @@ import {
 } from './lib/monitoring/monitoring.ts';
 
 /**
-Projects the queued jobs, and then each new one, until the worker is stopped;
-with `--once`, only those already queued.
-
-A failure to start, such as a database that doesn't answer, isn't reported:
-the API's `/health` fails with it, which the uptime check alerts on, and Fly
-restarts the worker every few seconds, each time with another report. A worker
-that stops once running, as when it can't record a job's result, is reported.
-*/
+ * Projects the queued jobs, and then each new one, until the worker is stopped;
+ * with `--once`, only those already queued.
+ *
+ * A failure to start, such as a database that doesn't answer, isn't reported:
+ * the API's `/health` fails with it, which the uptime check alerts on, and Fly
+ * restarts the worker every few seconds, each time with another report. A
+ * worker that stops once running, as when it can't record a job's result, is
+ * reported.
+ */
 async function work(settings: Settings): Promise<void> {
   await using database = createDatabase(settings.databaseUrl);
   await using graph = createGraph(settings.graph);

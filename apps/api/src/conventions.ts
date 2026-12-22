@@ -7,24 +7,22 @@ import { sendProblem } from './problems.ts';
 declare module 'fastify' {
   interface FastifyContextConfig {
     /**
-    The Cache-Control of the route's successful responses. Every GET route
-    sets one, as docs/conventions/http-api.md describes.
-    */
+     * The Cache-Control of the route's successful responses. Every GET route
+     * sets one, as docs/conventions/http-api.md describes.
+     */
     cacheControl?: string;
   }
 
   interface FastifyInstance {
     /**
-    Each route's path pattern, with every method it answers, including HEAD
-    and OPTIONS.
-    */
+     * Each route's path pattern, with every method it answers, including HEAD
+     * and OPTIONS.
+     */
     routeTable: () => ReadonlyMap<string, readonly string[]>;
   }
 }
 
-/**
-The order methods are listed in, in Allow and in preflight answers.
-*/
+/** The order methods are listed in, in Allow and in preflight answers. */
 const methodOrder = [
   'GET',
   'HEAD',
@@ -35,14 +33,10 @@ const methodOrder = [
   'OPTIONS',
 ] as const;
 
-/**
-The request headers a page from another origin may send.
-*/
+/** The request headers a page from another origin may send. */
 const allowedRequestHeaders = 'Content-Type, If-Match, If-None-Match';
 
-/**
-How long a browser may reuse a preflight answer, in seconds.
-*/
+/** How long a browser may reuse a preflight answer, in seconds. */
 const preflightMaxAge = 600;
 
 interface Route {
@@ -51,16 +45,16 @@ interface Route {
 }
 
 /**
-Applies the conventions in docs/conventions/http-api.md that every route
-shares, from the routes registered after it:
-
-- A path's other methods get 405, and OPTIONS gets 204, both with Allow. HEAD
-  comes with every GET route from Fastify.
-- Every successful GET or HEAD gets a strong ETag, hashed from the body, and a
-  request whose If-None-Match matches it gets 304.
-- A successful read gets its route's Cache-Control, and anything else gets
-  `no-store`. A GET route without one is refused when it's added.
-*/
+ * Applies the conventions in docs/conventions/http-api.md that every route
+ * shares, from the routes registered after it:
+ *
+ * - A path's other methods get 405, and OPTIONS gets 204, both with Allow. HEAD
+ *   comes with every GET route from Fastify.
+ * - Every successful GET or HEAD gets a strong ETag, hashed from the body, and
+ *   a request whose If-None-Match matches it gets 304.
+ * - A successful read gets its route's Cache-Control, and anything else gets
+ *   `no-store`. A GET route without one is refused when it's added.
+ */
 export function applyConventions(app: App): void {
   const routes = new Map<string, Route>();
 
@@ -88,9 +82,9 @@ export function applyConventions(app: App): void {
   });
 
   /**
-  Every method that some route answers for `path`, in `methodOrder`, or none
-  when no route matches it.
-  */
+   * Every method that some route answers for `path`, in `methodOrder`, or none
+   * when no route matches it.
+   */
   function allowedMethods(path: string): string[] {
     const methods = new Set<string>();
     for (const route of routes.values()) {
@@ -154,10 +148,10 @@ export function applyConventions(app: App): void {
 }
 
 /**
-Answers OPTIONS for a path that some route answers. A browser's preflight also
-learns which methods and request headers a cross-origin page may use, when the
-CORS plugin has allowed the page's origin.
-*/
+ * Answers OPTIONS for a path that some route answers. A browser's preflight
+ * also learns which methods and request headers a cross-origin page may use,
+ * when the CORS plugin has allowed the page's origin.
+ */
 function answerOptions(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -176,9 +170,9 @@ function answerOptions(
 }
 
 /**
-Gives a successful read a strong ETag, hashed from its body, and answers 304
-instead when the request's If-None-Match names that tag.
-*/
+ * Gives a successful read a strong ETag, hashed from its body, and answers 304
+ * instead when the request's If-None-Match names that tag.
+ */
 async function applyEntityTag(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -195,9 +189,9 @@ async function applyEntityTag(
 }
 
 /**
-The Cache-Control of a response whose route set none: the route's own for a
-successful read, and `no-store` for anything else.
-*/
+ * The Cache-Control of a response whose route set none: the route's own for a
+ * successful read, and `no-store` for anything else.
+ */
 function cacheControlOf(request: FastifyRequest, reply: FastifyReply): string {
   const routePolicy =
     isRead(request) && isSuccessful(reply.statusCode)
@@ -207,9 +201,9 @@ function cacheControlOf(request: FastifyRequest, reply: FastifyReply): string {
 }
 
 /**
-The SHA-256 of a body, in base64url. WebCrypto hashes off the event loop, so a
-large body doesn't hold up other requests.
-*/
+ * The SHA-256 of a body, in base64url. WebCrypto hashes off the event loop, so
+ * a large body doesn't hold up other requests.
+ */
 async function hashOf(payload: Buffer | string): Promise<string> {
   const bytes =
     typeof payload === 'string'
@@ -220,10 +214,10 @@ async function hashOf(payload: Buffer | string): Promise<string> {
 }
 
 /**
-Whether an If-None-Match header names the opaque tag `tag`, so the client's
-copy is current. RFC 9110 compares weakly here, so `W/"x"` matches `"x"`, and
-`*` matches any current representation.
-*/
+ * Whether an If-None-Match header names the opaque tag `tag`, so the client's
+ * copy is current. RFC 9110 compares weakly here, so `W/"x"` matches `"x"`, and
+ * `*` matches any current representation.
+ */
 function isNotModified(header: string | undefined, tag: string): boolean {
   if (header === undefined) {
     return false;
@@ -240,24 +234,23 @@ function isNotModified(header: string | undefined, tag: string): boolean {
 }
 
 /**
-Whether a request reads: GET, or HEAD, which Fastify answers as it answers GET.
-*/
+ * Whether a request reads: GET, or HEAD, which Fastify answers as it answers
+ * GET.
+ */
 function isRead(request: FastifyRequest): boolean {
   return request.method === 'GET' || request.method === 'HEAD';
 }
 
-/**
-The path of a request URL, without its query.
-*/
+/** The path of a request URL, without its query. */
 function pathOf(url: string): string {
   const queryStart = url.indexOf('?');
   return queryStart === -1 ? url : url.slice(0, queryStart);
 }
 
 /**
-`methods` in `methodOrder`, with HEAD wherever GET is, and OPTIONS, which
-every path answers. None when `methods` is empty.
-*/
+ * `methods` in `methodOrder`, with HEAD wherever GET is, and OPTIONS, which
+ * every path answers. None when `methods` is empty.
+ */
 function withImpliedMethods(methods: ReadonlySet<string>): string[] {
   return methods.size === 0
     ? []

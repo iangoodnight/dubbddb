@@ -4,21 +4,19 @@ import { format } from '@vitest/utils/display';
 import { afterEach, beforeEach, vi } from 'vitest';
 
 /**
-The console methods that a test may not write to without asserting what it
-wrote. React, TanStack, and Node report problems through them, and in a test
-that passes, their output scrolls by unread.
-*/
+ * The console methods that a test may not write to without asserting what it
+ * wrote. React, TanStack, and Node report problems through them, and in a test
+ * that passes, their output scrolls by unread.
+ */
 const checkedMethods = ['error', 'warn'] as const;
 
-/**
-A console method whose output fails a test.
-*/
+/** A console method whose output fails a test. */
 export type CheckedMethod = (typeof checkedMethods)[number];
 
 /**
-Fails the current test, with what it wrote, if it wrote to a checked console
-method and didn't take the output with takeConsoleCalls.
-*/
+ * Fails the current test, with what it wrote, if it wrote to a checked console
+ * method and didn't take the output with takeConsoleCalls.
+ */
 export function checkConsole(): void {
   const written = checkedMethods.flatMap((method) =>
     takeConsoleCalls(method).map(
@@ -37,10 +35,10 @@ export function checkConsole(): void {
 }
 
 /**
-Hands the current test the calls it has made to `console[method]`, each as
-its arguments, so that it can assert output it expects. The calls it takes no
-longer fail it.
-*/
+ * Hands the current test the calls it has made to `console[method]`, each as
+ * its arguments, so that it can assert output it expects. The calls it takes no
+ * longer fail it.
+ */
 export function takeConsoleCalls(method: CheckedMethod): unknown[][] {
   // For a method that is already a spy, spyOn returns that spy: the one this
   // module put in place before the test.
@@ -51,10 +49,10 @@ export function takeConsoleCalls(method: CheckedMethod): unknown[][] {
 }
 
 /**
-`value`, unless it's an error, which is given as its stack: where it was raised
-as well as its message, as Node prints an error. The formatter prints an error
-as its name and message alone.
-*/
+ * `value`, unless it's an error, which is given as its stack: where it was
+ * raised as well as its message, as Node prints an error. The formatter prints
+ * an error as its name and message alone.
+ */
 function withStack(value: unknown): unknown {
   return value instanceof Error ? (value.stack ?? String(value)) : value;
 }

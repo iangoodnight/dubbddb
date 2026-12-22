@@ -1,9 +1,10 @@
 /**
-HTTP status codes by name: the codes RFC 9110 defines, apart from those it
-lists as unused or deprecated (305, 306, and 418), plus the four from RFC 6585
-(428, 429, 431, and 511). Each name is its reason phrase from those RFCs, in
-constant case. Like an enum, `HttpStatus` names both the values and their type.
-*/
+ * HTTP status codes by name: the codes RFC 9110 defines, apart from those it
+ * lists as unused or deprecated (305, 306, and 418), plus the four from RFC
+ * 6585 (428, 429, 431, and 511). Each name is its reason phrase from those
+ * RFCs, in constant case. Like an enum, `HttpStatus` names both the values and
+ * their type.
+ */
 export const HttpStatus = {
   ACCEPTED: 202,
   BAD_GATEWAY: 502,
@@ -54,15 +55,13 @@ export const HttpStatus = {
   URI_TOO_LONG: 414,
 } as const;
 
-/**
-One of the status codes in `HttpStatus`.
-*/
+/** One of the status codes in `HttpStatus`. */
 export type HttpStatus = (typeof HttpStatus)[keyof typeof HttpStatus];
 
 /**
-The classes of status codes, each named by its first digit (RFC 9110, section
-15).
-*/
+ * The classes of status codes, each named by its first digit (RFC 9110, section
+ * 15).
+ */
 const StatusClass = {
   CLIENT_ERROR: 4,
   INFORMATIONAL: 1,
@@ -71,49 +70,35 @@ const StatusClass = {
   SUCCESSFUL: 2,
 } as const;
 
-/**
-How many codes each class spans: 2xx is 200 to 299.
-*/
+/** How many codes each class spans: 2xx is 200 to 299. */
 const codesPerClass = 100;
 
-/**
-Whether `status` is a 4xx client error.
-*/
+/** Whether `status` is a 4xx client error. */
 export function isClientError(status: number): boolean {
   return classOf(status) === StatusClass.CLIENT_ERROR;
 }
 
-/**
-Whether `status` is a 1xx informational response.
-*/
+/** Whether `status` is a 1xx informational response. */
 export function isInformational(status: number): boolean {
   return classOf(status) === StatusClass.INFORMATIONAL;
 }
 
-/**
-Whether `status` is a 3xx redirection.
-*/
+/** Whether `status` is a 3xx redirection. */
 export function isRedirection(status: number): boolean {
   return classOf(status) === StatusClass.REDIRECTION;
 }
 
-/**
-Whether `status` is a 5xx server error.
-*/
+/** Whether `status` is a 5xx server error. */
 export function isServerError(status: number): boolean {
   return classOf(status) === StatusClass.SERVER_ERROR;
 }
 
-/**
-Whether `status` is a 2xx success.
-*/
+/** Whether `status` is a 2xx success. */
 export function isSuccessful(status: number): boolean {
   return classOf(status) === StatusClass.SUCCESSFUL;
 }
 
-/**
-The class of `status`, its first digit.
-*/
+/** The class of `status`, its first digit. */
 function classOf(status: number): number {
   return Math.trunc(status / codesPerClass);
 }

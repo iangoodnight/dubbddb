@@ -36,9 +36,9 @@ vi.mock(import('../../../../lib/graph-drawing/graph-drawing.tsx'), () => ({
 }));
 
 /**
-Renders the graph of Wren's neighborhood in a router that also has a page for
-each person, and returns the router, to see where it goes.
-*/
+ * Renders the graph of Wren's neighborhood in a router that also has a page for
+ * each person, and returns the router, to see where it goes.
+ */
 function renderGraph() {
   const root = createRootRoute();
   const router = createRouter({

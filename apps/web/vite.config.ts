@@ -6,10 +6,10 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 /**
-Sentry's plugin uploads the build's source maps for its release, then deletes
-them, so they're never served (ADR 0020). It runs only in CI's deploys, which
-pass the token, the organization, the project, and the release.
-*/
+ * Sentry's plugin uploads the build's source maps for its release, then deletes
+ * them, so they're never served (ADR 0020). It runs only in CI's deploys, which
+ * pass the token, the organization, the project, and the release.
+ */
 function sentrySourceMaps() {
   const authToken = setting('SENTRY_AUTH_TOKEN');
   const org = setting('SENTRY_ORG');
@@ -44,9 +44,7 @@ function sentrySourceMaps() {
   });
 }
 
-/**
-The environment variable `name`, unless it's unset or empty.
-*/
+/** The environment variable `name`, unless it's unset or empty. */
 function setting(name: string): string | undefined {
   const value = process.env[name];
   return value === '' ? undefined : value;

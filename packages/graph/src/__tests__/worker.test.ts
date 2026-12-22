@@ -22,15 +22,15 @@ const graph = createGraph(inject('graphConnection'));
 const context = { database, databaseUrl, graph };
 
 /**
-How many attempts a job made to fail gets: more than one, so that its first
-failure isn't its last.
-*/
+ * How many attempts a job made to fail gets: more than one, so that its first
+ * failure isn't its last.
+ */
 const attempts = 3;
 
 /**
-Works through the queued jobs once, and returns each failure that `onFailure`
-was told of.
-*/
+ * Works through the queued jobs once, and returns each failure that `onFailure`
+ * was told of.
+ */
 async function failuresOfOneRun(): Promise<GraphJobFailure[]> {
   const failures: GraphJobFailure[] = [];
   await runGraphJobs({
@@ -46,11 +46,11 @@ async function failuresOfOneRun(): Promise<GraphJobFailure[]> {
 }
 
 /**
-Queues a sync job with `payload` under `key`, as the catalog's triggers do, but
-with a payload the job can't read, so it fails. The job is removed when the test
-finishes: it stays queued for its next attempt, and `reset` refuses a job that
-failed.
-*/
+ * Queues a sync job with `payload` under `key`, as the catalog's triggers do,
+ * but with a payload the job can't read, so it fails. The job is removed when
+ * the test finishes: it stays queued for its next attempt, and `reset` refuses
+ * a job that failed.
+ */
 async function queueFailingJob(payload: unknown, key: string): Promise<void> {
   await sql`
     select graphile_worker.add_job(
@@ -67,9 +67,9 @@ async function queueFailingJob(payload: unknown, key: string): Promise<void> {
 }
 
 /**
-How long a commit waits before it flushes, in microseconds: the most Postgres
-allows.
-*/
+ * How long a commit waits before it flushes, in microseconds: the most Postgres
+ * allows.
+ */
 const commitDelay = 100_000;
 
 afterAll(async () => {
@@ -81,10 +81,10 @@ beforeEach(async () => {
 });
 
 /**
-The database URL with a delay on every commit its connections make, as on a
-server under load. Setting the delay takes a superuser, which the test
-database's user is.
-*/
+ * The database URL with a delay on every commit its connections make, as on a
+ * server under load. Setting the delay takes a superuser, which the test
+ * database's user is.
+ */
 function withSlowCommits(url: string): string {
   const slow = new URL(url);
   slow.searchParams.set(
@@ -94,9 +94,7 @@ function withSlowCommits(url: string): string {
   return slow.href;
 }
 
-/**
-The test database's URL, with slow commits.
-*/
+/** The test database's URL, with slow commits. */
 const slowDatabaseUrl = withSlowCommits(databaseUrl);
 
 describe('runGraphJobs', () => {

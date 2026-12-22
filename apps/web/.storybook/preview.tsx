@@ -24,20 +24,20 @@ import {
 import { modeName, storyModes } from './modes.ts';
 
 /**
-The browser's own `matchMedia` and `Math.random`, which each story's stand-ins
-replace until it ends.
-*/
+ * The browser's own `matchMedia` and `Math.random`, which each story's
+ * stand-ins replace until it ends.
+ */
 const browser = {
   matchMedia: globalThis.matchMedia.bind(globalThis),
   random: Math.random.bind(Math),
 };
 
 /**
-The rules that axe checks each story against, by axe's tags: WCAG 2.0, 2.1, and
-2.2 at levels A and AA, and axe's best practices, as the end-to-end tests check
-each page (e2e/test.ts). No axe rule checks one of WCAG 2.2's new level A
-criteria, so axe has no `wcag22a` tag.
-*/
+ * The rules that axe checks each story against, by axe's tags: WCAG 2.0, 2.1,
+ * and 2.2 at levels A and AA, and axe's best practices, as the end-to-end tests
+ * check each page (e2e/test.ts). No axe rule checks one of WCAG 2.2's new level
+ * A criteria, so axe has no `wcag22a` tag.
+ */
 const accessibilityTags = [
   'wcag2a',
   'wcag2aa',
@@ -55,28 +55,26 @@ const randomModulus = 4_294_967_296;
 const randomSeed = 1;
 
 /**
-The browser's list for `query`, which says that it matches when `doesMatch`
-is true, whatever the browser's own settings.
-*/
+ * The browser's list for `query`, which says that it matches when `doesMatch`
+ * is true, whatever the browser's own settings.
+ */
 function answering(query: string, doesMatch: boolean): MediaQueryList {
   return Object.defineProperty(browser.matchMedia(query), 'matches', {
     value: doesMatch,
   });
 }
 
-/**
-The theme that the toolbar gives the stories.
-*/
+/** The theme that the toolbar gives the stories. */
 function appearanceOf(globals: Record<string, unknown>): 'dark' | 'light' {
   return globals['theme'] === 'dark' ? 'dark' : 'light';
 }
 
 /**
-What every story renders inside, as every page of the app does: a query client
-that never retries, so a story of a request that fails shows the failure at
-once, and a router with its history in memory, which links and navigation
-need. Each story gets its own.
-*/
+ * What every story renders inside, as every page of the app does: a query
+ * client that never retries, so a story of a request that fails shows the
+ * failure at once, and a router with its history in memory, which links and
+ * navigation need. Each story gets its own.
+ */
 function Providers({
   children,
 }: {
@@ -99,10 +97,10 @@ function Providers({
 }
 
 /**
-A stand-in for `Math.random` that returns the same numbers, in the same order,
-each time one is made, so the graph's nodes start, and settle, in the same
-places in every run.
-*/
+ * A stand-in for `Math.random` that returns the same numbers, in the same
+ * order, each time one is made, so the graph's nodes start, and settle, in the
+ * same places in every run.
+ */
 function repeatingRandom(): () => number {
   let state = randomSeed;
   return () => {

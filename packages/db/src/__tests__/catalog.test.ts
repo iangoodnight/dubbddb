@@ -15,9 +15,7 @@ afterAll(async () => {
   await database.destroy();
 });
 
-/**
-Inserts a main-role credit for the seeded person, character, and dub.
-*/
+/** Inserts a main-role credit for the seeded person, character, and dub. */
 async function insertCredit(
   transaction: Kysely<Database>,
   ids: Awaited<ReturnType<typeof seed>>,
@@ -35,9 +33,7 @@ async function insertCredit(
   return id;
 }
 
-/**
-Inserts one fictional work, dub, person, character, and source.
-*/
+/** Inserts one fictional work, dub, person, character, and source. */
 async function seed(transaction: Kysely<Database>) {
   const work = await transaction
     .insertInto('work')

@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
 /**
-The fewest characters the forwarding secret may have: as many as 32 random
-bytes in base64, which `openssl rand -base64 32` prints.
-*/
+ * The fewest characters the forwarding secret may have: as many as 32 random
+ * bytes in base64, which `openssl rand -base64 32` prints.
+ */
 const minimumSecretLength = 44;
 
 /**
-The variables the web server reads as it runs. Unlike `VITE_` variables, they
-are never built into the code, so the secret stays out of the images and out of
-the browser.
-*/
+ * The variables the web server reads as it runs. Unlike `VITE_` variables, they
+ * are never built into the code, so the secret stays out of the images and out
+ * of the browser.
+ */
 const serverEnvironmentSchema = z
   .object({
     // The header in which the proxy in front of the web server, such as
@@ -28,15 +28,13 @@ const serverEnvironmentSchema = z
     noindex: variables.NOINDEX,
   }));
 
-/**
-The web server's settings.
-*/
+/** The web server's settings. */
 export type ServerSettings = z.infer<typeof serverEnvironmentSchema>;
 
 /**
-Reads the web server's settings from `environment`. Throws an error that lists
-every invalid variable.
-*/
+ * Reads the web server's settings from `environment`. Throws an error that
+ * lists every invalid variable.
+ */
 export function parseServerEnvironment(environment: unknown): ServerSettings {
   const result = serverEnvironmentSchema.safeParse(environment);
   if (!result.success) {
@@ -48,10 +46,10 @@ export function parseServerEnvironment(environment: unknown): ServerSettings {
 }
 
 /**
-Reads the web server's settings from the environment of the process it runs
-in. The app's types are the browser's, which have no `process`, so this finds
-it on `globalThis` and checks its shape. Call it only on the server.
-*/
+ * Reads the web server's settings from the environment of the process it runs
+ * in. The app's types are the browser's, which have no `process`, so this finds
+ * it on `globalThis` and checks its shape. Call it only on the server.
+ */
 export function readServerEnvironment(): ServerSettings {
   const nodeProcess: unknown = Reflect.get(globalThis, 'process');
   const { env } = z.object({ env: z.unknown() }).parse(nodeProcess);

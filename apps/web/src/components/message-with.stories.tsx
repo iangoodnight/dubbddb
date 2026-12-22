@@ -9,9 +9,9 @@ const meta = preview.meta({
 });
 
 /**
-A link in the middle of a sentence, where the message puts its variable, as
-the privacy policy links its email address.
-*/
+ * A link in the middle of a sentence, where the message puts its variable, as
+ * the privacy policy links its email address.
+ */
 export const WithLink = meta.story({
   args: {
     element: (

@@ -14,9 +14,7 @@ import {
   savedLocale,
 } from '../locale.ts';
 
-/**
-A request for the home page with `headers`.
-*/
+/** A request for the home page with `headers`. */
 function requestWith(headers: Record<string, string>): Request {
   return new Request('https://dubbddb.test/', { headers });
 }

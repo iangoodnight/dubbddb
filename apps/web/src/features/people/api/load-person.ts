@@ -8,20 +8,18 @@ import { ApiError } from '../../../lib/api-client.ts';
 
 import { fetchNeighborhood, fetchPerson } from './person.ts';
 
-/**
-A person and the part of the graph around them: what their page shows.
-*/
+/** A person and the part of the graph around them: what their page shows. */
 export interface PersonData {
   readonly neighborhood: Neighborhood;
   readonly person: Person;
 }
 
 /**
-Fetches the person with the id `id` and their neighborhood into `queryClient`,
-both at once, and returns the person. Data already in the cache is used as it
-is. Throws TanStack Router's notFound() for an id the catalog doesn't have, or
-couldn't have issued, so the page is a 404.
-*/
+ * Fetches the person with the id `id` and their neighborhood into
+ * `queryClient`, both at once, and returns the person. Data already in the
+ * cache is used as it is. Throws TanStack Router's notFound() for an id the
+ * catalog doesn't have, or couldn't have issued, so the page is a 404.
+ */
 export async function loadPerson(
   queryClient: QueryClient,
   id: string,
@@ -48,9 +46,9 @@ export async function loadPerson(
 }
 
 /**
-The person with the id `id` and their neighborhood, which `loadPerson` has
-already fetched.
-*/
+ * The person with the id `id` and their neighborhood, which `loadPerson` has
+ * already fetched.
+ */
 export function usePersonData(id: string): PersonData {
   const { data: person } = useSuspenseQuery(personQuery(id));
   const { data: neighborhood } = useSuspenseQuery(neighborhoodQuery(id));

@@ -6,22 +6,18 @@ import { GraphDrawing } from '../../../lib/graph-drawing/graph-drawing.tsx';
 import { drawNeighborhood } from '../utils/graph.ts';
 
 /**
-A person's neighborhood, drawn as a graph with the person in the center.
-Clicking another person opens their page.
-
-It draws only in the browser, so the page loads it after hydration.
-*/
+ * A person's neighborhood, drawn as a graph with the person in the center.
+ * Clicking another person opens their page.
+ *
+ * It draws only in the browser, so the page loads it after hydration.
+ */
 export function NeighborhoodGraph({
   neighborhood,
   personId,
 }: {
-  /**
-  The part of the graph around the person, as their page has it.
-  */
+  /** The part of the graph around the person, as their page has it. */
   readonly neighborhood: Neighborhood;
-  /**
-  The id of the person at the graph's center.
-  */
+  /** The id of the person at the graph's center. */
   readonly personId: string;
 }): React.JSX.Element {
   const navigate = useNavigate();

@@ -6,9 +6,7 @@ import { drawNeighborhood, nodeColors } from '../graph.ts';
 
 const { edges, nodes } = drawNeighborhood(wrenNeighborhood, ids.wren);
 
-/**
-The node drawn for `id`.
-*/
+/** The node drawn for `id`. */
 function nodeFor(id: string): DrawingNode {
   const node = nodes.find((each) => each.id === id);
   if (node === undefined) {

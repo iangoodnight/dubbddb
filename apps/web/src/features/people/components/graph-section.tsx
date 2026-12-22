@@ -25,27 +25,21 @@ const legend: readonly (readonly [NodeKind, () => string])[] = [
 ];
 
 /**
-The graph of a person's neighborhood, with a legend for its colors. The
-server renders a placeholder of the same size, and the browser draws the graph
-in its place. For screen readers it is one image, and the tables on the page
-hold the same credits as text.
-*/
+ * The graph of a person's neighborhood, with a legend for its colors. The
+ * server renders a placeholder of the same size, and the browser draws the
+ * graph in its place. For screen readers it is one image, and the tables on the
+ * page hold the same credits as text.
+ */
 export function GraphSection({
   name,
   neighborhood,
   personId,
 }: {
-  /**
-  The person's name, which the graph's label for screen readers gives.
-  */
+  /** The person's name, which the graph's label for screen readers gives. */
   readonly name: string;
-  /**
-  The part of the graph around the person, as their page has it.
-  */
+  /** The part of the graph around the person, as their page has it. */
   readonly neighborhood: Neighborhood;
-  /**
-  The id of the person at the graph's center.
-  */
+  /** The id of the person at the graph's center. */
   readonly personId: string;
 }): React.JSX.Element {
   const placeholder = (

@@ -8,7 +8,5 @@ const meta = preview.meta({
   title: 'Design System/SiteFooter',
 });
 
-/**
-The footer under every page.
-*/
+/** The footer under every page. */
 export const Default = meta.story({});

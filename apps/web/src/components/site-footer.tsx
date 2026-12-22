@@ -5,9 +5,7 @@ import { m } from '../lib/paraglide/messages.js';
 import { Container } from './ui/layout.ts';
 import { Link, Text } from './ui/typography.ts';
 
-/**
-The footer under every page, which links to the privacy policy.
-*/
+/** The footer under every page, which links to the privacy policy. */
 export function SiteFooter(): React.JSX.Element {
   return (
     <Container asChild pb="6" px="4" size="3">

@@ -3,14 +3,12 @@ import { z } from 'zod';
 import { idSchema, labelSchema, languageTagSchema } from './catalog.ts';
 
 /**
-What kind of name an alias is, in the catalog's order: a name in the person's
-native script, a romanization, a stage name, or another name.
-*/
+ * What kind of name an alias is, in the catalog's order: a name in the person's
+ * native script, a romanization, a stage name, or another name.
+ */
 const aliasKindSchema = z.enum(['native', 'romanized', 'stage', 'other']);
 
-/**
-Another name for a person.
-*/
+/** Another name for a person. */
 export const personAliasSchema = z
   .object({
     kind: aliasKindSchema.meta({
@@ -27,9 +25,9 @@ export const personAliasSchema = z
   .meta({ description: 'Another name for a person.', id: 'PersonAlias' });
 
 /**
-The body of `GET /v1/people/{id}`: someone who voices characters, with their
-other names in the catalog's order.
-*/
+ * The body of `GET /v1/people/{id}`: someone who voices characters, with their
+ * other names in the catalog's order.
+ */
 export const personSchema = z
   .object({
     aliases: z.array(personAliasSchema).meta({

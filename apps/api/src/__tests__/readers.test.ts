@@ -15,9 +15,9 @@ afterAll(async () => {
 });
 
 /**
-One request per reader in each window, so a reader's second request is the
-first one refused.
-*/
+ * One request per reader in each window, so a reader's second request is the
+ * first one refused.
+ */
 const oneEach = { max: 1, timeWindow: 60_000 };
 
 const forwardingSecret = 'k7Vq0mXr2b9wE4tY6uI8oP1aS3dF5gH7jK9lZ2xC4v0=';
@@ -29,8 +29,8 @@ const firstReader = '198.51.100.7';
 const secondReader = '2001:db8::7';
 
 /**
-Builds the app with a rate-limited route, runs `body`, and closes the app.
-*/
+ * Builds the app with a rate-limited route, runs `body`, and closes the app.
+ */
 async function withApp(
   readers: ReaderOptions,
   body: (

@@ -42,9 +42,7 @@ afterAll(async () => {
   ]);
 });
 
-/**
-An external health check that has already failed.
-*/
+/** An external health check that has already failed. */
 const failedCheck = Promise.resolve(false);
 
 const options: AppOptions = {
@@ -55,9 +53,7 @@ const options: AppOptions = {
   version: '1.2.3',
 };
 
-/**
-Sends `GET /health` to an app built with `overrides`.
-*/
+/** Sends `GET /health` to an app built with `overrides`. */
 async function checkHealth(overrides: Partial<AppOptions> = {}) {
   await using app = await buildApp({ ...options, ...overrides });
   return await app.inject({ method: 'GET', url: '/health' });

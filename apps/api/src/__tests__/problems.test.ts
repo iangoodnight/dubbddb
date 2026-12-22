@@ -19,9 +19,7 @@ afterAll(async () => {
   await Promise.all([database.destroy(), graph.close()]);
 });
 
-/**
-Builds the app with a route under test, runs `body`, and closes the app.
-*/
+/** Builds the app with a route under test, runs `body`, and closes the app. */
 async function withApp(
   addRoute: (app: App) => void,
   body: (app: App) => Promise<void>,
@@ -44,9 +42,7 @@ async function withApp(
 
 const noRoute = (): void => undefined;
 
-/**
-An external health check that has already failed.
-*/
+/** An external health check that has already failed. */
 const failedCheck = Promise.resolve(false);
 
 describe('problem details', () => {

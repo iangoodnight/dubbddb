@@ -18,9 +18,7 @@ afterAll(async () => {
   await Promise.all([database.destroy(), graph.close()]);
 });
 
-/**
-Inserts one fictional credit with everything it references, and commits.
-*/
+/** Inserts one fictional credit with everything it references, and commits. */
 async function seed() {
   return database.transaction().execute(async (transaction) => {
     const work = await transaction

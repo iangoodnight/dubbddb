@@ -28,9 +28,9 @@ describe('openapi.json', () => {
 });
 
 /**
-A note, with a name, so that the document refers to it as a component. It's
-strict, so Zod writes it closed for requests as well as responses.
-*/
+ * A note, with a name, so that the document refers to it as a component. It's
+ * strict, so Zod writes it closed for requests as well as responses.
+ */
 const noteSchema = z
   .strictObject({ author: z.object({ name: z.string() }), text: z.string() })
   .meta({ id: 'Note' });
@@ -41,9 +41,9 @@ const noteCountSchema = z.object({
 });
 
 /**
-The document that `describeRoutes` makes for two routes: one that takes a note
-and answers with it, and one whose response schema has no name.
-*/
+ * The document that `describeRoutes` makes for two routes: one that takes a
+ * note and answers with it, and one whose response schema has no name.
+ */
 async function describeNoteRoutes(): Promise<unknown> {
   const app = Fastify().withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);

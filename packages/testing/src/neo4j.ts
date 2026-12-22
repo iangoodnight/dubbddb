@@ -3,9 +3,7 @@ import { Neo4jContainer } from '@testcontainers/neo4j';
 
 import { composeImage } from './compose.ts';
 
-/**
-Starts a throwaway Neo4j container from the local stack's image.
-*/
+/** Starts a throwaway Neo4j container from the local stack's image. */
 export async function startNeo4j(): Promise<StartedNeo4jContainer> {
   return new Neo4jContainer(await composeImage('neo4j'))
     .withPassword('throwaway-test-password')

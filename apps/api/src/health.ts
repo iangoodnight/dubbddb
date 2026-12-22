@@ -14,14 +14,12 @@ import type { App } from './app.ts';
 import { jsonMediaType, jsonResponse, problemResponses } from './openapi.ts';
 import { problemMediaType } from './problems.ts';
 
-/**
-What the health check reports on.
-*/
+/** What the health check reports on. */
 export interface HealthOptions {
   /**
-  How long each database has to answer, in milliseconds, before the check
-  counts it as down.
-  */
+   * How long each database has to answer, in milliseconds, before the check
+   * counts it as down.
+   */
   readonly answerWithin: number;
   readonly commit?: string | undefined;
   readonly database: Kysely<Database>;
@@ -30,17 +28,16 @@ export interface HealthOptions {
 }
 
 /**
-Adds `GET /health`, which reports the build and whether each database answers:
-200 when both do, and 503 otherwise. Monitors poll it, so it's exempt from rate
-limiting, never cached, and logged only when a database is down.
-*/
+ * Adds `GET /health`, which reports the build and whether each database
+ * answers: 200 when both do, and 503 otherwise. Monitors poll it, so it's
+ * exempt from rate limiting, never cached, and logged only when a database is
+ * down.
+ */
 export function healthRoute(
   app: App,
   { answerWithin, commit, database, graph, version }: HealthOptions,
 ): void {
-  /**
-  Runs `query`, and says whether it answered within `answerWithin`.
-  */
+  /** Runs `query`, and says whether it answered within `answerWithin`. */
   async function check(query: () => Promise<unknown>): Promise<'down' | 'up'> {
     const timer = new AbortController();
     try {
@@ -103,9 +100,7 @@ export function healthRoute(
   );
 }
 
-/**
-Fails once `milliseconds` have passed, unless `signal` cancels it first.
-*/
+/** Fails once `milliseconds` have passed, unless `signal` cancels it first. */
 async function timeout(
   milliseconds: number,
   signal: AbortSignal,

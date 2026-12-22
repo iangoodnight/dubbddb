@@ -15,9 +15,9 @@ import stylesheet from '../../styles/global.css?url';
 import { appearanceScript, useSystemAppearance } from '../appearance.ts';
 
 /**
-What every route's loader can reach: the query client of the router that
-renders it.
-*/
+ * What every route's loader can reach: the query client of the router that
+ * renders it.
+ */
 interface RouterContext {
   readonly queryClient: QueryClient;
 }
@@ -41,9 +41,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 /**
-The HTML document around every page, in the reader's locale, with the site's
-footer under the page.
-*/
+ * The HTML document around every page, in the reader's locale, with the site's
+ * footer under the page.
+ */
 function RootDocument({ children }: { readonly children: ReactNode }) {
   useSystemAppearance();
   return (

@@ -9,24 +9,22 @@ import type { z } from 'zod';
 import type { App } from './app.ts';
 import { problemMediaType } from './problems.ts';
 
-/**
-The media type of every body except problem details.
-*/
+/** The media type of every body except problem details. */
 export const jsonMediaType = 'application/json';
 
 /**
-The groups that the document lists operations under. Every operation names
-one.
-*/
+ * The groups that the document lists operations under. Every operation names
+ * one.
+ */
 const tags = [
   { description: 'Whether the API and its databases are up.', name: 'health' },
   { description: 'People who voice characters.', name: 'people' },
 ];
 
 /**
-An OpenAPI document, as far as `withoutUnusedSchemas` and `withOpenResponses`
-read it.
-*/
+ * An OpenAPI document, as far as `withoutUnusedSchemas` and `withOpenResponses`
+ * read it.
+ */
 interface DocumentWithSchemas {
   readonly components?: {
     readonly schemas?: Readonly<Record<string, unknown>>;
@@ -37,9 +35,9 @@ interface DocumentWithSchemas {
 const schemaReferencePrefix = '#/components/schemas/';
 
 /**
-A response whose body matches `schema`, as an OpenAPI response object, so the
-document says what the response means.
-*/
+ * A response whose body matches `schema`, as an OpenAPI response object, so the
+ * document says what the response means.
+ */
 export function jsonResponse<Schema extends z.ZodType>(
   description: string,
   schema: Schema,
@@ -53,9 +51,9 @@ export function jsonResponse<Schema extends z.ZodType>(
 const problemContent = { [problemMediaType]: { schema: problemSchema } };
 
 /**
-An error particular to a route, such as a 404 for an id it doesn't know, which
-the route describes as problem details.
-*/
+ * An error particular to a route, such as a 404 for an id it doesn't know,
+ * which the route describes as problem details.
+ */
 export function problemResponse(description: string): {
   content: typeof problemContent;
   description: string;
@@ -64,9 +62,9 @@ export function problemResponse(description: string): {
 }
 
 /**
-Problem details, for every error that a route doesn't list on its own. Each
-route spreads them into its responses, after any error particular to it.
-*/
+ * Problem details, for every error that a route doesn't list on its own. Each
+ * route spreads them into its responses, after any error particular to it.
+ */
 export const problemResponses = {
   '4xx': problemResponse(
     "The request can't be answered as sent. Problem details say why.",
@@ -77,12 +75,12 @@ export const problemResponses = {
 };
 
 /**
-Registers @fastify/swagger, which describes every route added after it in an
-OpenAPI 3.1 document built from the routes' Zod schemas. The document keeps
-only the component schemas that operations use, and leaves the schemas of
-responses open to new members. `app.swagger()` returns the document, and
-`pnpm api:openapi` writes it to `openapi.json`.
-*/
+ * Registers @fastify/swagger, which describes every route added after it in an
+ * OpenAPI 3.1 document built from the routes' Zod schemas. The document keeps
+ * only the component schemas that operations use, and leaves the schemas of
+ * responses open to new members. `app.swagger()` returns the document, and
+ * `pnpm api:openapi` writes it to `openapi.json`.
+ */
 export async function describeRoutes(app: App, version: string): Promise<void> {
   await app.register(swagger, {
     openapi: {
@@ -124,17 +122,15 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
   });
 }
 
-/**
-Whether `value` is an object other than an array.
-*/
+/** Whether `value` is an object other than an array. */
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
-`value` with `update` applied to each of its members, or `value` as it is when
-it isn't an object.
-*/
+ * `value` with `update` applied to each of its members, or `value` as it is
+ * when it isn't an object.
+ */
 function mapMembers(
   value: unknown,
   update: (member: unknown) => unknown,
@@ -146,17 +142,15 @@ function mapMembers(
     : value;
 }
 
-/**
-The values of `value`'s members, or none when it isn't an object.
-*/
+/** The values of `value`'s members, or none when it isn't an object. */
 function membersOf(value: unknown): unknown[] {
   return isObject(value) ? Object.values(value) : [];
 }
 
 /**
-`value` with every object schema in it, at any depth, open to members it
-doesn't list: without `additionalProperties: false`.
-*/
+ * `value` with every object schema in it, at any depth, open to members it
+ * doesn't list: without `additionalProperties: false`.
+ */
 function openObjectSchemas(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map((item) => openObjectSchemas(item));
@@ -174,18 +168,16 @@ function openObjectSchemas(value: unknown): unknown {
 }
 
 /**
-`operation` with the schemas of its responses open to new members, or
-`operation` as it is when it isn't an operation.
-*/
+ * `operation` with the schemas of its responses open to new members, or
+ * `operation` as it is when it isn't an operation.
+ */
 function operationWithOpenResponses(operation: unknown): unknown {
   return isObject(operation) && operation['responses'] !== undefined
     ? { ...operation, responses: openObjectSchemas(operation['responses']) }
     : operation;
 }
 
-/**
-The responses of every operation in `paths`.
-*/
+/** The responses of every operation in `paths`. */
 function responsesIn(paths: unknown): unknown[] {
   return membersOf(paths)
     .flatMap((pathItem) => membersOf(pathItem))
@@ -193,9 +185,7 @@ function responsesIn(paths: unknown): unknown[] {
     .map((operation) => operation['responses']);
 }
 
-/**
-The names of the component schemas that `value` refers to, at any depth.
-*/
+/** The names of the component schemas that `value` refers to, at any depth. */
 function* schemaReferences(value: unknown): Generator<string> {
   if (typeof value !== 'object' || value === null) {
     return;
@@ -214,9 +204,9 @@ function* schemaReferences(value: unknown): Generator<string> {
 }
 
 /**
-The names of the component schemas that `value` uses, directly or through
-other component schemas.
-*/
+ * The names of the component schemas that `value` uses, directly or through
+ * other component schemas.
+ */
 function usedSchemas(
   value: unknown,
   schemas: Readonly<Record<string, unknown>>,
@@ -236,13 +226,13 @@ function usedSchemas(
 }
 
 /**
-`document` with the schemas of its responses open to new members. The type
-provider writes them in Zod's output mode, which closes every object with
-`additionalProperties: false`, since parsing drops the members a schema
-doesn't list. A client that took that at its word would reject a response
-with a member added later, which the compatibility rules in
-docs/conventions/http-api.md allow. The schemas of requests stay as they are.
-*/
+ * `document` with the schemas of its responses open to new members. The type
+ * provider writes them in Zod's output mode, which closes every object with
+ * `additionalProperties: false`, since parsing drops the members a schema
+ * doesn't list. A client that took that at its word would reject a response
+ * with a member added later, which the compatibility rules in
+ * docs/conventions/http-api.md allow. The schemas of requests stay as they are.
+ */
 function withOpenResponses<Document extends DocumentWithSchemas>(
   document: Document,
 ): Document {
@@ -270,11 +260,11 @@ function withOpenResponses<Document extends DocumentWithSchemas>(
 }
 
 /**
-`document` with only the component schemas that its operations use, directly
-or through other schemas. The type provider adds two for each named schema,
-one for requests with an `Input` suffix and one for responses, and most
-schemas only ever appear in one of the two.
-*/
+ * `document` with only the component schemas that its operations use, directly
+ * or through other schemas. The type provider adds two for each named schema,
+ * one for requests with an `Input` suffix and one for responses, and most
+ * schemas only ever appear in one of the two.
+ */
 function withoutUnusedSchemas<Document extends DocumentWithSchemas>(
   document: Document,
 ): Document {

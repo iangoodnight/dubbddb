@@ -3,9 +3,7 @@ import { sql } from 'kysely';
 
 import type { Database } from '../database.ts';
 
-/**
-Runs the checks deferred to commit now, and every later one immediately.
-*/
+/** Runs the checks deferred to commit now, and every later one immediately. */
 export async function checkDeferredConstraints(
   transaction: Kysely<Database>,
 ): Promise<void> {
@@ -13,9 +11,9 @@ export async function checkDeferredConstraints(
 }
 
 /**
-Runs `body` in a transaction on `database` and rolls it back, so a test leaves
-no rows behind. Returns what `body` returns.
-*/
+ * Runs `body` in a transaction on `database` and rolls it back, so a test
+ * leaves no rows behind. Returns what `body` returns.
+ */
 export async function rolledBack<Result>(
   database: Kysely<Database>,
   body: (transaction: Kysely<Database>) => Promise<Result>,

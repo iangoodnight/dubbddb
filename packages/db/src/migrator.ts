@@ -8,9 +8,7 @@ import path from 'node:path';
 import type { Database } from './database.ts';
 import { createDatabase } from './database.ts';
 
-/**
-Passes on graphile-worker's warnings and errors, and drops the rest.
-*/
+/** Passes on graphile-worker's warnings and errors, and drops the rest. */
 function logWarnings(
   level: 'debug' | 'error' | 'info' | 'warning',
   message: string,
@@ -22,9 +20,7 @@ function logWarnings(
 
 const quietLogger = new Logger(() => logWarnings);
 
-/**
-The folder that holds the migrations, which run in file-name order.
-*/
+/** The folder that holds the migrations, which run in file-name order. */
 export const migrationFolder = path.join(
   import.meta.dirname,
   '..',
@@ -32,10 +28,10 @@ export const migrationFolder = path.join(
 );
 
 /**
-A Kysely migrator for the migrations in `migrationFolder`. Migrations are SQL
-and use Postgres's own names, so the migrator runs without the camelCase
-plugin that `createDatabase` adds.
-*/
+ * A Kysely migrator for the migrations in `migrationFolder`. Migrations are SQL
+ * and use Postgres's own names, so the migrator runs without the camelCase
+ * plugin that `createDatabase` adds.
+ */
 export function createMigrator(database: Kysely<Database>): Migrator {
   return new Migrator({
     db: database.withoutPlugins(),
@@ -44,10 +40,11 @@ export function createMigrator(database: Kysely<Database>): Migrator {
 }
 
 /**
-Installs graphile-worker's schema, where the catalog's triggers queue jobs, then
-applies every pending catalog migration to the database at `connectionString`.
-Returns the catalog migrations that ran, and throws if one fails.
-*/
+ * Installs graphile-worker's schema, where the catalog's triggers queue jobs,
+ * then applies every pending catalog migration to the database at
+ * `connectionString`. Returns the catalog migrations that ran, and throws if
+ * one fails.
+ */
 export async function migrate(
   connectionString: string,
 ): Promise<MigrationResult[]> {
@@ -57,9 +54,9 @@ export async function migrate(
 }
 
 /**
-Applies every pending migration and returns what ran. Throws if one fails, in
-which case Postgres rolls back the whole run.
-*/
+ * Applies every pending migration and returns what ran. Throws if one fails, in
+ * which case Postgres rolls back the whole run.
+ */
 export async function migrateToLatest(
   database: Kysely<Database>,
 ): Promise<MigrationResult[]> {

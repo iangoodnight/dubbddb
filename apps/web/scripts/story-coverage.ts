@@ -1,9 +1,9 @@
 import ts from 'typescript';
 
 /**
-The components that go without a story, by path from the web app's root, each
-with the reason it has none.
-*/
+ * The components that go without a story, by path from the web app's root, each
+ * with the reason it has none.
+ */
 export type Allowlist = Readonly<Record<string, string>>;
 
 // Where the allowlist lives, from the web app's root.
@@ -13,15 +13,15 @@ const allowlistFile = 'scripts/check-stories.config.ts';
 const relativePath = /^\.{1,2}\//v;
 
 /**
-A message for each component that has no story and isn't on `allowlist`, and
-for each entry on `allowlist` that has gone stale or gives no reason.
-
-`files` holds the app's TSX files and MDX docs pages under src, by path from the
-app's root, with their text. A component is a TSX file in src/components other
-than a story or anything in a __tests__ folder, and it has a story when a story
-or a docs page imports it. An entry is stale when it names no component, or
-when its component has a story.
-*/
+ * A message for each component that has no story and isn't on `allowlist`, and
+ * for each entry on `allowlist` that has gone stale or gives no reason.
+ *
+ * `files` holds the app's TSX files and MDX docs pages under src, by path from
+ * the app's root, with their text. A component is a TSX file in src/components
+ * other than a story or anything in a __tests__ folder, and it has a story when
+ * a story or a docs page imports it. An entry is stale when it names no
+ * component, or when its component has a story.
+ */
 export function checkStoryCoverage(
   files: ReadonlyMap<string, string>,
   allowlist: Allowlist,

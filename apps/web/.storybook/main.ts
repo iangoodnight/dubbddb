@@ -3,16 +3,17 @@ import path from 'node:path';
 import { mergeConfig } from 'vite';
 
 /**
-The size, in kilobytes, past which Vite warns of a chunk in Storybook's build.
-Storybook's own chunks, and axe's, reach about 870 kB, past Vite's 500 kB,
-while the stories' own code stays far below.
-*/
+ * The size, in kilobytes, past which Vite warns of a chunk in Storybook's
+ * build. Storybook's own chunks, and axe's, reach about 870 kB, past Vite's 500
+ * kB, while the stories' own code stays far below.
+ */
 const chunkSizeWarningLimit = 1_000;
 
 /**
-The API's address in Storybook: the stand-in the tests use (vitest.config.ts).
-Nothing in the stories calls the API, and `.test` names no real host.
-*/
+ * The API's address in Storybook: the stand-in the tests use
+ * (vitest.config.ts). Nothing in the stories calls the API, and `.test` names
+ * no real host.
+ */
 const apiUrl = 'https://api.dubbddb.test';
 
 export default defineMain({

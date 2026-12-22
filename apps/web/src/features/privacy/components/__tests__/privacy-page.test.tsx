@@ -11,9 +11,9 @@ import {
 } from '../privacy-page.tsx';
 
 /**
-How many times the page gives its address for writing in: with a question,
-to delete an account, about the catalog, and for a reader's rights.
-*/
+ * How many times the page gives its address for writing in: with a question,
+ * to delete an account, about the catalog, and for a reader's rights.
+ */
 const placesToWrite = 4;
 
 describe('the privacy page', () => {

@@ -31,9 +31,9 @@ async function caught(promise: Promise<unknown>): Promise<unknown> {
 }
 
 /**
-Renders for `reader`, as the proxy's `fly-client-ip` header says, and returns
-the headers of the request the API receives.
-*/
+ * Renders for `reader`, as the proxy's `fly-client-ip` header says, and returns
+ * the headers of the request the API receives.
+ */
 async function headersSentFor(
   readerAddress: string | undefined,
 ): Promise<Headers> {

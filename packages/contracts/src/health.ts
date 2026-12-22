@@ -1,14 +1,12 @@
 import { z } from 'zod';
 
-/**
-Whether a database answered the health check.
-*/
+/** Whether a database answered the health check. */
 const databaseStatusSchema = z.enum(['down', 'up']).meta({ examples: ['up'] });
 
 /**
-The body of `GET /health`: the running build, and whether each database
-answers. `status` is `ok` only when both do.
-*/
+ * The body of `GET /health`: the running build, and whether each database
+ * answers. `status` is `ok` only when both do.
+ */
 export const healthReportSchema = z
   .object({
     commit: z

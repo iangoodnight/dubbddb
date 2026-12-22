@@ -4,9 +4,9 @@ import { neighborhoodSchema, personSchema } from '@dubbddb/contracts';
 import { getFromApi } from '../../../lib/api-client.ts';
 
 /**
-The part of the graph around a person: the characters they voiced, everyone
-credited as those characters, and the productions and works of those credits.
-*/
+ * The part of the graph around a person: the characters they voiced, everyone
+ * credited as those characters, and the productions and works of those credits.
+ */
 export async function fetchNeighborhood(id: string): Promise<Neighborhood> {
   return getFromApi(
     `/v1/people/${encodeURIComponent(id)}/neighborhood`,
@@ -14,9 +14,7 @@ export async function fetchNeighborhood(id: string): Promise<Neighborhood> {
   );
 }
 
-/**
-A person from the catalog.
-*/
+/** A person from the catalog. */
 export async function fetchPerson(id: string): Promise<Person> {
   return getFromApi(`/v1/people/${encodeURIComponent(id)}`, personSchema);
 }

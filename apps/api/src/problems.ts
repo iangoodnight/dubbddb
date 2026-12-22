@@ -3,21 +3,17 @@ import { HttpStatus, isClientError, problemTypes } from '@dubbddb/contracts';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 
-/**
-The media type of every error response (RFC 9457).
-*/
+/** The media type of every error response (RFC 9457). */
 export const problemMediaType = 'application/problem+json';
 
-/**
-How long a client should wait before retrying while the API sheds load.
-*/
+/** How long a client should wait before retrying while the API sheds load. */
 const retryAfterSeconds = 10;
 
 /**
-Turns an error that reached Fastify into problem details. A client error keeps
-its message. Any other error is logged and answered without its message, which
-could expose the API's internals.
-*/
+ * Turns an error that reached Fastify into problem details. A client error
+ * keeps its message. Any other error is logged and answered without its
+ * message, which could expose the API's internals.
+ */
 export function handleError(
   error: FastifyError,
   request: FastifyRequest,
@@ -41,9 +37,7 @@ export function handleError(
   );
 }
 
-/**
-Answers while @fastify/under-pressure sheds load.
-*/
+/** Answers while @fastify/under-pressure sheds load. */
 export function handlePressure(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -58,17 +52,17 @@ export function handlePressure(
 }
 
 /**
-The type URI for `code`, a path on the API such as `/problems/not-found`.
-RFC 9457 allows a relative reference that carries the full path.
-*/
+ * The type URI for `code`, a path on the API such as `/problems/not-found`.
+ * RFC 9457 allows a relative reference that carries the full path.
+ */
 export function problemType(code: ProblemCode): string {
   return `/problems/${code.replaceAll('_', '-')}`;
 }
 
 /**
-Sends the problem details for `code`. The instance names the request, so a
-reported error leads to its log lines.
-*/
+ * Sends the problem details for `code`. The instance names the request, so a
+ * reported error leads to its log lines.
+ */
 export function sendProblem(
   request: FastifyRequest,
   reply: FastifyReply,
