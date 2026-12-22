@@ -258,16 +258,19 @@ sitting.
 
 Commits follow
 [Conventional Commits](https://www.conventionalcommits.org/), and
-commitlint enforces the format:
+commitlint enforces the format, in the `commit-msg` hook as you commit
+and again in CI's `commits` job, for every commit of a pull request:
 
 - The header is `type(scope): subject`, at most 72 characters, with
   the subject in the imperative and no closing period.
 - A scope is optional. When there is one, it must be one of the scopes
   listed in `commitlint.config.ts`, such as `api`, `db`, or `web`.
 - The body says why the change is needed, not only what it does.
-- The last line is a `Refs: #<issue>` trailer that names the issue. It
-  links the commit to the issue without closing it; the pull request
-  closes it.
+- The last line is a `refs: #<issue>` trailer, in lowercase, that
+  names the issue. It links the commit to the issue without closing
+  it; the pull request closes it. A commit added to one of
+  Dependabot's pull requests names the pull request instead.
+  Dependabot's own commits are exempt.
 
 ```text
 feat(web): add the actor page
@@ -275,7 +278,7 @@ feat(web): add the actor page
 List every dub role an actor has a credit for, newest first, so the
 page answers the question the graph raises.
 
-Refs: #12
+refs: #12
 ```
 
 ## Pull requests
@@ -292,10 +295,10 @@ their signatures, and a squash merge folds them into one.
 
 A ruleset on `main` enforces this
 ([ADR 0012](docs/decisions/0012-ruleset-on-main.md)): the only merge
-method is a merge commit, the `check`, `e2e`, `images`, `migrations`,
-`storybook`, and `workflows` jobs pass on a branch that is up to date
-with `main`, every review thread is resolved, and every commit is
-signed. Set up
+method is a merge commit, the `check`, `commits`, `e2e`, `images`,
+`migrations`, `storybook`, and `workflows` jobs pass on a branch that
+is up to date with `main`, every review thread is resolved, and every
+commit is signed. Set up
 [commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
 before you open a pull request: an unsigned commit blocks the merge.
 
