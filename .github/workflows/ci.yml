@@ -124,7 +124,7 @@ jobs:
           path: e2e/test-results/
           retention-days: 7
 
-  # The web app's stories, each a test of one component in Chrome, with axe
+  # The web app's stories, each a test of one component in Chromium, with axe
   # (ADR 0021), then Storybook's static build, which can break while the tests
   # pass.
   storybook:
@@ -151,8 +151,29 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Vitest drives the runner's own Google Chrome through Playwright, as the
-      # end-to-end tests do, so no browser is downloaded.
+      # The stories run in the Chromium build that Playwright's version pins
+      # (ADR 0026). The install script runs e2e's Playwright, whose version the
+      # catalog gives the web app too, so that version keys the build's cache,
+      # with the runner's OS and architecture.
+      - name: Find the cache key for Playwright's Chromium
+        id: playwright
+        working-directory: e2e
+        run: |
+          version="$(node -p 'require("playwright-core/package.json").version')"
+          key="playwright-headless-shell-$RUNNER_OS-$RUNNER_ARCH-$version"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright.outputs.key }}
+
+      # Downloads the build only when the cache lacks it. The runner image's
+      # own Chrome needs the same system libraries, so none are installed.
+      - name: Install Playwright's Chromium
+        run: pnpm browser:install
+
       - name: Run the stories
         run: pnpm test-storybook
 

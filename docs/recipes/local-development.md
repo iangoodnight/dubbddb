@@ -9,6 +9,14 @@ catches the mail the API sends.
 - Node 26 and pnpm 12, as the [README](../../README.md#development)
   describes.
 - Docker with Compose v2.
+- Playwright's Chromium, for the stories
+  ([ADR 0026](../decisions/0026-browser-tests-in-playwrights-chromium.md)).
+  `pnpm browser:install` downloads it, about 100 MB, into Playwright's
+  cache outside the repository, and needs running again after a
+  Playwright update that moves the build. A run without it fails,
+  saying that Playwright's executable doesn't exist, and suggests
+  `npx playwright install`, which downloads every browser that
+  Playwright supports; `pnpm browser:install` downloads only this one.
 
 ## First run
 
@@ -257,10 +265,10 @@ page before it leaves. A failed test keeps a trace in
 
 ### Stories
 
-`pnpm test-storybook` runs every story in `apps/web` as a test in the
-installed Google Chrome, through Vitest's browser mode, twice: in
-light mode and English, and in dark mode and the pseudo-locale. A
-story fails on an error while it renders, a failed play function, a
+`pnpm test-storybook` runs every story in `apps/web` as a test in
+Playwright's Chromium, through Vitest's browser mode, twice: in light
+mode and English, and in dark mode and the pseudo-locale. A story
+fails on an error while it renders, a failed play function, a
 violation that axe finds, or anything written to `console.error` or
 `console.warn`, and a failure's message links to the story in a
 running Storybook. Neither the stack nor the API needs to be running.

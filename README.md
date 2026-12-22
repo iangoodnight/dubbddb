@@ -38,17 +38,20 @@ each of these choices and the alternatives considered.
 ## Development
 
 Requires Node 26 (see `.nvmrc`), pnpm 12, Docker, and Google Chrome
-for the end-to-end tests and the stories. Older pnpm versions can fail
-to switch to the version pinned in `package.json`, or add their own
-entries to `pnpm-lock.yaml`, so
-[update pnpm](https://pnpm.io/installation) first.
+for the end-to-end tests. Older pnpm versions can fail to switch to
+the version pinned in `package.json`, or add their own entries to
+`pnpm-lock.yaml`, so [update pnpm](https://pnpm.io/installation)
+first. The stories run in the Chromium build that Playwright pins,
+which `pnpm browser:install` downloads, about 100 MB
+([ADR 0026](docs/decisions/0026-browser-tests-in-playwrights-chromium.md)).
 
 ```sh
 pnpm install         # dependencies, plus the git hooks
 pnpm check           # format check, lint, type check, and unused code
 pnpm test            # tests, which start their own Postgres and Neo4j in Docker
+pnpm browser:install # Playwright's Chromium, once, for the stories
 pnpm e2e             # the web app's smoke tests in Chrome, against the whole stack
-pnpm test-storybook  # the web app's stories, each a test in Chrome
+pnpm test-storybook  # the web app's stories, each a test in Chromium
 ```
 
 Postgres and Neo4j run locally in Docker.

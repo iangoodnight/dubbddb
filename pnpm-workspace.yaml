@@ -76,8 +76,8 @@ catalog:
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
   '@vitejs/plugin-react': 6.3.1
-  # Runs the stories in Chrome, through Playwright, in Vitest's browser mode.
-  # It is released with Vitest, and the two versions match.
+  # Runs the stories in Playwright's Chromium, in Vitest's browser mode. It is
+  # released with Vitest, and the two versions match.
   '@vitest/browser-playwright': 5.1.2
   # Vitest's coverage provider is released with Vitest, and the two versions
   # match.
