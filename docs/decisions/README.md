@@ -68,8 +68,9 @@ fine.
 | [0018](0018-tests-beside-code-and-libraries-behind-seams.md)      | Tests sit beside their code, and outside libraries behind seams                          | accepted                            |
 | [0019](0019-production-on-fly.md)                                 | Production runs on Fly.io in its own organization, deployed from releases                | accepted                            |
 | [0020](0020-monitoring.md)                                        | Sentry reports errors, and UptimeRobot checks that production answers                    | accepted                            |
-| [0021](0021-stories-in-storybook.md)                              | Stories in Storybook build and test the web app's components                             | accepted                            |
+| [0021](0021-stories-in-storybook.md)                              | Stories in Storybook build and test the web app's components                             | accepted, partly superseded by 0026 |
 | [0022](0022-visual-tests-in-chromatic.md)                         | Chromatic tests how the stories look, and publishes the Storybook                        | accepted                            |
 | [0023](0023-removals-a-person-asks-for.md)                        | A removal or correction that a person asks for clears the history too                    | accepted                            |
 | [0024](0024-mail-codes-and-invitation-links.md)                   | Proton sends the email, every account can sign in with a code, and invitations are links | accepted                            |
 | [0025](0025-a-provider-sends-people-back-to-a-page-that-posts.md) | A provider sends people back to a page that posts to the API                             | accepted                            |
+| [0026](0026-browser-tests-in-playwrights-chromium.md)             | The stories and the end-to-end tests run in the Chromium that Playwright pins            | accepted                            |
