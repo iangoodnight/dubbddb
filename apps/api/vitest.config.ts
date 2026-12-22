@@ -14,13 +14,13 @@ export default defineConfig({
       ],
       include: ['src/**'],
       reporter: [['text', { skipFull: true }], 'html'],
-      // What the tests covered when coverage started, rounded down to a whole
-      // percent, so it can't slip. Raise them as the tests cover more.
+      // What the tests cover, rounded down to a whole percent, so it can't
+      // slip. Raise them as the tests cover more.
       thresholds: {
-        branches: 91,
+        branches: 96,
         functions: 100,
-        lines: 97,
-        statements: 97,
+        lines: 99,
+        statements: 99,
       },
     },
     // One Postgres and one Neo4j container serve the whole run. They take a
