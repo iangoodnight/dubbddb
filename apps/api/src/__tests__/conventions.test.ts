@@ -191,7 +191,7 @@ describe('ETags', () => {
   it('are strong, and hashed from the body', async () => {
     const tag = await fixedTag();
     expect(tag).toMatch(/^"[\w\-]{43}"$/v);
-    expect(await fixedTag()).toBe(tag);
+    await expect(fixedTag()).resolves.toBe(tag);
   });
 
   it.each([

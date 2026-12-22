@@ -19,7 +19,8 @@ const placesToWrite = 4;
 describe('the privacy page', () => {
   it('says what it is in its main heading', async () => {
     renderPage(<PrivacyPage />);
-    expect(await screen.findByRole('main')).toContainElement(
+    const main = await screen.findByRole('main');
+    expect(main).toContainElement(
       screen.getByRole('heading', { level: 1, name: m.privacyTitle() }),
     );
   });
@@ -64,7 +65,7 @@ describe('the privacy page', () => {
 
   it('says when it last changed, and links to its history', async () => {
     renderPage(<PrivacyPage />);
-    expect(await screen.findByRole('time')).toHaveAttribute(
+    await expect(screen.findByRole('time')).resolves.toHaveAttribute(
       'datetime',
       lastChanged,
     );

@@ -77,7 +77,7 @@ afterAll(async () => {
  */
 async function arrivedReportsOf(message: string): Promise<Report[]> {
   await vi.waitFor(async () => {
-    expect(await reportsOf(message)).not.toHaveLength(0);
+    await expect(reportsOf(message)).resolves.not.toHaveLength(0);
   });
   return await reportsOf(message);
 }

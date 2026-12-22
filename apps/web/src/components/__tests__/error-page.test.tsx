@@ -24,7 +24,8 @@ function problem(code: ProblemCode): ApiError {
 describe('the error page', () => {
   it("says what went wrong in the reader's language", async () => {
     renderPage(<ErrorPage error={problem('unavailable')} />);
-    expect(await screen.findByRole('main')).toContainElement(
+    const main = await screen.findByRole('main');
+    expect(main).toContainElement(
       screen.getByRole('heading', { level: 1, name: m.errorTitle() }),
     );
     expect(screen.getByText(m.problemUnavailable())).toBeInTheDocument();

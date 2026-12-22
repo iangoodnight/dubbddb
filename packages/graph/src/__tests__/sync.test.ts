@@ -143,12 +143,12 @@ describe('the graph worker', () => {
       .where('id', '=', credit)
       .execute();
     await runJobs(context);
-    expect(await snapshot(graph)).not.toStrictEqual(unnamed);
+    await expect(snapshot(graph)).resolves.not.toStrictEqual(unnamed);
     await sql`
       update credit set credited_as = null where id = ${credit}
     `.execute(database);
     await runJobs(context);
-    expect(await snapshot(graph)).toStrictEqual(unnamed);
+    await expect(snapshot(graph)).resolves.toStrictEqual(unnamed);
   });
 
   it('deletes a node when its row is deleted, and leaves the others', async () => {
@@ -187,6 +187,6 @@ describe('syncEntity', () => {
     await inOrder(jobs, async (job) => {
       await syncEntity(database, graph, job);
     });
-    expect(await snapshot(graph)).toStrictEqual(expected);
+    await expect(snapshot(graph)).resolves.toStrictEqual(expected);
   });
 });

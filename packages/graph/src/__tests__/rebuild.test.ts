@@ -383,7 +383,7 @@ describe('rebuildGraph', () => {
             const synced = await snapshot(graph);
             await drift();
             const counts = await rebuildGraph(database, graph, batchSize);
-            expect(await snapshot(graph)).toStrictEqual(synced);
+            await expect(snapshot(graph)).resolves.toStrictEqual(synced);
             expect(counts).toStrictEqual({
               character: catalog.characters.length,
               credit: catalog.credits.length,

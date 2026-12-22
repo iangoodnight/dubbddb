@@ -88,12 +88,12 @@ describe('reportGraphJobFailure', () => {
   });
 
   it('leaves out the attempts between', async () => {
-    expect(
-      await reported(
+    await expect(
+      reported(
         failure(secondAttempt, 'Failed on the second attempt.'),
         failure(attempts - 1, 'Failed on the next to last attempt.'),
       ),
-    ).toHaveLength(0);
+    ).resolves.toHaveLength(0);
   });
 
   it('reports a job of one attempt once', async () => {

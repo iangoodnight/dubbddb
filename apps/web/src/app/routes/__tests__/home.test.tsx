@@ -12,7 +12,8 @@ describe('the home page', () => {
       throw new Error('The home route has no component.');
     }
     renderPage(<HomePage />);
-    expect(await screen.findByRole('main')).toContainElement(
+    const main = await screen.findByRole('main');
+    expect(main).toContainElement(
       screen.getByRole('heading', { level: 1, name: m.siteName() }),
     );
   });

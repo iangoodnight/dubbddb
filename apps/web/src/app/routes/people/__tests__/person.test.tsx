@@ -48,9 +48,9 @@ function renderAt(path: string, options?: RenderOptions): RenderResult {
 describe("a person's route", () => {
   it("renders the person's page, titled with their name", async () => {
     renderAt(`/people/${ids.wren}`);
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Wren Calloway' }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: 'Wren Calloway' }),
+    ).resolves.toBeInTheDocument();
     expect(document.title).toBe(m.personPageTitle({ name: 'Wren Calloway' }));
   });
 
@@ -64,9 +64,9 @@ describe("a person's route", () => {
         caught.push(error);
       },
     });
-    expect(
-      await screen.findByRole('heading', { level: 1, name: m.errorTitle() }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole('heading', { level: 1, name: m.errorTitle() }),
+    ).resolves.toBeInTheDocument();
     expect(caught).toStrictEqual([new ApiError(problem)]);
     // While in development, the router also warns about the failed match.
     expect(takeConsoleCalls('warn')).toStrictEqual([
