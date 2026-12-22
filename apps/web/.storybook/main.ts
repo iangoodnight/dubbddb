@@ -23,19 +23,20 @@ export default defineMain({
     '@storybook/addon-vitest',
   ],
   core: {
-    // The stories build with the Vite settings that run the unit tests, rather
-    // than with vite.config.ts, whose TanStack Start plugin builds a server and
-    // a client of its own (ADR 0021).
-    builder: {
-      name: '@storybook/builder-vite',
-      options: {
-        viteConfigPath: path.join(import.meta.dirname, '../vitest.config.ts'),
-      },
-    },
     // Storybook sends anonymous usage data unless this is set.
     disableTelemetry: true,
   },
-  framework: '@storybook/react-vite',
+  framework: {
+    name: '@storybook/react-vite',
+    options: {
+      // The stories build with the Vite settings that run the unit tests,
+      // rather than with vite.config.ts, whose TanStack Start plugin builds a
+      // server and a client of its own (ADR 0021).
+      builder: {
+        viteConfigPath: path.join(import.meta.dirname, '../vitest.config.ts'),
+      },
+    },
+  },
   // Stories sit beside their components, and the docs pages in MDX beside the
   // code they describe (ADR 0021).
   stories: ['../src/**/*.mdx', '../src/**/*.stories.tsx'],
