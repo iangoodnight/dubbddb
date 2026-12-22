@@ -2,7 +2,7 @@
   "name": "@dubbddb/e2e",
   "version": "0.0.0",
   "private": true,
-  "description": "End-to-end tests: the web app's production build, against the API and both databases with the fixtures loaded, in Chrome.",
+  "description": "End-to-end tests: the web app's production build, against the API and both databases with the fixtures loaded, in Chromium.",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -28,7 +28,7 @@
     "test": {
       "dependsOn": ["messages", "transit"]
     },
-    // Every story, run as a test in Chrome (ADR 0021).
+    // Every story, run as a test in Chromium (ADR 0021, ADR 0026).
     "test-storybook": {
       "dependsOn": ["messages", "transit"]
     },

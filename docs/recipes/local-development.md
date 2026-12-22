@@ -9,6 +9,14 @@ catches the mail the API sends.
 - Node 26 and pnpm 12, as the [README](../../README.md#development)
   describes.
 - Docker with Compose v2.
+- Playwright's Chromium, for the end-to-end tests and the stories
+  ([ADR 0026](../decisions/0026-browser-tests-in-playwrights-chromium.md)).
+  `pnpm browser:install` downloads it, about 100 MB, into Playwright's
+  cache outside the repository, and needs running again after a
+  Playwright update that moves the build. A run without it fails,
+  saying that Playwright's executable doesn't exist, and suggests
+  `npx playwright install`, which downloads every browser that
+  Playwright supports; `pnpm browser:install` downloads only this one.
 
 ## First run
 
@@ -242,25 +250,32 @@ The images leave both out.
 Testcontainers, from the same images as the stack, and removes them
 afterward. The tests never touch the stack's data.
 
-`pnpm e2e` runs the Playwright smoke tests in `e2e`, in the installed
-Google Chrome. It starts throwaway containers as well, loads the
-fixtures, builds the graph, starts the API, and builds and serves the
-web app as it runs in production, each on a free port. Every test runs
-in English and again in the pseudo-locale. Specs take `test` from
-`e2e/test.ts`, whose page fails the test if it logs an error, or if
-axe finds that the page the test ends on breaks WCAG 2.2 at level A or
-AA, or one of axe's best practices. A test that moves through several
-pages also calls `checkAccessibility`, from the same file, on each
-page before it leaves. A failed test keeps a trace in
-`e2e/test-results`, which
+`pnpm e2e` runs the Playwright smoke tests in `e2e`, in Playwright's
+Chromium. It starts throwaway containers as well, loads the fixtures,
+builds the graph, starts the API, and builds and serves the web app as
+it runs in production, each on a free port. Every test runs in English
+and again in the pseudo-locale. Specs take `test` from `e2e/test.ts`,
+whose page fails the test if it logs an error, or if axe finds that
+the page the test ends on breaks WCAG 2.2 at level A or AA, or one of
+axe's best practices. A test that moves through several pages also
+calls `checkAccessibility`, from the same file, on each page before it
+leaves. A failed test keeps a trace in `e2e/test-results`, which
 `pnpm --filter @dubbddb/e2e exec playwright show-trace` replays.
+
+The tests run headless, in the shell that `pnpm browser:install`
+downloads. A run that shows the browser, such as `pnpm e2e --headed`
+or `pnpm e2e --debug`, needs Playwright's full build, Chrome for
+Testing, which
+`pnpm --filter @dubbddb/e2e exec playwright install chromium`
+downloads, about 200 MB. The trace viewer opens in that build when
+it's installed, or else in an installed Chrome or Edge.
 
 ### Stories
 
-`pnpm test-storybook` runs every story in `apps/web` as a test in the
-installed Google Chrome, through Vitest's browser mode, twice: in
-light mode and English, and in dark mode and the pseudo-locale. A
-story fails on an error while it renders, a failed play function, a
+`pnpm test-storybook` runs every story in `apps/web` as a test in
+Playwright's Chromium, through Vitest's browser mode, twice: in light
+mode and English, and in dark mode and the pseudo-locale. A story
+fails on an error while it renders, a failed play function, a
 violation that axe finds, or anything written to `console.error` or
 `console.warn`, and a failure's message links to the story in a
 running Storybook. Neither the stack nor the API needs to be running.

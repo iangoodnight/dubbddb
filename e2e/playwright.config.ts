@@ -9,7 +9,9 @@ export default defineConfig({
   fullyParallel: true,
   globalSetup: './global-setup.ts',
   // Each test runs in English, and again in the pseudo-locale (ADR 0006),
-  // which Chrome asks for in Accept-Language and navigator.language.
+  // which Chromium asks for in Accept-Language and navigator.language. Both run
+  // in Playwright's headless shell, the build that its version pins, which
+  // `pnpm browser:install` downloads (ADR 0026).
   projects: [
     { name: 'en', use: { locale: 'en-US' } },
     { name: 'en-XA', use: { locale: 'en-XA' } },
@@ -18,9 +20,6 @@ export default defineConfig({
   testDir: './tests',
   use: {
     ...(webUrl !== undefined && { baseURL: webUrl }),
-    // The installed Google Chrome, as on GitHub's Ubuntu runners, so no
-    // browser download is needed.
-    channel: 'chrome',
     trace: 'retain-on-failure',
   },
 });

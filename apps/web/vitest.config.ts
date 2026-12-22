@@ -9,7 +9,7 @@ import type { StoryMode } from './.storybook/modes.ts';
 import { modeName, storyModes } from './.storybook/modes.ts';
 
 /**
- * A project that runs every story as a test in Chrome (ADR 0021), with the
+ * A project that runs every story as a test in Chromium (ADR 0021), with the
  * toolbar set to `mode`'s locale and theme. Storybook's plugin turns each story
  * into a test, which fails on an error while it renders, a failed play
  * function, or a violation that axe finds.
@@ -36,9 +36,10 @@ function storyProject(mode: StoryMode): TestProjectInlineConfiguration {
         enabled: true,
         headless: true,
         instances: [{ browser: 'chromium' }],
-        // The installed Google Chrome, as in the end-to-end tests, so no
-        // browser is downloaded.
-        provider: playwright({ launchOptions: { channel: 'chrome' } }),
+        // Playwright's headless shell, the build that its version pins, which
+        // `pnpm browser:install` downloads, rather than the Chrome installed
+        // on the machine (ADR 0026).
+        provider: playwright(),
       },
       name: `stories (${modeName(mode)})`,
       // The console check runs in the browser too.
