@@ -33,7 +33,7 @@ vi.mock(import('../../__root.tsx'), async () => {
 
 // Sigma draws with WebGL, which jsdom lacks, so a stand-in takes its place.
 vi.mock(
-  '../../../../features/people/components/neighborhood-graph.tsx',
+  import('../../../../features/people/components/neighborhood-graph.tsx'),
   () => ({
     NeighborhoodGraph: () => <p>The graph</p>,
   }),

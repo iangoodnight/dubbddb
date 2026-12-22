@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ShutdownLogger } from '../shutdown.ts';
 import { closeOnExit } from '../shutdown.ts';
 
 /** What close-with-grace calls when the process is asked to stop. */
@@ -22,7 +23,7 @@ const delay = 1_000;
  * close-with-grace.
  */
 function install(close: (error: Error | undefined) => Promise<void>): Handler {
-  const logger = { error: vi.fn() };
+  const logger = { error: vi.fn<ShutdownLogger['error']>() };
   closeOnExit({ delay, logger }, close);
   const call = standIn.mock.lastCall;
   if (call === undefined) {

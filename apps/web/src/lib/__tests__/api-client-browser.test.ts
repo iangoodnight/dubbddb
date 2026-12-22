@@ -18,7 +18,9 @@ vi.mock('@tanstack/react-start', () => ({
   }),
 }));
 
-vi.mock('@tanstack/react-start/server', () => ({ getRequestHeader: vi.fn() }));
+vi.mock(import('@tanstack/react-start/server'), () => ({
+  getRequestHeader: vi.fn<typeof getRequestHeader>(),
+}));
 
 // As long as `openssl rand -base64 32` prints.
 const forwardingSecret = 'k7Vq0mXr2b9wE4tY6uI8oP1aS3dF5gH7jK9lZ2xC4v0=';

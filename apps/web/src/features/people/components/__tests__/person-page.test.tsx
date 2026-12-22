@@ -7,7 +7,7 @@ import { renderPage } from '../../../../testing/render.tsx';
 import { PersonPage } from '../person-page.tsx';
 
 // Sigma draws with WebGL, which jsdom lacks, so a stand-in takes its place.
-vi.mock('../neighborhood-graph.tsx', () => ({
+vi.mock(import('../neighborhood-graph.tsx'), () => ({
   NeighborhoodGraph: () => <p>The graph</p>,
 }));
 

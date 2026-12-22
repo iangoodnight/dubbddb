@@ -10,7 +10,7 @@ import { GraphSection } from '../graph-section.tsx';
 
 // Sigma draws with WebGL, which jsdom lacks, so a stand-in takes its place.
 // The end-to-end test draws the real graph in a browser.
-vi.mock('../neighborhood-graph.tsx', () => ({
+vi.mock(import('../neighborhood-graph.tsx'), () => ({
   NeighborhoodGraph: ({ personId }: { readonly personId: string }) => (
     <p>{`The graph around ${personId}`}</p>
   ),

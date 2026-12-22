@@ -8,7 +8,9 @@ import { m } from '../../lib/paraglide/messages.js';
 import { renderPage } from '../../testing/render.tsx';
 import { ErrorPage } from '../error-page.tsx';
 
-vi.mock('../../lib/monitoring/browser.ts', () => ({ reportError: vi.fn() }));
+vi.mock(import('../../lib/monitoring/browser.ts'), () => ({
+  reportError: vi.fn<typeof reportError>(),
+}));
 
 function problem(code: ProblemCode): ApiError {
   const details: Problem = {

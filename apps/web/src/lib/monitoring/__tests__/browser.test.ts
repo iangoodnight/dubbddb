@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Monitoring from '../browser.ts';
+import type * as Sdk from '../sdk.ts';
 
-const sdk = { captureException: vi.fn(), init: vi.fn() };
+const sdk = {
+  captureException: vi.fn<typeof Sdk.captureException>(),
+  init: vi.fn<typeof Sdk.init>(),
+};
 
 // Before each test, the SDK's chunk loads; a test can make the fetch fail
 // instead. Each fresh import of the monitoring module imports it again.
 beforeEach(() => {
-  vi.doMock('../sdk.ts', () => sdk);
+  vi.doMock(import('../sdk.ts'), () => sdk);
 });
 
 const settings = { dsn: 'https://public@o0.ingest.sentry.io/2' };
@@ -80,7 +84,7 @@ describe('monitorBrowser', () => {
   });
 
   it('waits for the page to load, then for the browser to be idle', async () => {
-    const idle = vi.fn((task: () => void) => {
+    const idle = vi.fn<(task: () => void) => void>((task) => {
       task();
     });
     vi.stubGlobal('requestIdleCallback', idle);
@@ -96,7 +100,7 @@ describe('monitorBrowser', () => {
 
 describe("a page that can't fetch the SDK", () => {
   it('leaves its errors unreported', async () => {
-    vi.doMock('../sdk.ts', () => {
+    vi.doMock(import('../sdk.ts'), () => {
       throw new Error('Offline.');
     });
     const { monitorBrowser, reportError } = await freshMonitoring();
