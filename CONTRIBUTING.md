@@ -190,10 +190,13 @@ conventions are worth knowing before the linters point them out:
   by its name or path, such as a migration or a script run by hand, is
   an entry in `knip.config.ts`, with the reason, and an entry that no
   longer matches a file fails the check too.
-- **Doc comments:** in TSDoc's form. One that fits within 80 columns
-  stays on one line, as `/** ... */`, and a longer one starts each
-  line with `*`. The lint joins a short one written across lines; no
-  rule checks the prefixes yet, so review does.
+- **Doc comments:** in TSDoc's form, on every export. One that fits
+  within 80 columns stays on one line, as `/** ... */`, and a longer
+  one starts each line with `*`. The lint joins a short one written
+  across lines and adds a missing `*`, and it refuses a tag that it
+  doesn't know or that a type makes redundant, such as `@type`. A
+  package's name goes in backticks, since TSDoc reads `@` as the start
+  of a tag.
 - **TODOs:** a TODO names its issue, as `TODO(#123)`, so the work it
   marks can be found. The lint refuses a bare one.
 - **Complexity:** a function's cyclomatic complexity is at most 10,
