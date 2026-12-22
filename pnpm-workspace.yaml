@@ -123,6 +123,9 @@ catalog:
   # Mocks the API for the web app's tests, at the network level.
   msw: 3.0.11
   neo4j-driver: 6.3.2
+  # Sends the API's email over SMTP: to Mailpit in development and the tests,
+  # and to Proton in staging and production (ADR 0024).
+  nodemailer: 10.6.7
   openapi-types: 12.1.3
   pg: 8.23.1
   # @vitest/browser-playwright lists it as a peer dependency. It matches
