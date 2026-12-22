@@ -9,11 +9,11 @@ declare module 'vitest' {
   /** What this setup gives the tests, which read it with `inject`. */
   export interface ProvidedContext {
     /** A migrated Postgres, with graphile-worker's schema installed. */
-    databaseUrl: string;
+    readonly databaseUrl: string;
     /** How to reach the Neo4j container the tests share. */
-    graphConnection: GraphConnection;
+    readonly graphConnection: GraphConnection;
     /** Where the tests' Mailpit takes mail, and where its API reads it. */
-    mailpit: Pick<StartedMailpit, 'smtp' | 'url'>;
+    readonly mailpit: Pick<StartedMailpit, 'smtp' | 'url'>;
   }
 }
 

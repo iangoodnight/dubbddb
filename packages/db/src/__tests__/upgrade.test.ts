@@ -16,7 +16,7 @@ import { createMigrator, migrate } from '../migrator.ts';
 import { rolledBack } from '../testing/transactions.ts';
 
 /** A row as Postgres converts it to JSON, keyed by column name. */
-type Row = Record<string, unknown>;
+type Row = Readonly<Record<string, unknown>>;
 
 /**
  * The catalog's tables, each with the columns of its primary key. The

@@ -1,3 +1,4 @@
+import type { ReadonlyDeep } from '@dubbddb/contracts';
 import type { Database, Kysely } from '@dubbddb/db';
 import type { Driver } from '@dubbddb/graph';
 import cors from '@fastify/cors';
@@ -7,17 +8,18 @@ import underPressure from '@fastify/under-pressure';
 import type {
   FastifyBaseLogger,
   FastifyInstance,
+  FastifyTypeProvider,
   RawReplyDefaultExpression,
   RawRequestDefaultExpression,
   RawServerDefault,
 } from 'fastify';
 import Fastify from 'fastify';
-import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   serializerCompiler,
   validatorCompiler,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
+import type { z } from 'zod';
 
 import { applyAccess, applyOriginCheck } from './access.ts';
 import { accountRoutes } from './account.ts';
@@ -40,7 +42,7 @@ export type App = FastifyInstance<
   RawRequestDefaultExpression,
   RawReplyDefaultExpression,
   FastifyBaseLogger,
-  ZodTypeProvider
+  ZodReadonlyReplies
 >;
 
 /**
@@ -81,6 +83,21 @@ export interface AppOptions {
   readonly version: string;
 }
 
+/**
+ * Types a route's request and reply from its Zod schemas, as
+ * fastify-type-provider-zod's provider does, with the reply read-only all the
+ * way down, as the contracts' types are: Fastify serializes what a route
+ * answers, and never changes it.
+ */
+export interface ZodReadonlyReplies extends FastifyTypeProvider {
+  readonly serializer: this['schema'] extends z.ZodType
+    ? ReadonlyDeep<z.output<this['schema']>>
+    : unknown;
+  readonly validator: this['schema'] extends z.ZodType
+    ? z.output<this['schema']>
+    : unknown;
+}
+
 const defaultRateLimit = { max: 300, timeWindow: 60_000 };
 
 /**
@@ -102,7 +119,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     genReqId: () => randomUUID(),
     logger:
       options.logLevel === undefined ? false : { level: options.logLevel },
-  }).withTypeProvider<ZodTypeProvider>();
+  }).withTypeProvider<ZodReadonlyReplies>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.setErrorHandler(handleError);

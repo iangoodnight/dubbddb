@@ -1,3 +1,4 @@
+import type { ReadonlyDeep } from '@dubbddb/contracts';
 import * as Sentry from '@sentry/node';
 import { z } from 'zod';
 
@@ -13,7 +14,7 @@ const reportSchema = z.looseObject({
 const itemHeaderSchema = z.object({ type: z.string() });
 
 /** A report that Sentry would receive, in the parts that tests look at. */
-export type Report = z.infer<typeof reportSchema>;
+export type Report = ReadonlyDeep<z.infer<typeof reportSchema>>;
 
 /**
  * An item of an envelope: its type, such as `event` for an error report or

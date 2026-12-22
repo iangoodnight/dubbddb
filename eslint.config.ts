@@ -9,6 +9,7 @@ import router from '@tanstack/eslint-plugin-router';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import { createConfig } from 'eslint-plugin-boundaries/config';
+import functional from 'eslint-plugin-functional';
 import i18next from 'eslint-plugin-i18next';
 import jsdoc from 'eslint-plugin-jsdoc';
 import jsxA11y from 'eslint-plugin-jsx-a11y-x';
@@ -190,6 +191,26 @@ const vitestRules = Object.fromEntries(
     )
     .map(([name]) => [`vitest/${name}`, 'error'] as const),
 );
+
+/**
+ * Library types that the code passes around and calls methods on, which count
+ * as read-only: what they hold is the library's to change, through its own
+ * methods, never the code's through an assignment.
+ */
+const readonlyLibraryTypes = [
+  // The database client and its transactions.
+  { from: 'package', name: ['Kysely', 'Transaction'], package: 'kysely' },
+  // The Fastify app, and `App`, the API's name for it as the API sets it up.
+  { from: 'package', name: ['App', 'FastifyInstance'], package: 'fastify' },
+  // The Neo4j driver.
+  { from: 'package', name: ['Driver'], package: 'neo4j-driver' },
+  // TanStack's router, and `AppRouter`, the web app's name for it.
+  {
+    from: 'package',
+    name: ['AppRouter', 'RouterCore'],
+    package: '@tanstack/router-core',
+  },
+] as const;
 
 export default defineConfig(
   // Anything git ignores, ESLint ignores too.
@@ -655,6 +676,62 @@ export default defineConfig(
     rules: {
       'regexp/require-unicode-regexp': 'off',
       'regexp/require-unicode-sets-regexp': 'off',
+    },
+  },
+  {
+    // Every type the code declares is read-only all the way down, so nothing
+    // can change a value through it. eslint-plugin-functional's other rules
+    // ask for a functional style, without statements, loops, classes, or
+    // exceptions, that this code doesn't follow.
+    files: ['**/*.{ts,tsx}'],
+    plugins: { functional },
+    rules: {
+      'functional/type-declaration-immutability': [
+        'error',
+        {
+          // A library's types under the code's own names, whose shape is the
+          // library's to set.
+          ignoreIdentifierPattern: [
+            // ESLint's config and its rules' entries.
+            '^Config$',
+            '^RuleEntry$',
+            // Fastify's route config, which its plugins add their own options
+            // to.
+            '^FastifyContextConfig$',
+            // The schema that kysely-codegen writes from the migrations.
+            '^Database$',
+            // Sentry's integrations and the options its SDK takes.
+            '^Integrations$',
+            '^SentryOptions$',
+          ],
+          rules: [
+            {
+              comparator: 'AtLeast',
+              identifiers: '.+',
+              immutability: 'ReadonlyDeep',
+            },
+          ],
+        },
+      ],
+    },
+    settings: {
+      // The library types above count as read-only. functional matches a type
+      // by its text, which can be qualified, as in `import("…").Kysely<DB>`, so
+      // each name allows a qualifier and type arguments.
+      immutability: {
+        overrides: readonlyLibraryTypes.flatMap(({ name, ...location }) =>
+          name.map((typeName) => ({
+            to: 'ReadonlyDeep',
+            type: {
+              ...location,
+              pattern: new RegExp(
+                String.raw`(?:^|\.)${typeName}(?:<.+>)?$`,
+                'v',
+              ),
+            },
+          })),
+        ),
+      },
     },
   },
   {

@@ -11,7 +11,7 @@ declare module 'fastify' {
      * The Cache-Control of the route's successful responses. Every GET route
      * sets one, as docs/conventions/http-api.md describes.
      */
-    cacheControl?: string;
+    readonly cacheControl?: string;
   }
 
   interface FastifyInstance {
@@ -47,7 +47,7 @@ const allowedRequestHeaders = 'Content-Type, If-Match, If-None-Match';
 const preflightMaxAge = 600;
 
 interface Route {
-  readonly methods: Set<string>;
+  readonly methods: ReadonlySet<string>;
   readonly pattern: URLPattern;
 }
 
@@ -93,14 +93,10 @@ export function applyConventions(app: App): void {
         `PATCH ${route.url} needs an object schema for its body (docs/conventions/http-api.md).`,
       );
     }
-    const known = routes.get(route.url) ?? {
-      methods: new Set<string>(),
-      pattern: new URLPattern({ pathname: route.url }),
-    };
-    for (const method of methods) {
-      known.methods.add(method);
-    }
-    routes.set(route.url, known);
+    routes.set(
+      route.url,
+      withMethods(routes.get(route.url), route.url, methods),
+    );
   });
 
   /**
@@ -344,4 +340,19 @@ function withImpliedMethods(methods: ReadonlySet<string>): string[] {
           method === 'OPTIONS' ||
           (method === 'HEAD' && methods.has('GET')),
       );
+}
+
+/**
+ * The route at `url`, `known` when an earlier route took it, with `methods`
+ * added to those it answers.
+ */
+function withMethods(
+  known: Route | undefined,
+  url: string,
+  methods: readonly string[],
+): Route {
+  return {
+    methods: new Set([...(known?.methods ?? []), ...methods]),
+    pattern: known?.pattern ?? new URLPattern({ pathname: url }),
+  };
 }

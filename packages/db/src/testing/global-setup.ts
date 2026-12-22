@@ -10,7 +10,7 @@ declare module 'vitest' {
      * The connection URI of the Postgres container the tests share, migrated
      * to the latest schema.
      */
-    databaseUrl: string;
+    readonly databaseUrl: string;
   }
 }
 

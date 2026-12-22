@@ -67,6 +67,7 @@
     "eslint": "catalog:",
     "eslint-config-prettier": "catalog:",
     "eslint-plugin-boundaries": "catalog:",
+    "eslint-plugin-functional": "catalog:",
     "eslint-plugin-i18next": "catalog:",
     "eslint-plugin-jsdoc": "catalog:",
     "eslint-plugin-jsx-a11y-x": "catalog:",

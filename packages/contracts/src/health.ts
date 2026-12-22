@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { ReadonlyDeep } from './readonly.ts';
+
 /** Whether a database answered the health check. */
 const databaseStatusSchema = z.enum(['down', 'up']).meta({ examples: ['up'] });
 
@@ -39,4 +41,4 @@ export const healthReportSchema = z
   });
 
 /** The body of `GET /health`: the build, and whether each database answers. */
-export type HealthReport = z.infer<typeof healthReportSchema>;
+export type HealthReport = ReadonlyDeep<z.infer<typeof healthReportSchema>>;

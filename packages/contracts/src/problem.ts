@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { HttpStatus } from './http-status.ts';
+import type { ReadonlyDeep } from './readonly.ts';
 
 /**
  * The error codes the API sends. A code names one kind of problem and keeps its
@@ -135,4 +136,4 @@ export const problemSchema = z
   });
 
 /** Problem details (RFC 9457), which every error from the API carries. */
-export type Problem = z.infer<typeof problemSchema>;
+export type Problem = ReadonlyDeep<z.infer<typeof problemSchema>>;

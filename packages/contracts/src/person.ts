@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { idSchema, labelSchema, languageTagSchema } from './catalog.ts';
+import type { ReadonlyDeep } from './readonly.ts';
 
 /**
  * What kind of name an alias is, in the catalog's order: a name in the person's
@@ -53,4 +54,4 @@ export const personSchema = z
   });
 
 /** Someone who voices characters, as `GET /v1/people/{id}` returns them. */
-export type Person = z.infer<typeof personSchema>;
+export type Person = ReadonlyDeep<z.infer<typeof personSchema>>;

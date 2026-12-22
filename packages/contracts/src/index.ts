@@ -48,3 +48,4 @@ export {
   problemTypes,
 } from './problem.ts';
 export { readerHeaders } from './readers.ts';
+export type { ReadonlyDeep } from './readonly.ts';

@@ -46,6 +46,6 @@ function createAppRouter(queryClient: QueryClient) {
 
 declare module '@tanstack/react-router' {
   interface Register {
-    router: AppRouter;
+    readonly router: AppRouter;
   }
 }

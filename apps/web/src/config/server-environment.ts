@@ -1,3 +1,4 @@
+import type { ReadonlyDeep } from '@dubbddb/contracts';
 import { z } from 'zod';
 
 /**
@@ -29,7 +30,9 @@ const serverEnvironmentSchema = z
   }));
 
 /** The web server's settings. */
-export type ServerSettings = z.infer<typeof serverEnvironmentSchema>;
+export type ServerSettings = ReadonlyDeep<
+  z.infer<typeof serverEnvironmentSchema>
+>;
 
 /**
  * Reads the web server's settings from `environment`. Throws an error that

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { idSchema, labelSchema, languageTagSchema } from './catalog.ts';
 import { personSchema } from './person.ts';
+import type { ReadonlyDeep } from './readonly.ts';
 
 /** How big a part is, in the catalog's order. */
 const creditRoleSchema = z.enum(['main', 'supporting', 'background']);
@@ -225,7 +226,7 @@ export const neighborhoodSchema = z
 export type EdgeAttributes = NeighborhoodEdge['attributes'];
 
 /** The part of the graph around a person, as a graphology serialized graph. */
-export type Neighborhood = z.infer<typeof neighborhoodSchema>;
+export type Neighborhood = ReadonlyDeep<z.infer<typeof neighborhoodSchema>>;
 
 /** An edge of a neighborhood, from a credit or a production. */
 export type NeighborhoodEdge = Neighborhood['edges'][number];

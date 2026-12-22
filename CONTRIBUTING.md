@@ -192,6 +192,14 @@ conventions are worth knowing before the linters point them out:
   by its name or path, such as a migration or a script run by hand, is
   an entry in `knip.config.ts`, with the reason, and an entry that no
   longer matches a file fails the check too.
+- **Read-only types:** every type the code declares is read-only all
+  the way down: its members are `readonly`, its arrays and records
+  read-only, and a type read from a Zod schema is wrapped in
+  `ReadonlyDeep` from `@dubbddb/contracts`. A change makes a new value
+  instead of assigning to one that someone else may hold. A library's
+  object that the code calls methods on, such as the database client
+  or Fastify's app, counts as read-only once it's listed in
+  `eslint.config.ts`, with the reason.
 - **Doc comments:** in TSDoc's form, on every export. One that fits
   within 80 columns stays on one line, as `/** ... */`, and a longer
   one starts each line with `*`. The lint joins a short one written

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { idSchema } from './catalog.ts';
+import type { ReadonlyDeep } from './readonly.ts';
 
 /** The fewest and most characters a public name may have. */
 const publicNameLength = { max: 32, min: 2 } as const;
@@ -68,7 +69,7 @@ export const accountSchema = z
   .meta({ description: 'The signed-in account.', id: 'Account' });
 
 /** The signed-in account, as `GET /v1/account` returns it. */
-export type Account = z.infer<typeof accountSchema>;
+export type Account = ReadonlyDeep<z.infer<typeof accountSchema>>;
 
 /**
  * The body of `PATCH /v1/account`, a JSON merge patch: what the account may
@@ -141,7 +142,7 @@ export const sessionSchema = z
   .meta({ description: 'A session of the signed-in account.', id: 'Session' });
 
 /** A session of the signed-in account, as its account page lists it. */
-export type Session = z.infer<typeof sessionSchema>;
+export type Session = ReadonlyDeep<z.infer<typeof sessionSchema>>;
 
 /** An invitation, as moderators list them. */
 export const invitationSchema = z
@@ -181,7 +182,7 @@ export const invitationSchema = z
   .meta({ description: 'An invitation to make an account.', id: 'Invitation' });
 
 /** An invitation, as moderators list them. */
-export type Invitation = z.infer<typeof invitationSchema>;
+export type Invitation = ReadonlyDeep<z.infer<typeof invitationSchema>>;
 
 /**
  * The body of `POST /v1/invitations`'s answer: the new invitation, with its
@@ -247,7 +248,7 @@ export const accountSummarySchema = z
   });
 
 /** An account, as moderators list them. */
-export type AccountSummary = z.infer<typeof accountSummarySchema>;
+export type AccountSummary = ReadonlyDeep<z.infer<typeof accountSummarySchema>>;
 
 /** The body of `PUT /v1/accounts/{id}/role`. */
 export const roleChangeSchema = z
