@@ -83,7 +83,7 @@ describe('the limits on signing in', () => {
     const refused = answers.at(-1);
     expect(refused?.status).toBe(HttpStatus.TOO_MANY_REQUESTS);
     // Whole seconds before the next try (RFC 9110, 10.2.3).
-    expect(String(refused?.retryAfter)).toMatch(/^\d+$/v);
+    expect(refused?.retryAfter).toMatch(/^\d+$/v);
   });
 
   it('count the address the API finds, never one a client claims', async () => {
