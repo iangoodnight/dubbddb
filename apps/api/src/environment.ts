@@ -36,8 +36,15 @@ function optional<Schema extends z.ZodType<string>>(schema: Schema) {
  * The variables the API reads from its environment. `.env.example` sets them
  * for the local stack.
  */
-const environmentSchema = z
+const variablesSchema = z
   .object({
+    // The API's own origin, as browsers reach it, such as
+    // https://api.dubbddb.com: where GitHub and Discord send people back after
+    // they sign in (ADR 0016).
+    API_URL: optional(z.url()),
+    // The secret that signs session cookies and keys the hashes of sign-in
+    // codes and addresses. The API serves accounts only with it.
+    AUTH_SECRET: optional(z.string().min(minimumSecretLength)),
     // The header in which a proxy in front of the API, such as Fly.io's, puts
     // the address of each client: `fly-client-ip` on Fly.io. Unset, the rate
     // limit counts the address the API was connected from.
@@ -50,8 +57,17 @@ const environmentSchema = z
     // default, 10, when unset.
     DATABASE_POOL_SIZE: z.coerce.number().int().min(1).optional(),
     DATABASE_URL: z.url(),
+    // Each sign-in provider's OAuth app, which signs in through it only when
+    // both are set.
+    DISCORD_CLIENT_ID: optional(z.string()),
+    DISCORD_CLIENT_SECRET: optional(z.string()),
+    GITHUB_CLIENT_ID: optional(z.string()),
+    GITHUB_CLIENT_SECRET: optional(z.string()),
     HOST: z.string().min(1).default('127.0.0.1'),
     LOG_LEVEL: z.enum(logLevels).default('info'),
+    // Who the API's email comes from, such as `dubbddb <no-reply@dubbddb.com>`
+    // (ADR 0024).
+    MAIL_FROM: optional(z.string()),
     NEO4J_PASSWORD: z.string().min(1),
     NEO4J_URI: z.url(),
     NEO4J_USERNAME: z.string().min(1),
@@ -67,32 +83,112 @@ const environmentSchema = z
     SENTRY_DSN: optional(z.url()),
     // The environment its reports are tagged with: staging or production.
     SENTRY_ENVIRONMENT: optional(z.string()),
+    // `invitation` during the beta, when a first sign-in needs an invitation,
+    // and `open` from the release candidate (ADR 0016).
+    SIGNUPS: z.enum(['invitation', 'open']).default('invitation'),
+    // Where the API sends email over SMTP: Mailpit in development, and
+    // Proton's submission server, which takes a username and an SMTP token, in
+    // staging and production (ADR 0024).
+    SMTP_HOST: optional(z.string()),
+    SMTP_PASSWORD: optional(z.string()),
+    SMTP_PORT: z.coerce.number().int().min(1).max(highestPort).optional(),
+    SMTP_USERNAME: optional(z.string()),
   })
-  .transform((variables) => ({
-    commit: variables.COMMIT_SHA,
-    corsOrigins: variables.CORS_ORIGINS.split(',')
-      .map((origin) => origin.trim())
-      .filter((origin) => origin !== ''),
-    databasePoolSize: variables.DATABASE_POOL_SIZE,
-    databaseUrl: variables.DATABASE_URL,
-    graph: {
-      password: variables.NEO4J_PASSWORD,
-      url: variables.NEO4J_URI,
-      username: variables.NEO4J_USERNAME,
+  // A username without its token would send without signing in, which Proton
+  // refuses only once there's mail to send.
+  .refine(
+    ({ SMTP_PASSWORD: password, SMTP_USERNAME: username }) =>
+      (username === undefined) === (password === undefined),
+    {
+      error: 'Set both SMTP_USERNAME and SMTP_PASSWORD, or neither.',
+      path: ['SMTP_PASSWORD'],
     },
-    host: variables.HOST,
-    logLevel: variables.LOG_LEVEL,
-    monitoring: {
-      dsn: variables.SENTRY_DSN,
-      environment: variables.SENTRY_ENVIRONMENT,
+  );
+
+type Variables = z.infer<typeof variablesSchema>;
+
+/**
+ * What accounts need: the API's own address, the secret, and where email goes.
+ * `undefined` when any of them is missing, as for the graph worker, which
+ * serves no accounts.
+ */
+function accountsOf(variables: Variables) {
+  const {
+    API_URL: apiUrl,
+    AUTH_SECRET: secret,
+    MAIL_FROM: from,
+    SMTP_HOST: host,
+    SMTP_PORT: port,
+  } = variables;
+  if (
+    apiUrl === undefined ||
+    secret === undefined ||
+    from === undefined ||
+    host === undefined ||
+    port === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    apiUrl,
+    mail: {
+      from,
+      host,
+      password: variables.SMTP_PASSWORD,
+      port,
+      username: variables.SMTP_USERNAME,
     },
-    noindex: variables.NOINDEX,
-    port: variables.PORT,
-    readers: {
-      clientAddressHeader: variables.CLIENT_ADDRESS_HEADER,
-      forwardingSecret: variables.READER_FORWARDING_SECRET,
+    providers: {
+      discord: providerOf(
+        variables.DISCORD_CLIENT_ID,
+        variables.DISCORD_CLIENT_SECRET,
+      ),
+      github: providerOf(
+        variables.GITHUB_CLIENT_ID,
+        variables.GITHUB_CLIENT_SECRET,
+      ),
     },
-  }));
+    secret,
+    signups: variables.SIGNUPS,
+  };
+}
+
+/** A provider's OAuth app, when both of its keys are set. */
+function providerOf(
+  clientId: string | undefined,
+  clientSecret: string | undefined,
+): undefined | { readonly clientId: string; readonly clientSecret: string } {
+  return clientId === undefined || clientSecret === undefined
+    ? undefined
+    : { clientId, clientSecret };
+}
+
+const environmentSchema = variablesSchema.transform((variables) => ({
+  accounts: accountsOf(variables),
+  commit: variables.COMMIT_SHA,
+  corsOrigins: variables.CORS_ORIGINS.split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin !== ''),
+  databasePoolSize: variables.DATABASE_POOL_SIZE,
+  databaseUrl: variables.DATABASE_URL,
+  graph: {
+    password: variables.NEO4J_PASSWORD,
+    url: variables.NEO4J_URI,
+    username: variables.NEO4J_USERNAME,
+  },
+  host: variables.HOST,
+  logLevel: variables.LOG_LEVEL,
+  monitoring: {
+    dsn: variables.SENTRY_DSN,
+    environment: variables.SENTRY_ENVIRONMENT,
+  },
+  noindex: variables.NOINDEX,
+  port: variables.PORT,
+  readers: {
+    clientAddressHeader: variables.CLIENT_ADDRESS_HEADER,
+    forwardingSecret: variables.READER_FORWARDING_SECRET,
+  },
+}));
 
 /** The API's settings, read from the environment. */
 export type Settings = z.infer<typeof environmentSchema>;

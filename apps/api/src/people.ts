@@ -45,7 +45,7 @@ export function peopleRoutes(
   app.get(
     '/v1/people/:id',
     {
-      config: { cacheControl: catalogCacheControl },
+      config: { access: 'public', cacheControl: catalogCacheControl },
       schema: {
         description:
           'Reads a person from the catalog, with their other names: in their native script, romanized, and stage names.',
@@ -79,7 +79,7 @@ export function peopleRoutes(
   app.get(
     '/v1/people/:id/neighborhood',
     {
-      config: { cacheControl: catalogCacheControl },
+      config: { access: 'public', cacheControl: catalogCacheControl },
       schema: {
         description:
           'Reads the part of the graph around a person: the characters they voiced, every credit for those characters, and the people, productions, and works that the credits name. The body is a graphology serialized graph, which `Graph.from()` reads. A person reaches the graph a few seconds after they reach the catalog.',

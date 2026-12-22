@@ -1,7 +1,8 @@
 # Local development
 
 dubbddb runs against a local Postgres and a local Neo4j, which Docker
-Compose starts from `infra/compose.yaml`.
+Compose starts from `infra/compose.yaml`, beside Mailpit, which
+catches the mail the API sends.
 
 ## Requirements
 
@@ -18,15 +19,15 @@ only for this machine:
 cp .env.example .env
 ```
 
-Start the stack. The command returns once both databases report
+Start the stack. The command returns once every service reports
 healthy:
 
 ```sh
 pnpm stack:up
 ```
 
-The first run downloads the Postgres and Neo4j images, about 550 MB
-together.
+The first run downloads the Postgres, Neo4j, and Mailpit images, about
+600 MB together.
 
 ## Connecting
 
@@ -35,14 +36,15 @@ together.
 | Postgres      | `postgresql://localhost:5433/dubbddb`          | `POSTGRES_USER` and `POSTGRES_PASSWORD` |
 | Neo4j Browser | [http://localhost:7474](http://localhost:7474) | `neo4j` and `NEO4J_PASSWORD`            |
 | Neo4j Bolt    | `bolt://localhost:7687`                        | `neo4j` and `NEO4J_PASSWORD`            |
+| Mailpit       | [http://localhost:8025](http://localhost:8025) | none                                    |
 
-Both databases listen on the loopback address only. Postgres uses port
+Every service listens on the loopback address only. Postgres uses port
 5433 rather than 5432, so it can run beside another local Postgres. If
 a port is already in use, change it in `.env`.
 
 ## Everyday commands
 
-- `pnpm stack:logs` follows both databases' logs.
+- `pnpm stack:logs` follows every service's logs.
 - `pnpm stack:down` stops the stack and keeps its data.
 - `pnpm stack:down --volumes` stops the stack and deletes its data,
   for a fresh start. Do this after changing a password in `.env`,
@@ -85,6 +87,11 @@ a time even when several workers are running. A job copies its row as
 it is when the job runs, so the graph ends up matching Postgres
 whatever order the jobs run in.
 
+While it runs, the worker also deletes, every minute, what accounts no
+longer need: sessions and sign-in codes past their end, invitations
+that expired unused, and each count of requests once the window it
+limits has passed.
+
 ## Rebuilding the graph
 
 `pnpm graph:rebuild` deletes everything in Neo4j and copies every row
@@ -118,6 +125,36 @@ every route follows.
 changing a route or a schema in `@dubbddb/contracts`,
 `pnpm api:openapi` regenerates it, without either database. A test
 fails until it's current, and `pnpm lint` checks it with Redocly CLI.
+
+## Accounts
+
+The API serves accounts with the Accounts lines of `.env.example`: its
+own address, the secret that signs sessions, who may sign up, and
+where email goes. It won't start without them, so copy any that `.env`
+lacks. `API_URL` and `VITE_API_URL` name the same host, `localhost`,
+so the browser sends the session cookie with the web app's calls
+([ADR 0016](../decisions/0016-accounts-and-sign-in.md)).
+
+Sign-in codes, like all of the API's email, go to Mailpit, whose page
+at [http://localhost:8025](http://localhost:8025) shows each message
+as it arrives. During the beta, a first sign-in needs an invitation.
+`pnpm api:invite-admin` prints a link to the web app's invitation page
+that makes one admin account within a day, and that admin can invite
+others.
+
+Signing in with GitHub or Discord needs an OAuth app of your own at
+each, calling back to the web app's page,
+`http://localhost:5173/sign-in/callback/github`, or
+`/sign-in/callback/discord`, which posts what the provider sends to
+the API
+([ADR 0025](../decisions/0025-a-provider-sends-people-back-to-a-page-that-posts.md)),
+and asking for the account's email address. Make one under
+[GitHub's developer settings](https://github.com/settings/developers)
+or in
+[Discord's developer portal](https://discord.com/developers/applications),
+and put its id and secret in `.env` as `GITHUB_CLIENT_ID` and
+`GITHUB_CLIENT_SECRET`, or `DISCORD_CLIENT_ID` and
+`DISCORD_CLIENT_SECRET`. Without them, sign in with a code.
 
 ## The web app
 

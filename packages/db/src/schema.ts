@@ -5,6 +5,8 @@
 
 import type { ColumnType } from 'kysely';
 
+export type AccountRole = 'admin' | 'contributor' | 'moderator' | 'trusted';
+
 export type CreditRole = 'background' | 'main' | 'supporting';
 
 export type Generated<T> =
@@ -12,11 +14,33 @@ export type Generated<T> =
     ? ColumnType<S, I | undefined, U>
     : ColumnType<T, T | undefined, T>;
 
+export type Int8 = ColumnType<
+  string,
+  bigint | number | string,
+  bigint | number | string
+>;
+
 export type PersonAliasKind = 'native' | 'other' | 'romanized' | 'stage';
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export type WorkMedium = 'anime' | 'game' | 'live_action' | 'western_animation';
+
+export interface Account {
+  accessToken: string | null;
+  accessTokenExpiresAt: Timestamp | null;
+  accountId: string;
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  idToken: string | null;
+  password: string | null;
+  providerId: string;
+  refreshToken: string | null;
+  refreshTokenExpiresAt: Timestamp | null;
+  scope: string | null;
+  updatedAt: Generated<Timestamp>;
+  userId: string;
+}
 
 export interface Character {
   createdAt: Generated<Timestamp>;
@@ -43,6 +67,18 @@ export interface CreditSource {
   creditId: string;
   detail: string | null;
   sourceId: string;
+}
+
+export interface Invitation {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  expiresAt: Timestamp;
+  id: Generated<string>;
+  revokedAt: Timestamp | null;
+  role: Generated<AccountRole>;
+  tokenHash: string;
+  usedAt: Timestamp | null;
+  usedBy: string | null;
 }
 
 export interface Person {
@@ -73,6 +109,25 @@ export interface Production {
   workId: string;
 }
 
+export interface RateLimit {
+  count: number;
+  id: Generated<string>;
+  key: string;
+  lastRequest: Int8;
+}
+
+export interface Session {
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp;
+  id: Generated<string>;
+  impersonatedBy: string | null;
+  ipAddress: string | null;
+  token: string;
+  updatedAt: Generated<Timestamp>;
+  userAgent: string | null;
+  userId: string;
+}
+
 export interface Source {
   createdAt: Generated<Timestamp>;
   id: Generated<string>;
@@ -80,6 +135,40 @@ export interface Source {
   updatedAt: Generated<Timestamp>;
   url: string | null;
   version: Generated<number>;
+}
+
+export interface UsableInvitation {
+  createdBy: string | null;
+  expiresAt: Timestamp | null;
+  id: string | null;
+  role: AccountRole | null;
+  tokenHash: string | null;
+}
+
+export interface User {
+  banExpires: Timestamp | null;
+  banned: Generated<boolean>;
+  banReason: string | null;
+  createdAt: Generated<Timestamp>;
+  email: string;
+  emailVerified: Generated<boolean>;
+  id: Generated<string>;
+  image: string | null;
+  license: string | null;
+  licenseAgreedAt: Timestamp | null;
+  name: string;
+  publicName: string | null;
+  role: Generated<AccountRole>;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface Verification {
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp;
+  id: Generated<string>;
+  identifier: string;
+  updatedAt: Generated<Timestamp>;
+  value: string;
 }
 
 export interface Work {
@@ -93,12 +182,19 @@ export interface Work {
 }
 
 export interface DB {
+  account: Account;
   character: Character;
   credit: Credit;
   creditSource: CreditSource;
+  invitation: Invitation;
   person: Person;
   personAlias: PersonAlias;
   production: Production;
+  rateLimit: RateLimit;
+  session: Session;
   source: Source;
+  usableInvitation: UsableInvitation;
+  user: User;
+  verification: Verification;
   work: Work;
 }

@@ -25,6 +25,14 @@ export function handleError(
   if (error.statusCode === HttpStatus.TOO_MANY_REQUESTS) {
     return sendProblem(request, reply, 'rate_limited', error.message);
   }
+  if (error.statusCode === HttpStatus.UNSUPPORTED_MEDIA_TYPE) {
+    return sendProblem(
+      request,
+      reply,
+      'unsupported_media_type',
+      'A write takes JSON: application/json, or application/merge-patch+json for PATCH.',
+    );
+  }
   if (error.statusCode !== undefined && isClientError(error.statusCode)) {
     return sendProblem(request, reply, 'invalid_request', error.message);
   }

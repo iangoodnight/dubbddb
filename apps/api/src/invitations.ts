@@ -1,0 +1,303 @@
+import type { Invitation } from '@dubbddb/contracts';
+import {
+  HttpStatus,
+  invitationSchema,
+  invitationTokenSchema,
+  newInvitationSchema,
+} from '@dubbddb/contracts';
+import type { Database, Kysely } from '@dubbddb/db';
+import type { FastifyRequest } from 'fastify';
+import { createHash, randomBytes } from 'node:crypto';
+import { z } from 'zod';
+
+import { accountOf } from './access.ts';
+import type { App } from './app.ts';
+import type { Role } from './lib/auth/access.ts';
+import type { Auth, Invitations } from './lib/auth/auth.ts';
+import {
+  emptyResponse,
+  jsonResponse,
+  problemResponse,
+  problemResponses,
+  sendNoContent,
+} from './openapi.ts';
+import { sendProblem } from './problems.ts';
+
+/** How long an invitation works, in milliseconds: 14 days (ADR 0016). */
+export const invitationLifetime = 1_209_600_000;
+
+/**
+ * How many random bytes an invitation's token holds: 256 bits, more than anyone
+ * could guess.
+ */
+const tokenBytes = 32;
+
+/**
+ * Makes an invitation that gives its account `role`, and returns it with its
+ * token, which only this answer holds.
+ */
+export async function createInvitation(
+  database: Kysely<Database>,
+  options: {
+    readonly createdBy?: string | undefined;
+    readonly lifetime: number;
+    readonly role: Role;
+  },
+): Promise<{
+  readonly expiresAt: Date;
+  readonly id: string;
+  readonly token: string;
+}> {
+  const token = randomBytes(tokenBytes).toString('base64url');
+  const expiresAt = new Date(Date.now() + options.lifetime);
+  const { id } = await database
+    .insertInto('invitation')
+    .values({
+      createdBy: options.createdBy,
+      expiresAt,
+      role: options.role,
+      tokenHash: hashOf(token),
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return { expiresAt, id, token };
+}
+
+/**
+ * The SHA-256 of an invitation's token, in hexadecimal: all the database keeps
+ * of it. The token is random enough that a hash without a key is safe.
+ */
+export function hashOf(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+/** The invitations, as Better Auth's checks read and spend them. */
+export function invitationStore(database: Kysely<Database>): Invitations {
+  const usable = (token: string) =>
+    database
+      .selectFrom('usableInvitation')
+      .where('tokenHash', '=', hashOf(token));
+  return {
+    claim: async (token) => {
+      const claimed = await database
+        .updateTable('invitation')
+        .set({ usedAt: new Date() })
+        .where('id', 'in', usable(token).select('id'))
+        .returning('role')
+        .executeTakeFirst();
+      return claimed?.role;
+    },
+    isValid: async (token) =>
+      (await usable(token).select('id').executeTakeFirst()) !== undefined,
+    recordUse: async (token, accountId) => {
+      await database
+        .updateTable('invitation')
+        .set({ usedBy: accountId })
+        .where('tokenHash', '=', hashOf(token))
+        .execute();
+    },
+  };
+}
+
+const invitationParameters = z.object({
+  id: z.uuid().meta({
+    description: "The invitation's id.",
+    examples: ['0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d'],
+  }),
+});
+
+/**
+ * Adds the invitation routes: `PUT /v1/invitation`, which lets this browser
+ * bring an invitation to its first sign-in, and the moderators' routes that
+ * make, list, and revoke them (ADR 0016).
+ */
+export function invitationRoutes(
+  app: App,
+  {
+    auth,
+    database,
+  }: { readonly auth: Auth; readonly database: Kysely<Database> },
+): void {
+  app.put(
+    '/v1/invitation',
+    {
+      config: { access: 'public' },
+      schema: {
+        body: invitationTokenSchema,
+        description:
+          'Brings an invitation to this browser’s first sign-in, by any method, as a cookie on the API’s host. The invitation’s link carries its token.',
+        operationId: 'holdInvitation',
+        response: {
+          [HttpStatus.CREATED]: emptyResponse(
+            'The browser, which held no invitation, holds this one for an hour.',
+          ),
+          [HttpStatus.NO_CONTENT]: emptyResponse(
+            'The browser holds this invitation for an hour, in place of the one it held.',
+          ),
+          [HttpStatus.UNPROCESSABLE_CONTENT]: problemResponse(
+            'No usable invitation has that token: it was used, revoked, or has expired, or never existed.',
+          ),
+          ...problemResponses,
+        },
+        summary: 'Hold an invitation',
+        tags: ['accounts'],
+      },
+    },
+    async (request, reply) => {
+      const { token } = request.body;
+      if (!(await invitationStore(database).isValid(token))) {
+        return sendProblem(
+          request,
+          reply,
+          'unusable_invitation',
+          'No usable invitation has that token: it was used, revoked, or has expired, or never existed.',
+        );
+      }
+      // The target, the invitation this browser holds, is made if it held
+      // none, and replaced if it did (RFC 9110, 9.3.4).
+      const status = hasCookie(request, auth.invitationCookieName)
+        ? HttpStatus.NO_CONTENT
+        : HttpStatus.CREATED;
+      return sendNoContent(
+        reply.header('set-cookie', auth.invitationCookie(token)),
+        status,
+      );
+    },
+  );
+
+  app.get(
+    '/v1/invitations',
+    {
+      config: {
+        access: { permission: { invitation: ['list'] } },
+        cacheControl: 'no-store',
+      },
+      schema: {
+        description: 'Lists the invitations, newest first.',
+        operationId: 'listInvitations',
+        response: {
+          [HttpStatus.OK]: jsonResponse(
+            'The invitations.',
+            z.array(invitationSchema),
+          ),
+          ...problemResponses,
+        },
+        summary: 'List the invitations',
+        tags: ['accounts'],
+      },
+    },
+    async () => {
+      const rows = await database
+        .selectFrom('invitation')
+        .leftJoin('user', 'user.id', 'invitation.createdBy')
+        .select([
+          'invitation.createdAt',
+          'invitation.expiresAt',
+          'invitation.id',
+          'invitation.revokedAt',
+          'invitation.role',
+          'invitation.usedAt',
+          'user.publicName as inviter',
+        ])
+        .orderBy('invitation.createdAt', 'desc')
+        .execute();
+      return rows.map((row): Invitation => ({
+        createdAt: row.createdAt.toISOString(),
+        expiresAt: row.expiresAt.toISOString(),
+        id: row.id,
+        ...(row.inviter !== null && { inviter: row.inviter }),
+        ...(row.revokedAt !== null && {
+          revokedAt: row.revokedAt.toISOString(),
+        }),
+        role: row.role,
+        ...(row.usedAt !== null && { usedAt: row.usedAt.toISOString() }),
+      }));
+    },
+  );
+
+  app.post(
+    '/v1/invitations',
+    {
+      config: { access: { permission: { invitation: ['create'] } } },
+      schema: {
+        description:
+          'Makes an invitation for one contributor, which works once, for 14 days. Its token is in this answer only.',
+        operationId: 'createInvitation',
+        response: {
+          [HttpStatus.CREATED]: jsonResponse(
+            'The invitation, with its token.',
+            newInvitationSchema,
+          ),
+          ...problemResponses,
+        },
+        summary: 'Make an invitation',
+        tags: ['accounts'],
+      },
+    },
+    async (request, reply) => {
+      const { expiresAt, id, token } = await createInvitation(database, {
+        createdBy: accountOf(request).accountId,
+        lifetime: invitationLifetime,
+        role: 'contributor',
+      });
+      // Location names the invitation made (RFC 9110, 9.3.3).
+      return reply
+        .code(HttpStatus.CREATED)
+        .header('location', `/v1/invitations/${id}`)
+        .send({ expiresAt: expiresAt.toISOString(), id, token });
+    },
+  );
+
+  app.delete(
+    '/v1/invitations/:id',
+    {
+      config: { access: { permission: { invitation: ['revoke'] } } },
+      schema: {
+        description: 'Revokes an invitation that hasn’t been used yet.',
+        operationId: 'revokeInvitation',
+        params: invitationParameters,
+        response: {
+          [HttpStatus.NO_CONTENT]: emptyResponse(
+            'The invitation no longer works.',
+          ),
+          [HttpStatus.NOT_FOUND]: problemResponse(
+            'No usable invitation has that id.',
+          ),
+          ...problemResponses,
+        },
+        summary: 'Revoke an invitation',
+        tags: ['accounts'],
+      },
+    },
+    async (request, reply) => {
+      const revoked = await database
+        .updateTable('invitation')
+        .set({ revokedAt: new Date() })
+        .where(
+          'id',
+          'in',
+          database
+            .selectFrom('usableInvitation')
+            .select('id')
+            .where('id', '=', request.params.id),
+        )
+        .returning('id')
+        .executeTakeFirst();
+      return revoked === undefined
+        ? sendProblem(
+            request,
+            reply,
+            'not_found',
+            'No usable invitation has that id.',
+          )
+        : sendNoContent(reply);
+    },
+  );
+}
+
+/** Whether `request` brings a cookie named `name`. */
+function hasCookie(request: FastifyRequest, name: string): boolean {
+  return (request.headers.cookie ?? '')
+    .split(';')
+    .some((pair) => pair.trimStart().startsWith(`${name}=`));
+}

@@ -2,7 +2,7 @@
   "name": "@dubbddb/testing",
   "version": "0.0.0",
   "private": true,
-  "description": "Test helpers: the local stack's databases, started with Testcontainers, and a check that fails a test that writes to the console.",
+  "description": "Test helpers: the local stack's databases and mail catcher, started with Testcontainers, and a check that fails a test that writes to the console.",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -19,7 +19,9 @@
     "@testcontainers/neo4j": "catalog:",
     "@testcontainers/postgresql": "catalog:",
     "@vitest/utils": "catalog:",
-    "yaml": "catalog:"
+    "testcontainers": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

@@ -1,9 +1,10 @@
 // Runs the graph worker with the API's settings: it applies the graph's schema,
 // then projects catalog writes from DATABASE_URL into the Neo4j at NEO4J_URI
 // until it gets SIGINT or SIGTERM, reporting failed jobs to Sentry when
-// SENTRY_DSN is set (ADR 0020). With `--once`, it projects what is already
-// queued and exits. Run it with `pnpm graph:worker` from the repository root,
-// which reads `.env`.
+// SENTRY_DSN is set (ADR 0020). Every minute while it runs, it also deletes
+// what accounts no longer need, such as expired sessions (ADR 0016). With
+// `--once`, it projects what is already queued and exits. Run it with
+// `pnpm graph:worker` from the repository root, which reads `.env`.
 import { createDatabase } from '@dubbddb/db';
 import {
   applySchema,
@@ -17,6 +18,7 @@ import packageJson from '../package.json' with { type: 'json' };
 import type { Settings } from './environment.ts';
 import { parseEnvironment } from './environment.ts';
 import { reportGraphJobFailure } from './graph-failures.ts';
+import { sweepExpired, sweepInterval } from './lib/auth/sweep.ts';
 import {
   releaseName,
   reportError,
@@ -49,11 +51,18 @@ async function work(settings: Settings): Promise<void> {
     return;
   }
   const worker = await startGraphWorker(options);
+  const sweeping = setInterval(() => {
+    void sweepExpired(database).catch((error: unknown) => {
+      reportError(error);
+    });
+  }, sweepInterval);
   try {
     await worker.promise;
   } catch (error) {
     reportError(error);
     throw error;
+  } finally {
+    clearInterval(sweeping);
   }
 }
 

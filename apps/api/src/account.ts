@@ -1,0 +1,277 @@
+import type { Account, Session } from '@dubbddb/contracts';
+import {
+  accountPatchSchema,
+  accountSchema,
+  contributionLicense,
+  HttpStatus,
+  licenseAgreementSchema,
+  sessionSchema,
+} from '@dubbddb/contracts';
+import type { Database, Kysely } from '@dubbddb/db';
+import { z } from 'zod';
+
+import { accountOf } from './access.ts';
+import type { App } from './app.ts';
+import {
+  emptyResponse,
+  jsonResponse,
+  problemResponse,
+  problemResponses,
+  sendNoContent,
+} from './openapi.ts';
+import { sendProblem } from './problems.ts';
+
+/** The Postgres error code for a unique constraint's violation. */
+const uniqueViolation = '23505';
+
+const sessionParameters = z.object({
+  id: z.uuid().meta({
+    description: "The session's id.",
+    examples: ['0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d'],
+  }),
+});
+
+/**
+ * Adds the routes of the signed-in account: reading it, choosing its public
+ * name, agreeing to the contribution license, and listing and ending its
+ * sessions (ADR 0016, ADR 0017). Every answer depends on the session, so none
+ * is stored.
+ */
+export function accountRoutes(
+  app: App,
+  { database }: { readonly database: Kysely<Database> },
+): void {
+  app.get(
+    '/v1/account',
+    {
+      config: { access: 'signed-in', cacheControl: 'no-store' },
+      schema: {
+        description: 'Reads the signed-in account.',
+        operationId: 'getAccount',
+        response: {
+          [HttpStatus.OK]: jsonResponse('The account.', accountSchema),
+          ...problemResponses,
+        },
+        summary: 'Read the account',
+        tags: ['accounts'],
+      },
+    },
+    async (request) => readAccount(database, accountOf(request).accountId),
+  );
+
+  app.patch(
+    '/v1/account',
+    {
+      config: { access: 'signed-in' },
+      schema: {
+        body: accountPatchSchema,
+        description:
+          'Changes the signed-in account’s public name, which its edits show. Names are unique whatever their case.',
+        operationId: 'updateAccount',
+        response: {
+          [HttpStatus.CONFLICT]: problemResponse(
+            'Another account has that public name.',
+          ),
+          [HttpStatus.OK]: jsonResponse('The account.', accountSchema),
+          [HttpStatus.UNPROCESSABLE_CONTENT]: problemResponse(
+            'The patch names a member the account doesn’t have, or clears its public name.',
+          ),
+          ...problemResponses,
+        },
+        summary: 'Change the account',
+        tags: ['accounts'],
+      },
+    },
+    async (request, reply) => {
+      const { accountId } = accountOf(request);
+      const { publicName } = request.body;
+      // An empty patch changes nothing.
+      if (publicName === undefined) {
+        return readAccount(database, accountId);
+      }
+      try {
+        await database
+          .updateTable('user')
+          .set({ publicName, updatedAt: new Date() })
+          .where('id', '=', accountId)
+          .execute();
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          return sendProblem(
+            request,
+            reply,
+            'public_name_taken',
+            'Another account has that public name.',
+          );
+        }
+        throw error;
+      }
+      return readAccount(database, accountId);
+    },
+  );
+
+  app.put(
+    '/v1/account/license',
+    {
+      config: { access: 'signed-in' },
+      schema: {
+        body: licenseAgreementSchema,
+        description:
+          'Records that the signed-in account agrees to the contribution license in force, CC0 1.0, before its first edit (ADR 0015). An earlier agreement keeps its date.',
+        operationId: 'agreeToLicense',
+        response: {
+          [HttpStatus.CREATED]: jsonResponse(
+            'The account, which agrees to the license for the first time.',
+            accountSchema,
+          ),
+          [HttpStatus.OK]: jsonResponse(
+            'The account, which had agreed before: to this license, whose date stays, or to an earlier one, which this replaces.',
+            accountSchema,
+          ),
+          ...problemResponses,
+        },
+        summary: 'Agree to the license',
+        tags: ['accounts'],
+      },
+    },
+    async (request, reply) => {
+      const { accountId } = accountOf(request);
+      const isFirst = await database
+        .transaction()
+        .execute(async (transaction) => {
+          const { license } = await transaction
+            .selectFrom('user')
+            .select('license')
+            .where('id', '=', accountId)
+            .forUpdate()
+            .executeTakeFirstOrThrow();
+          if (license !== contributionLicense) {
+            const now = new Date();
+            await transaction
+              .updateTable('user')
+              .set({
+                license: contributionLicense,
+                licenseAgreedAt: now,
+                updatedAt: now,
+              })
+              .where('id', '=', accountId)
+              .execute();
+          }
+          return license === null;
+        });
+      // The first agreement makes the target; a later one finds it there
+      // (RFC 9110, 9.3.4).
+      return reply
+        .code(isFirst ? HttpStatus.CREATED : HttpStatus.OK)
+        .send(await readAccount(database, accountId));
+    },
+  );
+
+  app.get(
+    '/v1/account/sessions',
+    {
+      config: { access: 'signed-in', cacheControl: 'no-store' },
+      schema: {
+        description:
+          'Lists the signed-in account’s sessions, newest first, with the browser and address each began from (ADR 0016).',
+        operationId: 'listSessions',
+        response: {
+          [HttpStatus.OK]: jsonResponse(
+            'The sessions.',
+            z.array(sessionSchema),
+          ),
+          ...problemResponses,
+        },
+        summary: 'List the sessions',
+        tags: ['accounts'],
+      },
+    },
+    async (request) => {
+      const { accountId, sessionId } = accountOf(request);
+      const rows = await database
+        .selectFrom('session')
+        .select(['createdAt', 'expiresAt', 'id', 'ipAddress', 'userAgent'])
+        .where('userId', '=', accountId)
+        .where('expiresAt', '>', new Date())
+        .orderBy('createdAt', 'desc')
+        .execute();
+      return rows.map((row): Session => ({
+        createdAt: row.createdAt.toISOString(),
+        expiresAt: row.expiresAt.toISOString(),
+        id: row.id,
+        ...(row.ipAddress !== null && { ipAddress: row.ipAddress }),
+        isCurrent: row.id === sessionId,
+        ...(row.userAgent !== null && { userAgent: row.userAgent }),
+      }));
+    },
+  );
+
+  app.delete(
+    '/v1/account/sessions/:id',
+    {
+      config: { access: 'signed-in' },
+      schema: {
+        description:
+          'Ends one of the signed-in account’s sessions, at once. Ending the current one signs out.',
+        operationId: 'endSession',
+        params: sessionParameters,
+        response: {
+          [HttpStatus.NO_CONTENT]: emptyResponse('The session has ended.'),
+          [HttpStatus.NOT_FOUND]: problemResponse(
+            'The account has no session with that id.',
+          ),
+          ...problemResponses,
+        },
+        summary: 'End a session',
+        tags: ['accounts'],
+      },
+    },
+    async (request, reply) => {
+      const ended = await database
+        .deleteFrom('session')
+        .where('id', '=', request.params.id)
+        .where('userId', '=', accountOf(request).accountId)
+        .returning('id')
+        .executeTakeFirst();
+      return ended === undefined
+        ? sendProblem(
+            request,
+            reply,
+            'not_found',
+            'The account has no session with that id.',
+          )
+        : sendNoContent(reply);
+    },
+  );
+}
+
+/**
+ * Whether `error` is Postgres refusing a write that would duplicate a unique
+ * value, such as a public name.
+ */
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Error && 'code' in error && error.code === uniqueViolation
+  );
+}
+
+/** The signed-in account, as `GET /v1/account` answers. */
+async function readAccount(
+  database: Kysely<Database>,
+  accountId: string,
+): Promise<Account> {
+  const row = await database
+    .selectFrom('user')
+    .select(['email', 'id', 'licenseAgreedAt', 'publicName', 'role'])
+    .where('id', '=', accountId)
+    .executeTakeFirstOrThrow();
+  return {
+    email: row.email,
+    id: row.id,
+    ...(row.licenseAgreedAt !== null && {
+      licenseAgreedAt: row.licenseAgreedAt.toISOString(),
+    }),
+    ...(row.publicName !== null && { publicName: row.publicName }),
+    role: row.role,
+  };
+}

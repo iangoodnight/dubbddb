@@ -1,7 +1,8 @@
 import { createDatabase } from '@dubbddb/db';
-import { startNeo4j, startPostgres } from '@dubbddb/testing';
+import { startMailpit, startNeo4j, startPostgres } from '@dubbddb/testing';
 import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import type { Server } from 'node:net';
@@ -31,22 +32,29 @@ const srvx = path.join(
 const readyTimeout = 60_000;
 const readyInterval = 250;
 
+// How many random bytes the API's secret holds for a run.
+const secretBytes = 32;
+
 /**
  * Brings up what the end-to-end tests run against: Postgres and Neo4j in
  * Testcontainers, with the migrations, the fixtures, and the graph built from
- * them; the API; and the web app's production build, served by srvx as in
- * production. Each step runs the same script that a developer runs. The tests
- * read the web app's address and a person's id from the environment. Returns
- * the teardown.
+ * them, and Mailpit, where the API's email goes; the API; and the web app's
+ * production build, served by srvx as in production. Each step runs the same
+ * script that a developer runs. The tests read the web app's address,
+ * Mailpit's, and a person's id from the environment. Returns the teardown.
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
-  const [postgres, neo4j] = await Promise.all([startPostgres(), startNeo4j()]);
+  const [postgres, neo4j, mailpit] = await Promise.all([
+    startPostgres(),
+    startNeo4j(),
+    startMailpit(),
+  ]);
   const processes: ChildProcess[] = [];
   const teardown = async (): Promise<void> => {
     for (const child of processes) {
       child.kill();
     }
-    await Promise.all([postgres.stop(), neo4j.stop()]);
+    await Promise.all([postgres.stop(), neo4j.stop(), mailpit.stop()]);
   };
   try {
     const environment = {
@@ -77,10 +85,15 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
         cwd: apiDirectory,
         env: {
           ...environment,
+          API_URL: apiUrl,
+          AUTH_SECRET: randomBytes(secretBytes).toString('base64'),
           CORS_ORIGINS: webUrl,
           HOST: '127.0.0.1',
           LOG_LEVEL: 'warn',
+          MAIL_FROM: 'dubbddb <no-reply@dubbddb.test>',
           PORT: String(apiPort),
+          SMTP_HOST: mailpit.smtp.host,
+          SMTP_PORT: String(mailpit.smtp.port),
         },
       }),
     );
@@ -116,6 +129,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       .select('id')
       .where('name', '=', 'Wren Calloway')
       .executeTakeFirstOrThrow();
+    process.env['E2E_MAILPIT_URL'] = mailpit.url;
     process.env['E2E_PERSON_ID'] = id;
     process.env['E2E_WEB_URL'] = webUrl;
     return teardown;

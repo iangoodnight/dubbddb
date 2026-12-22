@@ -6,7 +6,7 @@ import { parse } from 'yaml';
 const composeFile = new URL('../../../infra/compose.yaml', import.meta.url);
 
 /** A service in the local stack, `infra/compose.yaml`. */
-export type StackService = 'neo4j' | 'postgres';
+export type StackService = 'mailpit' | 'neo4j' | 'postgres';
 
 /**
  * The image that the local stack pins for `service`. Tests run against the same

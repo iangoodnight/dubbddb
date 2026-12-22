@@ -35,6 +35,17 @@ kill_timeout = '15s'
   # this environment, once its project's key, SENTRY_DSN, is set as a secret
   # (ADR 0020).
   SENTRY_ENVIRONMENT = 'production'
+  # Accounts (ADR 0016 and ADR 0024). The API's own address, which sign-in's
+  # links and cookies are made for; invitations only, during the beta; and
+  # Proton's SMTP server, which takes STARTTLS on this port, as the sending
+  # address, whose SMTP token is SMTP_PASSWORD. AUTH_SECRET, SMTP_PASSWORD,
+  # and the OAuth apps' ids and secrets are secrets.
+  API_URL = 'https://api.dubbddb.com'
+  MAIL_FROM = 'dubbddb <no-reply@dubbddb.com>'
+  SIGNUPS = 'invitation'
+  SMTP_HOST = 'smtp.protonmail.ch'
+  SMTP_PORT = '587'
+  SMTP_USERNAME = 'no-reply@dubbddb.com'
   # Search engines leave production out until the release candidate.
   NOINDEX = 'true'
 

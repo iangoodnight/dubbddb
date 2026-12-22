@@ -2,10 +2,11 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     // The API runs the package directly on Node 26, and the web app bundles
-    // it, so neither needs a build step. Node's types are for the tests.
-    "lib": ["es2025"],
+    // it for ES2024 browsers, so neither needs a build step, and the code
+    // keeps to what both can run. Node's types are for the tests.
+    "lib": ["es2024"],
     "module": "nodenext",
-    "target": "es2025",
+    "target": "es2024",
     "types": ["node"]
   },
   "include": ["src", "vitest.config.ts"]

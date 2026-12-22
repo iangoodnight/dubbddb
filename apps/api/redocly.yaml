@@ -11,13 +11,19 @@ telemetry: off
 
 rules:
   # Segments name collections, so they're plural, apart from the version prefix
-  # and the resources that there's one of: the health check, and a person's
-  # neighborhood.
+  # and the resources that there's one of: the health check, a person's
+  # neighborhood, the signed-in account and its license agreement, the
+  # invitation a browser holds, and an account's role and suspension.
   path-segment-plural:
     severity: error
     exceptions:
+      - account
       - health
+      - invitation
+      - license
       - neighborhood
+      - role
+      - suspension
       - v1
 
   # Bodies are JSON, errors are problem details, and PATCH takes JSON Merge

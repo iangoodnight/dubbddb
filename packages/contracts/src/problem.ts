@@ -7,12 +7,18 @@ import { HttpStatus } from './http-status.ts';
  * meaning, so the web app can show a message for each (ADR 0006).
  */
 export const problemCodes = [
+  'forbidden',
   'internal_error',
+  'invalid_patch',
   'invalid_request',
   'method_not_allowed',
   'not_found',
+  'public_name_taken',
   'rate_limited',
+  'unauthenticated',
   'unavailable',
+  'unsupported_media_type',
+  'unusable_invitation',
 ] as const;
 
 export type ProblemCode = (typeof problemCodes)[number];
@@ -30,9 +36,14 @@ interface ProblemType {
 
 /** The problem type behind each code. */
 export const problemTypes = {
+  forbidden: { status: HttpStatus.FORBIDDEN, title: 'Forbidden' },
   internal_error: {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
     title: 'Internal server error',
+  },
+  invalid_patch: {
+    status: HttpStatus.UNPROCESSABLE_CONTENT,
+    title: 'Invalid patch',
   },
   invalid_request: { status: HttpStatus.BAD_REQUEST, title: 'Invalid request' },
   method_not_allowed: {
@@ -40,23 +51,39 @@ export const problemTypes = {
     title: 'Method not allowed',
   },
   not_found: { status: HttpStatus.NOT_FOUND, title: 'Not found' },
+  public_name_taken: {
+    status: HttpStatus.CONFLICT,
+    title: 'Public name taken',
+  },
   rate_limited: {
     status: HttpStatus.TOO_MANY_REQUESTS,
     title: 'Too many requests',
+  },
+  unauthenticated: {
+    status: HttpStatus.UNAUTHORIZED,
+    title: 'Unauthenticated',
   },
   unavailable: {
     status: HttpStatus.SERVICE_UNAVAILABLE,
     title: 'Service unavailable',
   },
+  unsupported_media_type: {
+    status: HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+    title: 'Unsupported media type',
+  },
+  unusable_invitation: {
+    status: HttpStatus.UNPROCESSABLE_CONTENT,
+    title: 'Unusable invitation',
+  },
 } as const satisfies Record<ProblemCode, ProblemType>;
 
 /**
- * The statuses problems are sent with, one for each problem type, in ascending
- * order.
+ * The statuses problems are sent with, each once, though problem types may
+ * share one, in ascending order.
  */
-const problemStatuses = Object.values(problemTypes)
-  .map(({ status }) => status)
-  .toSorted((left, right) => left - right);
+const problemStatuses = [
+  ...new Set(Object.values(problemTypes).map(({ status }) => status)),
+].toSorted((left, right) => left - right);
 
 /** The problem type that the schema's examples show. */
 const exampleType = problemTypes.not_found;

@@ -1,6 +1,7 @@
 import { HttpStatus } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
+import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it, vi } from 'vitest';
 
 import { buildApp } from '../app.ts';
@@ -15,6 +16,7 @@ import {
   hasIntegration,
   keepReportsIn,
 } from '../lib/monitoring/testing.ts';
+import { buildAppWithAccounts } from '../testing/accounts.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
@@ -41,12 +43,16 @@ const app = await buildApp({
  * Each test fails with a message of its own, so it finds its own reports.
  */
 function failingRoute(path: string, message: string, status?: number): void {
-  app.get(path, { config: { cacheControl: 'no-store' } }, () => {
-    throw Object.assign(
-      new Error(message),
-      status === undefined ? {} : { statusCode: status },
-    );
-  });
+  app.get(
+    path,
+    { config: { access: 'public', cacheControl: 'no-store' } },
+    () => {
+      throw Object.assign(
+        new Error(message),
+        status === undefined ? {} : { statusCode: status },
+      );
+    },
+  );
 }
 
 failingRoute('/v1/broken', 'Broken on purpose.');
@@ -130,6 +136,26 @@ describe('error reports', () => {
   it('report an error sent on purpose', async () => {
     reportError(new Error('Sent on purpose.'));
     await expect(arrivedReportsOf('Sent on purpose.')).resolves.toHaveLength(1);
+  });
+});
+
+describe('error reports for a signed-in account', () => {
+  it('carry its id, never its address', async () => {
+    await using accounts = await buildAppWithAccounts({ database, graph });
+    accounts.app.get(
+      '/v1/broken-for-a-curator',
+      { config: { access: 'signed-in', cacheControl: 'no-store' } },
+      () => {
+        throw new Error('Broken for a curator.');
+      },
+    );
+    const curators = await accounts.app.listen({ host: '127.0.0.1', port: 0 });
+    const email = `${randomUUID()}@dubbddb.test`;
+    const { accountId, cookie } = await accounts.signIn({ email });
+    await fetch(`${curators}/v1/broken-for-a-curator`, { headers: { cookie } });
+    const [report] = await arrivedReportsOf('Broken for a curator.');
+    expect(report?.user).toStrictEqual({ id: accountId });
+    expect(JSON.stringify(report)).not.toContain(email);
   });
 });
 

@@ -16,6 +16,7 @@
   "type": "module",
   "scripts": {
     "api:dev": "pnpm --filter @dubbddb/api run dev",
+    "api:invite-admin": "pnpm --filter @dubbddb/api run invite-admin",
     "api:openapi": "pnpm --filter @dubbddb/api run openapi",
     "build": "turbo run build",
     "build-storybook": "turbo run build-storybook",

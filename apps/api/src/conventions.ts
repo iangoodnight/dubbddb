@@ -1,5 +1,6 @@
 import { HttpStatus, isSuccessful } from '@dubbddb/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
 
 import type { App } from './app.ts';
 import { sendProblem } from './problems.ts';
@@ -33,6 +34,12 @@ const methodOrder = [
   'OPTIONS',
 ] as const;
 
+/**
+ * The one patch format `PATCH` takes, JSON Merge Patch (RFC 7396), which
+ * `Accept-Patch` advertises (RFC 5789).
+ */
+export const mergePatchMediaType = 'application/merge-patch+json';
+
 /** The request headers a page from another origin may send. */
 const allowedRequestHeaders = 'Content-Type, If-Match, If-None-Match';
 
@@ -54,6 +61,13 @@ interface Route {
  *   a request whose If-None-Match matches it gets 304.
  * - A successful read gets its route's Cache-Control, and anything else gets
  *   `no-store`. A GET route without one is refused when it's added.
+ * - OPTIONS on a path that takes PATCH, and a PATCH of another type, which
+ *   gets 415, say in `Accept-Patch` that PATCH takes JSON Merge Patch.
+ * - A PATCH body of another type than JSON Merge Patch gets 415.
+ * - A PATCH body is a JSON Merge Patch for its route's object schema: one that
+ *   names a member the schema doesn't have, or sets one to `null` that `null`
+ *   doesn't clear, gets `422 invalid_patch`. A PATCH route without an object
+ *   schema is refused when it's added.
  */
 export function applyConventions(app: App): void {
   const routes = new Map<string, Route>();
@@ -69,6 +83,14 @@ export function applyConventions(app: App): void {
     if (methods.includes('GET') && route.config?.cacheControl === undefined) {
       throw new Error(
         `GET ${route.url} needs a cacheControl in its config (docs/conventions/http-api.md).`,
+      );
+    }
+    if (
+      methods.includes('PATCH') &&
+      !(route.schema?.body instanceof z.ZodObject)
+    ) {
+      throw new Error(
+        `PATCH ${route.url} needs an object schema for its body (docs/conventions/http-api.md).`,
       );
     }
     const known = routes.get(route.url) ?? {
@@ -132,9 +154,38 @@ export function applyConventions(app: App): void {
         );
   });
 
+  // Before the body's schema, which would answer a member it doesn't have or
+  // a `null` it refuses with `400 invalid_request`.
+  app.addHook('preValidation', async (request, reply) => {
+    const schema = request.routeOptions.schema?.body;
+    if (request.method !== 'PATCH' || !(schema instanceof z.ZodObject)) {
+      return undefined;
+    }
+    const mediaType = mediaTypeOf(request.headers['content-type']);
+    if (mediaType !== undefined && mediaType !== mergePatchMediaType) {
+      return sendProblem(
+        request,
+        reply,
+        'unsupported_media_type',
+        `PATCH takes ${mergePatchMediaType}, not ${mediaType}.`,
+      );
+    }
+    const refusal = patchRefusal(schema, request.body);
+    return refusal === undefined
+      ? undefined
+      : sendProblem(request, reply, 'invalid_patch', refusal);
+  });
+
   app.addHook('onSend', async (request, reply, payload) => {
     if (!reply.hasHeader('cache-control')) {
       void reply.header('cache-control', cacheControlOf(request, reply));
+    }
+    // A patch of another type learns the one the API takes (RFC 5789, 2.2).
+    if (
+      request.method === 'PATCH' &&
+      reply.statusCode === HttpStatus.UNSUPPORTED_MEDIA_TYPE
+    ) {
+      void reply.header('accept-patch', mergePatchMediaType);
     }
     if (
       isRead(request) &&
@@ -165,6 +216,10 @@ function answerOptions(
       .header('access-control-allow-methods', allowed.join(', '))
       .header('access-control-allow-headers', allowedRequestHeaders)
       .header('access-control-max-age', String(preflightMaxAge));
+  }
+  // A resource that takes PATCH says in what format (RFC 5789, 3.1).
+  if (allowed.includes('PATCH')) {
+    void reply.header('accept-patch', mergePatchMediaType);
   }
   return reply.code(HttpStatus.NO_CONTENT).send();
 }
@@ -239,6 +294,38 @@ function isNotModified(header: string | undefined, tag: string): boolean {
  */
 function isRead(request: FastifyRequest): boolean {
   return request.method === 'GET' || request.method === 'HEAD';
+}
+
+/** A Content-Type's media type, in lowercase, without its parameters. */
+function mediaTypeOf(contentType: string | undefined): string | undefined {
+  return contentType?.split(';', 1)[0]?.trim().toLowerCase();
+}
+
+/**
+ * Why `patch` can't apply to a resource whose members `schema` lists, or
+ * `undefined` when it can (RFC 7396): it names a member the resource doesn't
+ * have, or sets one to `null` that `null` doesn't clear. A body that isn't an
+ * object is left to the schema, which refuses it.
+ */
+function patchRefusal(
+  schema: z.ZodObject<Readonly<Record<string, z.ZodType>>>,
+  patch: unknown,
+): string | undefined {
+  if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) {
+    return undefined;
+  }
+  const members = new Map(Object.entries(schema.shape));
+  for (const [name, value] of Object.entries(patch)) {
+    const member = members.get(name);
+    if (member === undefined) {
+      return `The resource has no member ${name}.`;
+    }
+    // eslint-disable-next-line unicorn/no-null -- Whether null clears a member is whether its schema takes null.
+    if (value === null && !member.safeParse(null).success) {
+      return `${name} can't be cleared with null.`;
+    }
+  }
+  return undefined;
 }
 
 /** The path of a request URL, without its query. */

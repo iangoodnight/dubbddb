@@ -2,28 +2,54 @@ import { HttpStatus, problemSchema } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 import { afterAll, describe, expect, inject, it } from 'vitest';
+import { z } from 'zod';
 
 import { buildApp } from '../app.ts';
+import { buildAppWithAccounts, webOrigin } from '../testing/accounts.ts';
 import { healthCheckTimeout } from '../testing/support.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
-const webOrigin = 'http://localhost:5173';
-const app = await buildApp({
-  corsOrigins: [webOrigin],
+// With accounts, so the tests walk every route the API serves.
+const accounts = await buildAppWithAccounts({
   database,
   graph,
   healthCheckTimeout,
-  version: '0.0.0',
 });
+const { app } = accounts;
 const fixedCacheControl = 'public, max-age=60';
 // A public read whose body never changes, for the ETag tests.
-app.get('/v1/fixed', { config: { cacheControl: fixedCacheControl } }, () => ({
-  isFixed: true,
-}));
+app.get(
+  '/v1/fixed',
+  { config: { access: 'public', cacheControl: fixedCacheControl } },
+  () => ({
+    isFixed: true,
+  }),
+);
+
+// A resource to read and patch, with a member that `null` can't clear and one
+// it can.
+app.get(
+  '/v1/patchable',
+  { config: { access: 'public', cacheControl: 'no-store' } },
+  () => ({}),
+);
+app.patch(
+  '/v1/patchable',
+  {
+    config: { access: 'public' },
+    schema: {
+      body: z.strictObject({
+        name: z.string().optional(),
+        note: z.string().nullable().optional(),
+      }),
+    },
+  },
+  (request) => request.body,
+);
 
 afterAll(async () => {
-  await app.close();
+  await accounts[Symbol.asyncDispose]();
   await Promise.all([database.destroy(), graph.close()]);
 });
 
@@ -72,7 +98,10 @@ describe('every route', () => {
   it.each(routes)(
     '%s answers other methods with 405 and Allow',
     async (pattern, allowed) => {
-      const refused = everyMethod.filter((method) => !allowed.includes(method));
+      // HEAD's answer has no body, so a path without GET has a test below.
+      const refused = everyMethod.filter(
+        (method) => !allowed.includes(method) && method !== 'HEAD',
+      );
       await Promise.all(
         refused.map(async (method) => {
           const response = await app.inject({ method, url: pathFor(pattern) });
@@ -83,6 +112,19 @@ describe('every route', () => {
           });
         }),
       );
+    },
+  );
+
+  it.each(routes.filter(([, allowed]) => !allowed.includes('GET')))(
+    '%s answers HEAD with 405 and Allow, without a body',
+    async (pattern, allowed) => {
+      const response = await app.inject({
+        method: 'HEAD',
+        url: pathFor(pattern),
+      });
+      expect(response.statusCode).toBe(HttpStatus.METHOD_NOT_ALLOWED);
+      expect(response.headers.allow).toBe(allowed.join(', '));
+      expect(response.body).toBe('');
     },
   );
 
@@ -195,8 +237,82 @@ describe('a GET route', () => {
       graph,
       version: '0.0.0',
     });
-    expect(() => fresh.get('/v1/uncached', () => ({}))).toThrow(
-      /cacheControl/v,
+    expect(() =>
+      fresh.get('/v1/uncached', { config: { access: 'public' } }, () => ({})),
+    ).toThrow(/cacheControl/v);
+  });
+});
+
+describe('a PATCH route', () => {
+  it('needs an object schema for its body', async () => {
+    await using fresh = await buildApp({
+      corsOrigins: [],
+      database,
+      graph,
+      version: '0.0.0',
+    });
+    expect(() =>
+      fresh.patch(
+        '/v1/unschemed',
+        { config: { access: 'public' } },
+        () => ({}),
+      ),
+    ).toThrow(/object schema/v);
+  });
+});
+
+/** Sends `patch`, JSON text, to the resource as a JSON Merge Patch. */
+async function sendPatch(patch: string) {
+  return app.inject({
+    body: patch,
+    headers: { 'content-type': 'application/merge-patch+json' },
+    method: 'PATCH',
+    url: '/v1/patchable',
+  });
+}
+
+describe('Accept-Patch', () => {
+  it('names the merge patch on OPTIONS for a path that takes PATCH', async () => {
+    const patchable = await app.inject({
+      method: 'OPTIONS',
+      url: '/v1/patchable',
+    });
+    const fixed = await app.inject({ method: 'OPTIONS', url: '/v1/fixed' });
+    expect(patchable.headers['accept-patch']).toBe(
+      'application/merge-patch+json',
+    );
+    expect(fixed.headers['accept-patch']).toBeUndefined();
+  });
+
+  it('names it on the 415 for a patch of another type', async () => {
+    const response = await app.inject({
+      body: '{}',
+      headers: { 'content-type': 'application/json' },
+      method: 'PATCH',
+      url: '/v1/patchable',
+    });
+    expect(response.statusCode).toBe(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    expect(response.headers['accept-patch']).toBe(
+      'application/merge-patch+json',
     );
   });
+});
+
+describe('a merge patch', () => {
+  it.each(['{"title":"A member it lacks"}', '{"name":null}'])(
+    '%s is refused with invalid_patch',
+    async (patch) => {
+      const response = await sendPatch(patch);
+      expect(response.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
+      expect(problemSchema.parse(response.json()).code).toBe('invalid_patch');
+    },
+  );
+
+  it.each(['{}', '{"note":null}', '{"name":"A name"}'])(
+    '%s applies',
+    async (patch) => {
+      const response = await sendPatch(patch);
+      expect(response.statusCode).toBe(HttpStatus.OK);
+    },
+  );
 });

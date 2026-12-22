@@ -1,6 +1,8 @@
 # 0016. Better Auth in the API signs people in by GitHub, Discord, or an emailed code
 
-- Status: accepted
+- Status: accepted, its email provider, its rule that an account adds
+  sign-in by email on purpose, and its emailed invitations superseded
+  by [0024](0024-mail-codes-and-invitation-links.md)
 - Date: 2026-12-12
 
 ## Context

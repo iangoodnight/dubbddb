@@ -13,7 +13,11 @@ follows them without extra work.
 ## URLs
 
 - Resources live under `/v1`. `/health`, which monitors poll, sits
-  outside it.
+  outside it, and so do Better Auth's routes for signing in, under
+  `/auth`, which the OpenAPI document leaves out
+  ([ADR 0016](../decisions/0016-accounts-and-sign-in.md)). Each of
+  them is a route of the API's own, on its own method, so these rules
+  hold for them too.
 - Paths are nouns, collections are plural, and paths stay shallow:
   `/v1/people/{id}`, not a chain of parents.
 - Something that each resource has one of is a singular noun under it,
@@ -33,6 +37,11 @@ follows them without extra work.
   ([ADR 0006](../decisions/0006-internationalization.md)).
 - Dates and times are ISO 8601 strings in UTC.
 - A member with no value is left out rather than sent as `null`.
+- A request's body is `application/json`, or
+  `application/merge-patch+json` for `PATCH`. Any other type gets
+  `415 unsupported_media_type`, but at the two routes that finish
+  signing in with a provider, which take the form the web app's page
+  posts, `application/x-www-form-urlencoded`.
 
 ## Methods
 
@@ -41,11 +50,45 @@ follows them without extra work.
 - A method that a path doesn't support gets `405`, with `Allow`.
 - `PATCH` accepts JSON Merge Patch (`application/merge-patch+json`)
   only, advertises it in `Accept-Patch`, and answers anything else
-  with `415`. In a patch, `null` clears a nullable member. `null` for
-  a required member, or a member the resource doesn't have, is a
-  `422`.
+  with `415`. In a patch, `null` clears a nullable member, and an
+  empty patch changes nothing. `null` for a member that `null` doesn't
+  clear, or a member the resource doesn't have, is
+  `422 invalid_patch`. The route's body schema says which members a
+  patch may name, and which `null` clears, so `PATCH` routes check
+  this without code of their own.
 - Work that isn't idempotent is a `POST` to a noun, such as
   `/v1/auth/password-reset`. `DELETE` carries no content.
+- A `GET` or `HEAD` never makes or changes anything. Signing in with a
+  provider, which makes a session, finishes on a `POST` from the web
+  app's page, which answers `303 See Other` with the page that shows
+  how it went
+  ([ADR 0025](../decisions/0025-a-provider-sends-people-back-to-a-page-that-posts.md)).
+- Each write answers with the status RFC 9110 gives it. A `PUT` that
+  makes its target, such as an account's first agreement to the
+  license, answers `201`, and one that replaces it `200` with the
+  result, or `204`. A `POST` that makes a resource answers `201`, with
+  the new resource in `Location`. A `DELETE` of something that isn't
+  there answers `404`.
+
+## Access
+
+Every route declares who may use it, as `config.access`: `public`,
+`signed-in`, or a permission that some roles have, such as
+`{ invitation: ['create'] }`
+([ADR 0016](../decisions/0016-accounts-and-sign-in.md)). The API
+refuses to start with a route that declares none, and the tests walk
+every route's access.
+
+- A request to a route that needs an account, without a session, gets
+  `401 unauthenticated`, with
+  `WWW-Authenticate: Cookie realm="dubbddb", cookie-name="…"`, which
+  names the session cookie.
+- A signed-in account whose role lacks the route's permission gets
+  `403 forbidden`.
+- The access check runs before the body is read, so a request that may
+  not use a route learns that first, whatever it sent.
+- Better Auth's routes are public, and refuse a request themselves. A
+  `401` from one carries the same challenge.
 
 ## Caching
 
@@ -83,14 +126,20 @@ members:
 `title` and `detail` are English and meant for developers. The web app
 shows its own message for each `code`. The problem types so far:
 
-| `code`               | Status | When                                                                  |
-| -------------------- | ------ | --------------------------------------------------------------------- |
-| `invalid_request`    | 400    | The request fails its schema, or is malformed in another way          |
-| `not_found`          | 404    | No route matches the path, or nothing has the id in it                |
-| `method_not_allowed` | 405    | The path doesn't answer the method. `Allow` lists the ones it does.   |
-| `rate_limited`       | 429    | The client has used its rate limit. `Retry-After` says when to retry. |
-| `internal_error`     | 500    | Something unexpected failed. Its message stays in the logs.           |
-| `unavailable`        | 503    | The API is shedding load. `Retry-After` says when to retry.           |
+| `code`                   | Status | When                                                                                |
+| ------------------------ | ------ | ----------------------------------------------------------------------------------- |
+| `invalid_request`        | 400    | The request fails its schema, or is malformed in another way                        |
+| `unauthenticated`        | 401    | The route needs an account, and the request brings no session                       |
+| `forbidden`              | 403    | The account's role doesn't allow it, or a write comes from another site             |
+| `not_found`              | 404    | No route matches the path, or nothing has the id in it                              |
+| `method_not_allowed`     | 405    | The path doesn't answer the method. `Allow` lists the ones it does.                 |
+| `public_name_taken`      | 409    | Another account has the public name, whatever its case                              |
+| `unsupported_media_type` | 415    | The body isn't JSON, or a `PATCH` body isn't a merge patch                          |
+| `invalid_patch`          | 422    | A merge patch names a member the resource doesn't have, or clears one that can't be |
+| `unusable_invitation`    | 422    | The invitation's token was used, revoked, or has expired, or never named one        |
+| `rate_limited`           | 429    | The client has used its rate limit. `Retry-After` says when to retry.               |
+| `internal_error`         | 500    | Something unexpected failed. Its message stays in the logs.                         |
+| `unavailable`            | 503    | The API is shedding load. `Retry-After` says when to retry.                         |
 
 `@dubbddb/contracts` holds the codes, with each one's status and
 title. A new kind of problem adds a code there and a row here.
@@ -135,14 +184,30 @@ so does the pre-commit hook when the document changes.
 
 ## Cross-origin requests
 
-Pages from the origins in `CORS_ORIGINS` may call the API. A preflight
-learns the path's methods and the request headers `Content-Type`,
-`If-Match`, and `If-None-Match`, and the browser may reuse it for ten
-minutes. Responses expose `ETag` and `Retry-After` to those pages.
+Pages from the origins in `CORS_ORIGINS` may call the API, with
+credentials, so the session cookie goes with their requests. A
+preflight learns the path's methods and the request headers
+`Content-Type`, `If-Match`, and `If-None-Match`, and the browser may
+reuse it for ten minutes. Responses expose `ETag`, `Retry-After`, and
+`X-Retry-After`, which Better Auth's limits send, to those pages.
+
+A write, any method but `GET`, `HEAD`, and `OPTIONS`, from a page on
+another site gets `403 forbidden`, as Go's
+`http.CrossOriginProtection` decides: its `Origin` isn't one of
+`CORS_ORIGINS`, or it sends no `Origin` and a `Sec-Fetch-Site` of
+`same-site` or `cross-site`. A request with neither header comes from
+no browser, and passes
+([ADR 0016](../decisions/0016-accounts-and-sign-in.md)).
 
 ## Limits
 
 - Each client may make 300 requests a minute. `/health` is exempt.
+- Signing in, and asking for a sign-in code, allow 3 requests a minute
+  from each address, and Better Auth's other routes 100. Each email
+  address may be sent 3 codes in 10 minutes, whoever asks. These
+  counts live in Postgres, so every API machine shares them, and each
+  is deleted once its window has passed. A `429` from one of them
+  carries `Retry-After`, as the API's own does.
 - When the event loop falls behind, the API sheds load with
   `503 unavailable` until it catches up.
 

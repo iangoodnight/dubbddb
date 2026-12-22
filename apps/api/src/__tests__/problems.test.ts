@@ -74,7 +74,7 @@ describe('problem details', () => {
         app.get(
           '/v1/things/:id',
           {
-            config: { cacheControl: 'no-store' },
+            config: { access: 'public', cacheControl: 'no-store' },
             schema: { params: z.object({ id: z.uuid() }) },
           },
           () => ({}),
@@ -100,7 +100,7 @@ describe('problem details', () => {
         app.get(
           '/v1/things/:id',
           {
-            config: { cacheControl: 'no-store' },
+            config: { access: 'public', cacheControl: 'no-store' },
             schema: {
               params: z.object({ id: z.uuid() }),
               response: { ...problemResponses },
@@ -133,9 +133,13 @@ describe('problem details', () => {
   it('keep the message of an unexpected error out of the response', async () => {
     await withApp(
       (app) => {
-        app.get('/v1/broken', { config: { cacheControl: 'no-store' } }, () => {
-          throw new Error('postgresql://user:password@db.internal');
-        });
+        app.get(
+          '/v1/broken',
+          { config: { access: 'public', cacheControl: 'no-store' } },
+          () => {
+            throw new Error('postgresql://user:password@db.internal');
+          },
+        );
       },
       async (app) => {
         const response = await app.inject({ method: 'GET', url: '/v1/broken' });
@@ -153,7 +157,7 @@ describe('problem details', () => {
       (app) => {
         app.get(
           '/v1/counted',
-          { config: { cacheControl: 'no-store' } },
+          { config: { access: 'public', cacheControl: 'no-store' } },
           () => ({}),
         );
       },
