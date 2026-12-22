@@ -64,6 +64,16 @@ export interface MonitoringOptions {
   readonly transport?: Sentry.NodeOptions['transport'];
 }
 
+/** What a report carries beside its error. */
+export interface ReportDetails {
+  /**
+   * Short values that Sentry indexes, so that its issues can be searched and
+   * filtered by them, such as the task of a graph job that failed. They name
+   * things, never hold what a reader sent.
+   */
+  readonly tags?: Readonly<Record<string, string>>;
+}
+
 /**
  * The release's name in Sentry: the version, and the commit when known, as
  * `0.1.0+<commit>`.
@@ -76,11 +86,18 @@ export function releaseName(
 }
 
 /**
- * Reports `error` to Sentry, as the test error that rehearses the setup does.
- * Does nothing unless monitoring started.
+ * Reports `error` to Sentry, with `details`, as a graph job that fails and the
+ * test error that rehearses the setup do. Does nothing unless monitoring
+ * started.
  */
-export function reportError(error: unknown): void {
-  Sentry.captureException(error);
+export function reportError(
+  error: unknown,
+  { tags }: ReportDetails = {},
+): void {
+  Sentry.captureException(
+    error,
+    tags === undefined ? {} : { tags: { ...tags } },
+  );
 }
 
 /**

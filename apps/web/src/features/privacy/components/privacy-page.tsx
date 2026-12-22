@@ -11,7 +11,7 @@ import { getLocale } from '../../../lib/paraglide/runtime.js';
 export const privacyAddress = 'privacy@dubbddb.com';
 
 /** The day the policy's text last changed, as an ISO 8601 date. */
-export const lastChanged = '2026-12-18';
+export const lastChanged = '2026-12-21';
 
 /** The policy's history: every commit that changed its text. */
 export const policyHistory =
