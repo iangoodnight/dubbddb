@@ -10,6 +10,7 @@ import { getFromApi } from '../api-client.ts';
 // Start's compiler builds an isomorphic function for the browser from its
 // client implementation alone. Without the compiler, the function runs the
 // server's, so this file stands in for the browser's build.
+// eslint-disable-next-line vitest/prefer-import-in-mock -- The stand-in builds only the chain getFromApi calls, server() then client(), where the typed form asks for the whole of createIsomorphicFn's type.
 vi.mock('@tanstack/react-start', () => ({
   createIsomorphicFn: () => ({
     server: () => ({
@@ -18,7 +19,9 @@ vi.mock('@tanstack/react-start', () => ({
   }),
 }));
 
-vi.mock('@tanstack/react-start/server', () => ({ getRequestHeader: vi.fn() }));
+vi.mock(import('@tanstack/react-start/server'), () => ({
+  getRequestHeader: vi.fn<typeof getRequestHeader>(),
+}));
 
 // As long as `openssl rand -base64 32` prints.
 const forwardingSecret = 'k7Vq0mXr2b9wE4tY6uI8oP1aS3dF5gH7jK9lZ2xC4v0=';

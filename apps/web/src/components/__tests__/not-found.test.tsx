@@ -8,15 +8,16 @@ import { NotFound } from '../not-found.tsx';
 describe('the not-found page', () => {
   it('says so in its main heading', async () => {
     renderPage(<NotFound />);
-    expect(await screen.findByRole('main')).toContainElement(
+    const main = await screen.findByRole('main');
+    expect(main).toContainElement(
       screen.getByRole('heading', { level: 1, name: m.notFoundTitle() }),
     );
   });
 
   it('links to the home page', async () => {
     renderPage(<NotFound />);
-    expect(
-      await screen.findByRole('link', { name: m.notFoundHomeLink() }),
-    ).toHaveAttribute('href', '/');
+    await expect(
+      screen.findByRole('link', { name: m.notFoundHomeLink() }),
+    ).resolves.toHaveAttribute('href', '/');
   });
 });

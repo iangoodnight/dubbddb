@@ -72,12 +72,12 @@ async function queueFailingJob(payload: unknown, key: string): Promise<void> {
  */
 const commitDelay = 100_000;
 
-afterAll(async () => {
-  await Promise.all([database.destroy(), graph.close()]);
-});
-
 beforeEach(async () => {
   await reset(context);
+});
+
+afterAll(async () => {
+  await Promise.all([database.destroy(), graph.close()]);
 });
 
 /**

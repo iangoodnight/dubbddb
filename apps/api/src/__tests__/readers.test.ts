@@ -67,9 +67,13 @@ async function withApp(
 describe('the rate limit', () => {
   it("counts readers apart by the proxy's header", async () => {
     await withApp({ clientAddressHeader: flyClientIp }, async (send) => {
-      expect(await send({ [flyClientIp]: firstReader })).toBe(HttpStatus.OK);
-      expect(await send({ [flyClientIp]: secondReader })).toBe(HttpStatus.OK);
-      expect(await send({ [flyClientIp]: firstReader })).toBe(
+      await expect(send({ [flyClientIp]: firstReader })).resolves.toBe(
+        HttpStatus.OK,
+      );
+      await expect(send({ [flyClientIp]: secondReader })).resolves.toBe(
+        HttpStatus.OK,
+      );
+      await expect(send({ [flyClientIp]: firstReader })).resolves.toBe(
         HttpStatus.TOO_MANY_REQUESTS,
       );
     });
@@ -84,14 +88,18 @@ describe('the rate limit', () => {
           [readerHeaders.address]: reader,
           [readerHeaders.secret]: forwardingSecret,
         });
-        expect(await send(forReader(firstReader))).toBe(HttpStatus.OK);
-        expect(await send(forReader(secondReader))).toBe(HttpStatus.OK);
+        await expect(send(forReader(firstReader))).resolves.toBe(HttpStatus.OK);
+        await expect(send(forReader(secondReader))).resolves.toBe(
+          HttpStatus.OK,
+        );
         // The same reader, calling the API from the browser.
-        expect(await send({ [flyClientIp]: firstReader })).toBe(
+        await expect(send({ [flyClientIp]: firstReader })).resolves.toBe(
           HttpStatus.TOO_MANY_REQUESTS,
         );
         // The web server's own address hasn't been counted yet.
-        expect(await send({ [flyClientIp]: webServer })).toBe(HttpStatus.OK);
+        await expect(send({ [flyClientIp]: webServer })).resolves.toBe(
+          HttpStatus.OK,
+        );
       },
     );
   });
@@ -106,12 +114,16 @@ describe('the rate limit', () => {
           [readerHeaders.secret]: secret,
         });
         const nearlyTheSecret = forwardingSecret.slice(1);
-        expect(await send(passedAlong('not-the-secret'))).toBe(HttpStatus.OK);
+        await expect(send(passedAlong('not-the-secret'))).resolves.toBe(
+          HttpStatus.OK,
+        );
         // Counted as the web server, which has used its one request.
-        expect(await send(passedAlong(nearlyTheSecret))).toBe(
+        await expect(send(passedAlong(nearlyTheSecret))).resolves.toBe(
           HttpStatus.TOO_MANY_REQUESTS,
         );
-        expect(await send({ [flyClientIp]: firstReader })).toBe(HttpStatus.OK);
+        await expect(send({ [flyClientIp]: firstReader })).resolves.toBe(
+          HttpStatus.OK,
+        );
       },
     );
   });
@@ -123,16 +135,18 @@ describe('the rate limit', () => {
         [readerHeaders.address]: firstReader,
         [readerHeaders.secret]: forwardingSecret,
       };
-      expect(await send(headers)).toBe(HttpStatus.OK);
-      expect(await send(headers)).toBe(HttpStatus.TOO_MANY_REQUESTS);
+      await expect(send(headers)).resolves.toBe(HttpStatus.OK);
+      await expect(send(headers)).resolves.toBe(HttpStatus.TOO_MANY_REQUESTS);
     });
   });
 
   it("ignores a header that doesn't hold an address", async () => {
     await withApp({ clientAddressHeader: flyClientIp }, async (send) => {
-      expect(await send({ [flyClientIp]: 'unknown' })).toBe(HttpStatus.OK);
+      await expect(send({ [flyClientIp]: 'unknown' })).resolves.toBe(
+        HttpStatus.OK,
+      );
       // Both fall back to the address the request came from.
-      expect(await send({ [flyClientIp]: 'unknown, too' })).toBe(
+      await expect(send({ [flyClientIp]: 'unknown, too' })).resolves.toBe(
         HttpStatus.TOO_MANY_REQUESTS,
       );
     });
@@ -140,8 +154,10 @@ describe('the rate limit', () => {
 
   it('counts the connection without a header setting', async () => {
     await withApp({}, async (send) => {
-      expect(await send({ [flyClientIp]: firstReader })).toBe(HttpStatus.OK);
-      expect(await send({ [flyClientIp]: secondReader })).toBe(
+      await expect(send({ [flyClientIp]: firstReader })).resolves.toBe(
+        HttpStatus.OK,
+      );
+      await expect(send({ [flyClientIp]: secondReader })).resolves.toBe(
         HttpStatus.TOO_MANY_REQUESTS,
       );
     });

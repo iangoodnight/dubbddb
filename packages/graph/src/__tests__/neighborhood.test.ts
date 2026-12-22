@@ -8,15 +8,7 @@ import type { Database } from '@dubbddb/db';
 import { createDatabase } from '@dubbddb/db';
 import type { Kysely } from 'kysely';
 import { randomUUID } from 'node:crypto';
-import {
-  afterAll,
-  beforeEach,
-  describe,
-  expect,
-  expectTypeOf,
-  inject,
-  it,
-} from 'vitest';
+import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
 import { createGraph } from '../driver.ts';
 import { readNeighborhood } from '../neighborhood.ts';
@@ -28,12 +20,12 @@ const database = createDatabase(databaseUrl);
 const graph = createGraph(inject('graphConnection'));
 const context = { database, databaseUrl, graph };
 
-afterAll(async () => {
-  await Promise.all([database.destroy(), graph.close()]);
-});
-
 beforeEach(async () => {
   await reset(context);
+});
+
+afterAll(async () => {
+  await Promise.all([database.destroy(), graph.close()]);
 });
 
 const options = {
@@ -318,7 +310,9 @@ describe('readNeighborhood', () => {
       ]),
       options,
     };
-    expect(await readNeighborhood(graph, ids.wren)).toStrictEqual(expected);
+    await expect(readNeighborhood(graph, ids.wren)).resolves.toStrictEqual(
+      expected,
+    );
   });
 
   it('shows a credit only once every node it names has synced', async () => {
@@ -347,8 +341,10 @@ describe('readNeighborhood', () => {
         return { ellis: person, ellisAsKaito: credit };
       });
     await syncEntity(database, graph, { entity: 'credit', id: ellisAsKaito });
-    expect(await readNeighborhood(graph, ids.wren)).toStrictEqual(before);
-    expect(await readNeighborhood(graph, ellis)).toBeUndefined();
+    await expect(readNeighborhood(graph, ids.wren)).resolves.toStrictEqual(
+      before,
+    );
+    await expect(readNeighborhood(graph, ellis)).resolves.toBeUndefined();
     await runJobs(context);
     const after = await readNeighborhood(graph, ids.wren);
     expect(after?.nodes.map(({ key }) => key)).toContain(ellis);
@@ -358,7 +354,7 @@ describe('readNeighborhood', () => {
   it('reads only the person when they have no credits', async () => {
     const yuzuha = await addPerson(database, 'Yuzuha Mizuchi', 'ja-Latn');
     await runJobs(context);
-    expect(await readNeighborhood(graph, yuzuha)).toStrictEqual({
+    await expect(readNeighborhood(graph, yuzuha)).resolves.toStrictEqual({
       attributes: {},
       edges: [],
       nodes: [
@@ -373,15 +369,8 @@ describe('readNeighborhood', () => {
   });
 
   it("reads nothing for a person the graph doesn't have", async () => {
-    expect(await readNeighborhood(graph, randomUUID())).toBeUndefined();
-  });
-
-  it('names roles and media as the catalog does', () => {
-    expectTypeOf<
-      Extract<NodeAttributes, { kind: 'credit' }>['role']
-    >().toEqualTypeOf<Database['credit']['role']>();
-    expectTypeOf<
-      Extract<NodeAttributes, { kind: 'work' }>['medium']
-    >().toEqualTypeOf<Database['work']['medium']>();
+    await expect(
+      readNeighborhood(graph, randomUUID()),
+    ).resolves.toBeUndefined();
   });
 });

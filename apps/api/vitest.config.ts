@@ -23,6 +23,9 @@ export default defineConfig({
         statements: 99,
       },
     },
+    // A test that asserts nothing while it runs fails, so an expect in a
+    // callback that never ran can't pass unnoticed.
+    expect: { requireAssertions: true },
     // One Postgres and one Neo4j container serve the whole run. They take a
     // while to start, longer the first time, when Docker pulls the images.
     globalSetup: ['src/testing/global-setup.ts'],

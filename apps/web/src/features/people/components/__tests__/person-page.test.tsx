@@ -7,7 +7,7 @@ import { renderPage } from '../../../../testing/render.tsx';
 import { PersonPage } from '../person-page.tsx';
 
 // Sigma draws with WebGL, which jsdom lacks, so a stand-in takes its place.
-vi.mock('../neighborhood-graph.tsx', () => ({
+vi.mock(import('../neighborhood-graph.tsx'), () => ({
   NeighborhoodGraph: () => <p>The graph</p>,
 }));
 
@@ -23,7 +23,9 @@ describe('the person page', () => {
 
   it('lists their other names, each in its language', async () => {
     renderPage(<PersonPage neighborhood={wrenNeighborhood} person={wren} />);
-    expect(await screen.findByText(m.personOtherNames())).toBeInTheDocument();
+    await expect(
+      screen.findByText(m.personOtherNames()),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText('レン・キャロウェイ')).toHaveAttribute(
       'lang',
       'ja',
@@ -79,9 +81,9 @@ describe('the person page', () => {
 
   it('says when a production credits the person under another name', async () => {
     renderPage(<PersonPage neighborhood={wrenNeighborhood} person={wren} />);
-    expect(
-      await screen.findByText(m.creditCreditedAs({ name: 'W. Calloway' })),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(m.creditCreditedAs({ name: 'W. Calloway' })),
+    ).resolves.toBeInTheDocument();
   });
 
   it('says so when the catalog has no roles for them', async () => {
@@ -91,15 +93,17 @@ describe('the person page', () => {
       nodes: wrenNeighborhood.nodes.filter(({ key }) => key === ids.wren),
     };
     renderPage(<PersonPage neighborhood={alone} person={wren} />);
-    expect(await screen.findByText(m.personNoRoles())).toBeInTheDocument();
+    await expect(
+      screen.findByText(m.personNoRoles()),
+    ).resolves.toBeInTheDocument();
     expect(screen.queryByRole('img')).toBeNull();
   });
 
   it('links everyone else in the tables to their own page', async () => {
     renderPage(<PersonPage neighborhood={wrenNeighborhood} person={wren} />);
-    expect(
-      await screen.findByRole('link', { name: 'Ada Lindqvist' }),
-    ).toHaveAttribute('href', `/people/${ids.ada}`);
+    await expect(
+      screen.findByRole('link', { name: 'Ada Lindqvist' }),
+    ).resolves.toHaveAttribute('href', `/people/${ids.ada}`);
     expect(screen.getByRole('link', { name: 'Mika Haruno' })).toHaveAttribute(
       'lang',
       'ja-Latn',
@@ -109,10 +113,10 @@ describe('the person page', () => {
 
   it('draws the graph of their roles', async () => {
     renderPage(<PersonPage neighborhood={wrenNeighborhood} person={wren} />);
-    expect(
-      await screen.findByRole('img', {
+    await expect(
+      screen.findByRole('img', {
         name: m.graphLabel({ name: 'Wren Calloway' }),
       }),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
   });
 });
