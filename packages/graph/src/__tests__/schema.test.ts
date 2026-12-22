@@ -6,12 +6,12 @@ import { applySchema, nodeLabels } from '../schema.ts';
 
 const graph = createGraph(inject('graphConnection'));
 
-afterAll(async () => {
-  await graph.close();
-});
-
 beforeEach(async () => {
   await graph.executeQuery('match (node) detach delete node');
+});
+
+afterAll(async () => {
+  await graph.close();
 });
 
 describe('applySchema', () => {

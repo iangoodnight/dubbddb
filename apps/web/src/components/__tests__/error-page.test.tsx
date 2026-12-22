@@ -8,7 +8,9 @@ import { m } from '../../lib/paraglide/messages.js';
 import { renderPage } from '../../testing/render.tsx';
 import { ErrorPage } from '../error-page.tsx';
 
-vi.mock('../../lib/monitoring/browser.ts', () => ({ reportError: vi.fn() }));
+vi.mock(import('../../lib/monitoring/browser.ts'), () => ({
+  reportError: vi.fn<typeof reportError>(),
+}));
 
 function problem(code: ProblemCode): ApiError {
   const details: Problem = {
@@ -24,7 +26,8 @@ function problem(code: ProblemCode): ApiError {
 describe('the error page', () => {
   it("says what went wrong in the reader's language", async () => {
     renderPage(<ErrorPage error={problem('unavailable')} />);
-    expect(await screen.findByRole('main')).toContainElement(
+    const main = await screen.findByRole('main');
+    expect(main).toContainElement(
       screen.getByRole('heading', { level: 1, name: m.errorTitle() }),
     );
     expect(screen.getByText(m.problemUnavailable())).toBeInTheDocument();

@@ -65,11 +65,11 @@ describe("a person's neighborhood graph", () => {
   it('draws every node and edge of the neighborhood', async () => {
     renderGraph();
     const { edges, nodes } = wrenNeighborhood;
-    expect(
-      await screen.findByText(
+    await expect(
+      screen.findByText(
         `${String(nodes.length)} nodes, ${String(edges.length)} edges`,
       ),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
   });
 
   it('lets the reader click every other person, and no one else', async () => {

@@ -8,7 +8,8 @@ import { SiteFooter } from '../site-footer.tsx';
 describe('the site footer', () => {
   it('links to the privacy policy', async () => {
     renderPage(<SiteFooter />);
-    expect(await screen.findByRole('contentinfo')).toContainElement(
+    const footer = await screen.findByRole('contentinfo');
+    expect(footer).toContainElement(
       screen.getByRole('link', { name: m.footerPrivacy() }),
     );
     expect(

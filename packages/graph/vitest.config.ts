@@ -17,6 +17,9 @@ export default defineConfig({
         statements: 97,
       },
     },
+    // A test that asserts nothing while it runs fails, so an expect in a
+    // callback that never ran can't pass unnoticed.
+    expect: { requireAssertions: true },
     // The test files share one Neo4j and one Postgres, and both clear the
     // graph between tests. Neo4j Community has a single user database, so the
     // files can't each have their own; they run one at a time instead.

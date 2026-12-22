@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ShutdownLogger } from '../shutdown.ts';
 import { closeOnExit } from '../shutdown.ts';
 
 /** What close-with-grace calls when the process is asked to stop. */
@@ -13,6 +14,7 @@ type Handler = (event: {
 const standIn = vi.hoisted(() =>
   vi.fn<(options: unknown, handler: Handler) => void>(),
 );
+// eslint-disable-next-line vitest/prefer-import-in-mock -- close-with-grace's default export has overloads, which the typed form asks the stand-in to take on, and a stand-in with one signature can't.
 vi.mock('close-with-grace', () => ({ default: standIn }));
 
 const delay = 1_000;
@@ -22,7 +24,7 @@ const delay = 1_000;
  * close-with-grace.
  */
 function install(close: (error: Error | undefined) => Promise<void>): Handler {
-  const logger = { error: vi.fn() };
+  const logger = { error: vi.fn<ShutdownLogger['error']>() };
   closeOnExit({ delay, logger }, close);
   const call = standIn.mock.lastCall;
   if (call === undefined) {

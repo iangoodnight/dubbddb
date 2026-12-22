@@ -10,7 +10,7 @@ import { GraphSection } from '../graph-section.tsx';
 
 // Sigma draws with WebGL, which jsdom lacks, so a stand-in takes its place.
 // The end-to-end test draws the real graph in a browser.
-vi.mock('../neighborhood-graph.tsx', () => ({
+vi.mock(import('../neighborhood-graph.tsx'), () => ({
   NeighborhoodGraph: ({ personId }: { readonly personId: string }) => (
     <p>{`The graph around ${personId}`}</p>
   ),
@@ -29,11 +29,11 @@ function renderSection() {
 describe('the graph section', () => {
   it('is one image for screen readers, named for the person', async () => {
     renderSection();
-    expect(
-      await screen.findByRole('img', {
+    await expect(
+      screen.findByRole('img', {
         name: m.graphLabel({ name: 'Wren Calloway' }),
       }),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
   });
 
   it('renders a placeholder on the server, where there is no WebGL', () => {
@@ -52,9 +52,9 @@ describe('the graph section', () => {
 
   it('draws the graph in the browser', async () => {
     renderSection();
-    expect(
-      await screen.findByText(`The graph around ${ids.wren}`),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(`The graph around ${ids.wren}`),
+    ).resolves.toBeInTheDocument();
   });
 
   it('has a legend for each kind of node', async () => {

@@ -18,9 +18,9 @@ vi.mock(import('@sentry/tanstackstart-react'), async (importOriginal) => {
   const sentry = await importOriginal();
   return {
     ...sentry,
-    captureException: vi.fn(),
-    httpIntegration: vi.fn(sentry.httpIntegration),
-    init: vi.fn(),
+    captureException: vi.fn<typeof captureException>(),
+    httpIntegration: vi.fn<typeof httpIntegration>(sentry.httpIntegration),
+    init: vi.fn<typeof init>(),
   };
 });
 
