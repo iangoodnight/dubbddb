@@ -81,7 +81,41 @@ Once, in this order.
 
    Run it again to change the secret, and deploy both apps.
 
-6. Give each app its hostname. Ask Fly for the certificates, and list
+6. Give the API what accounts need
+   ([ADR 0016](../decisions/0016-accounts-and-sign-in.md) and
+   [ADR 0024](../decisions/0024-mail-codes-and-invitation-links.md)).
+   `infra/fly/staging/api.toml` names the rest, and the API won't
+   start without these:
+
+   - The secret that signs sessions. Only the API uses it, so it needs
+     no copy in a password manager. Changing it signs everyone out.
+   - An SMTP token for `no-reply@dubbddb.com`, one of dubbddb.com's
+     addresses in Proton Mail. In Proton Mail's settings for IMAP and
+     SMTP, generate a token for that address, named for staging:
+     Proton shows it once, and each environment has its own, so one
+     can be revoked alone.
+   - An OAuth app at GitHub and one at Discord, staging's own, calling
+     back to `https://api.staging.dubbddb.com/auth/callback/github`,
+     or `/auth/callback/discord`, as
+     [the local recipe](local-development.md#accounts) describes. Give
+     each one's id and secret.
+
+   ```sh
+   secret="$(openssl rand -base64 32)"
+   printf 'AUTH_SECRET=%s\n' "$secret" |
+     fly secrets import --stage --app dubbddb-staging-api
+   unset secret
+   for name in SMTP_PASSWORD GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET \
+     DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET; do
+     printf '%s: ' "$name"
+     read -rs value
+     printf '\n%s=%s\n' "$name" "$value" |
+       fly secrets import --stage --app dubbddb-staging-api
+   done
+   unset value
+   ```
+
+7. Give each app its hostname. Ask Fly for the certificates, and list
    each app's addresses:
 
    ```sh
@@ -97,7 +131,7 @@ Once, in this order.
    Fly issues the certificates once the records resolve, which
    `fly certs check <hostname> --app <app>` reports.
 
-7. In the repository's settings on GitHub, under **Environments**,
+8. In the repository's settings on GitHub, under **Environments**,
    create `staging`, and limit its deployment branches to `main`. Add
    a deploy token for each app as an environment secret. Each token
    goes straight from `fly` to `gh`, and lasts a year:
@@ -109,8 +143,9 @@ Once, in this order.
      gh secret set FLY_DEPLOY_TOKEN_WEB --env staging
    ```
 
-8. Deploy the API and the web app, by pushing to `main` or by hand, as
-   the next section shows. Then load the fixtures.
+9. Deploy the API and the web app, by pushing to `main` or by hand, as
+   the next section shows. Then load the fixtures, and invite the
+   first admin.
 
 ## Deploying
 
@@ -167,6 +202,24 @@ graph fills within seconds. A person's page is then at
 `https://staging.dubbddb.com/people/<id>`, with an id from the
 `person` table. To replace what's there, add `--reset`; it empties the
 tables without queueing jobs, so rebuild the graph afterward.
+
+## Accounts
+
+The first admin comes from an invitation made on an API machine, which
+prints a link that makes one admin account within a day:
+
+```sh
+fly ssh console --app dubbddb-staging-api --process-group api \
+  --command 'node apps/api/scripts/invite-admin.ts'
+```
+
+Open the link, and sign in with a code or a provider. That admin
+invites the rest from the web app. Run it again if every admin's
+access is lost. Staging's email goes out through Proton as
+production's does, from the same address, so its messages join
+production's in the address's sent mail, which
+[production's recipe](production.md#sent-mail) empties every four
+weeks.
 
 ## Neo4j
 

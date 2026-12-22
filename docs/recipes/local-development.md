@@ -87,6 +87,11 @@ a time even when several workers are running. A job copies its row as
 it is when the job runs, so the graph ends up matching Postgres
 whatever order the jobs run in.
 
+While it runs, the worker also deletes, every minute, what accounts no
+longer need: sessions and sign-in codes past their end, invitations
+that expired unused, and each count of requests once the window it
+limits has passed.
+
 ## Rebuilding the graph
 
 `pnpm graph:rebuild` deletes everything in Neo4j and copies every row
@@ -120,6 +125,33 @@ every route follows.
 changing a route or a schema in `@dubbddb/contracts`,
 `pnpm api:openapi` regenerates it, without either database. A test
 fails until it's current, and `pnpm lint` checks it with Redocly CLI.
+
+## Accounts
+
+The API serves accounts with the Accounts lines of `.env.example`: its
+own address, the secret that signs sessions, who may sign up, and
+where email goes. It won't start without them, so copy any that `.env`
+lacks. `API_URL` and `VITE_API_URL` name the same host, `localhost`,
+so the browser sends the session cookie with the web app's calls
+([ADR 0016](../decisions/0016-accounts-and-sign-in.md)).
+
+Sign-in codes, like all of the API's email, go to Mailpit, whose page
+at [http://localhost:8025](http://localhost:8025) shows each message
+as it arrives. During the beta, a first sign-in needs an invitation.
+`pnpm api:invite-admin` prints a link to the web app's invitation page
+that makes one admin account within a day, and that admin can invite
+others.
+
+Signing in with GitHub or Discord needs an OAuth app of your own at
+each, calling back to `http://localhost:3000/auth/callback/github`, or
+`/auth/callback/discord`, and asking for the account's email address.
+Make one under
+[GitHub's developer settings](https://github.com/settings/developers)
+or in
+[Discord's developer portal](https://discord.com/developers/applications),
+and put its id and secret in `.env` as `GITHUB_CLIENT_ID` and
+`GITHUB_CLIENT_SECRET`, or `DISCORD_CLIENT_ID` and
+`DISCORD_CLIENT_SECRET`. Without them, sign in with a code.
 
 ## The web app
 

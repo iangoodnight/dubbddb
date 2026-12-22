@@ -87,7 +87,41 @@ load the fixtures there.
    unset secret
    ```
 
-7. Give each app its addresses, and ask Fly for the certificates:
+7. Give the API what accounts need
+   ([ADR 0016](../decisions/0016-accounts-and-sign-in.md) and
+   [ADR 0024](../decisions/0024-mail-codes-and-invitation-links.md)).
+   `infra/fly/production/api.toml` names the rest, and the API won't
+   start without these:
+
+   - The secret that signs sessions. Only the API uses it, so it needs
+     no copy in a password manager. Changing it signs everyone out.
+   - An SMTP token for `no-reply@dubbddb.com`, one of dubbddb.com's
+     addresses in Proton Mail. In Proton Mail's settings for IMAP and
+     SMTP, generate a token for that address, named for production:
+     Proton shows it once, and each environment has its own, so one
+     can be revoked alone.
+   - An OAuth app at GitHub and one at Discord, production's own,
+     calling back to `https://api.dubbddb.com/auth/callback/github`,
+     or `/auth/callback/discord`, as
+     [the local recipe](local-development.md#accounts) describes. Give
+     each one's id and secret.
+
+   ```sh
+   secret="$(openssl rand -base64 32)"
+   printf 'AUTH_SECRET=%s\n' "$secret" |
+     fly secrets import --stage --app dubbddb-production-api
+   unset secret
+   for name in SMTP_PASSWORD GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET \
+     DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET; do
+     printf '%s: ' "$name"
+     read -rs value
+     printf '\n%s=%s\n' "$name" "$value" |
+       fly secrets import --stage --app dubbddb-production-api
+   done
+   unset value
+   ```
+
+8. Give each app its addresses, and ask Fly for the certificates:
 
    ```sh
    fly ips allocate-v4 --shared --app dubbddb-production-web
@@ -112,7 +146,7 @@ load the fixtures there.
    the certificates once the records resolve, which
    `fly certs check <hostname> --app <app>` reports.
 
-8. In the repository's settings on GitHub, under **Environments**,
+9. In the repository's settings on GitHub, under **Environments**,
    create `production`. Under its deployment branches and tags, choose
    selected branches and tags, and add the tag rule `v*` alone. Add a
    deploy token for each app as an environment secret. Each token goes
@@ -125,24 +159,24 @@ load the fixtures there.
      gh secret set FLY_DEPLOY_TOKEN_WEB --env production
    ```
 
-9. Keep release tags from being moved or deleted, with a ruleset that
-   nobody bypasses:
+10. Keep release tags from being moved or deleted, with a ruleset that
+    nobody bypasses:
 
-   ```sh
-   gh api repos/iangoodnight/dubbddb/rulesets --method POST --input - <<'EOF'
-   {
-     "name": "release tags",
-     "target": "tag",
-     "enforcement": "active",
-     "conditions": {
-       "ref_name": { "include": ["refs/tags/v*"], "exclude": [] }
-     },
-     "rules": [{ "type": "update" }, { "type": "deletion" }]
-   }
-   EOF
-   ```
+```sh
+gh api repos/iangoodnight/dubbddb/rulesets --method POST --input - <<'EOF'
+{
+  "name": "release tags",
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": { "include": ["refs/tags/v*"], "exclude": [] }
+  },
+  "rules": [{ "type": "update" }, { "type": "deletion" }]
+}
+EOF
+```
 
-10. Publish a release, as CONTRIBUTING's release steps say, which
+11. Publish a release, as CONTRIBUTING's release steps say, which
     deploys production for the first time. Then give the API and the
     web app their second machine, which starts under load or when the
     first's host fails, and stops again when idle:
@@ -295,6 +329,35 @@ again, and deploys it without its release command: the database
 already holds every migration it knows, and its migrator refuses the
 newer ones. Since each migration leaves the schema working for the
 release before it, rolling back one release needs nothing else.
+
+## Accounts
+
+Once a release that serves accounts is deployed, the first admin comes
+from an invitation made on an API machine, which prints a link that
+makes one admin account within a day. The standby may be stopped, so
+name the machine that's running, from
+`fly machine list --app dubbddb-production-api`:
+
+```sh
+fly ssh console --app dubbddb-production-api --machine <machine-id> \
+  --command 'node apps/api/scripts/invite-admin.ts'
+```
+
+Open the link, and sign in with a code or a provider. That admin
+invites the rest from the web app. Run it again if every admin's
+access is lost: the invitation's row, with no account as its inviter,
+records that the command made it.
+
+### Sent mail
+
+Proton keeps every message the API sends, staging's included, in the
+sent mail of `no-reply@dubbddb.com`, and each is deleted within 30
+days
+([ADR 0024](../decisions/0024-mail-codes-and-invitation-links.md)).
+Every four weeks, in Proton Mail, delete every message in the Sent
+folder from that address, and any reply or bounce it received, then
+empty the trash. A month can run to 31 days, so four weeks keeps each
+message under 30.
 
 ## Neo4j
 
