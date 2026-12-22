@@ -1,11 +1,11 @@
+/** The messages of one locale, keyed by name, with the file's schema URL. */
+export type MessageFile = Readonly<Record<string, Message>>;
+
 /**
  * A message in inlang's message format: a pattern, or the variants of one,
  * chosen by its selectors.
  */
-export type Message = readonly Variant[] | string;
-
-/** The messages of one locale, keyed by name, with the file's schema URL. */
-export type MessageFile = Readonly<Record<string, Message>>;
+type Message = readonly Variant[] | string;
 
 interface Variant {
   readonly declarations?: readonly string[];

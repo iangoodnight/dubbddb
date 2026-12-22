@@ -27,11 +27,10 @@ declare module 'fastify' {
 }
 
 /** Who may use a route. Public routes never read the session (ADR 0005). */
-export type Access =
-  'public' | 'signed-in' | { readonly permission: Permission };
+type Access = 'public' | 'signed-in' | { readonly permission: Permission };
 
 /** A route, by its method and path pattern, and the access it declares. */
-export interface RouteAccess {
+interface RouteAccess {
   readonly access: Access;
   readonly method: HTTPMethods;
   readonly url: string;

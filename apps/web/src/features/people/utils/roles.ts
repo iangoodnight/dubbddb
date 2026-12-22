@@ -1,12 +1,5 @@
 import type { Neighborhood, NeighborhoodNode } from '@dubbddb/contracts';
 
-/** Something the catalog names, with the language and script of its name. */
-export interface Named {
-  readonly id: string;
-  readonly language: string;
-  readonly name: string;
-}
-
 /**
  * A character the person voiced, with every credit for voicing it that the
  * neighborhood holds: the person's own first, then everyone else's.
@@ -32,6 +25,14 @@ export interface RoleCredit {
 
 type AttributesOf<K extends Kind> = Extract<NodeAttributes, { kind: K }>;
 type Kind = NodeAttributes['kind'];
+
+/** Something the catalog names, with the language and script of its name. */
+interface Named {
+  readonly id: string;
+  readonly language: string;
+  readonly name: string;
+}
+
 type NodeAttributes = Neighborhood['nodes'][number]['attributes'];
 
 /**

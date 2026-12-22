@@ -57,14 +57,6 @@ export function handlePressure(
 }
 
 /**
- * The type URI for `code`, a path on the API such as `/problems/not-found`.
- * RFC 9457 allows a relative reference that carries the full path.
- */
-export function problemType(code: ProblemCode): string {
-  return `/problems/${code.replaceAll('_', '-')}`;
-}
-
-/**
  * Sends the problem details for `code`. The instance names the reply's request,
  * so a reported error leads to its log lines.
  */
@@ -83,4 +75,12 @@ export function sendProblem(
     type: problemType(code),
   };
   return reply.code(status).type(problemMediaType).send(problem);
+}
+
+/**
+ * The type URI for `code`, a path on the API such as `/problems/not-found`.
+ * RFC 9457 allows a relative reference that carries the full path.
+ */
+function problemType(code: ProblemCode): string {
+  return `/problems/${code.replaceAll('_', '-')}`;
 }
