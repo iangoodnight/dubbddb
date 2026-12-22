@@ -221,12 +221,17 @@ export const neighborhoodSchema = z
     id: 'Neighborhood',
   });
 
+/** What an edge says, such as that a credit is by a person. */
 export type EdgeAttributes = NeighborhoodEdge['attributes'];
 
+/** The part of the graph around a person, as a graphology serialized graph. */
 export type Neighborhood = z.infer<typeof neighborhoodSchema>;
 
+/** An edge of a neighborhood, from a credit or a production. */
 export type NeighborhoodEdge = Neighborhood['edges'][number];
 
+/** A node of a neighborhood, keyed by its id in the catalog. */
 export type NeighborhoodNode = Neighborhood['nodes'][number];
 
+/** What a node holds, by the kind of entity it is. */
 export type NodeAttributes = NeighborhoodNode['attributes'];

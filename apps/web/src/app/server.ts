@@ -35,6 +35,7 @@ async function render(request: Request): Promise<Response> {
 // a request reaches this, so `noindex` marks the pages, not the scripts and
 // styles.
 export default {
+  /** Answers a request with a redirect to the bare domain, or with its page. */
   async fetch(request: Request): Promise<Response> {
     const response = bareDomainRedirect(request) ?? (await render(request));
     return noindex ? withNoindex(response) : response;

@@ -13,6 +13,7 @@ import { routeTree } from './routeTree.gen.ts';
  */
 const queryStaleTime = 30_000;
 
+/** The router that `getRouter` makes, registered below for its types. */
 export type AppRouter = ReturnType<typeof createAppRouter>;
 
 /**

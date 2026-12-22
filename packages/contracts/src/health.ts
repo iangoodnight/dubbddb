@@ -38,4 +38,5 @@ export const healthReportSchema = z
     id: 'HealthReport',
   });
 
+/** The body of `GET /health`: the build, and whether each database answers. */
 export type HealthReport = z.infer<typeof healthReportSchema>;

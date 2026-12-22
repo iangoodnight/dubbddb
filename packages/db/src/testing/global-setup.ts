@@ -4,6 +4,7 @@ import type { TestProject } from 'vitest/node';
 import { migrate } from '../migrator.ts';
 
 declare module 'vitest' {
+  /** What this setup gives the tests, which read it with `inject`. */
   export interface ProvidedContext {
     /**
      * The connection URI of the Postgres container the tests share, migrated

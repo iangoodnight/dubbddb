@@ -6,6 +6,7 @@ import { startMailpit, startNeo4j, startPostgres } from '@dubbddb/testing';
 import type { TestProject } from 'vitest/node';
 
 declare module 'vitest' {
+  /** What this setup gives the tests, which read it with `inject`. */
   export interface ProvidedContext {
     /** A migrated Postgres, with graphile-worker's schema installed. */
     databaseUrl: string;

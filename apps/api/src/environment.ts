@@ -10,6 +10,7 @@ const logLevels = [
   'warn',
 ] as const;
 
+/** How much the API logs: one of pino's levels, from `LOG_LEVEL`. */
 export type LogLevel = (typeof logLevels)[number];
 
 /** The port the API listens on when PORT isn't set. */
