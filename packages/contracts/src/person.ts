@@ -9,7 +9,7 @@ import { idSchema, labelSchema, languageTagSchema } from './catalog.ts';
 const aliasKindSchema = z.enum(['native', 'romanized', 'stage', 'other']);
 
 /** Another name for a person. */
-export const personAliasSchema = z
+const personAliasSchema = z
   .object({
     kind: aliasKindSchema.meta({
       description:

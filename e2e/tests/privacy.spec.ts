@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 
-import { test } from '../test.ts';
+import { checkAccessibility, test } from '../test.ts';
 
 test('the privacy policy says what it is, and where to write', async ({
   messages,
@@ -21,6 +21,7 @@ test("every page's footer links to the privacy policy", async ({
   page,
 }) => {
   await page.goto('/');
+  await checkAccessibility(page);
   await page
     .getByRole('contentinfo')
     .getByRole('link', { name: messages.footerPrivacy })

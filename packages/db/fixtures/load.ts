@@ -4,12 +4,6 @@ import type { Database } from '../src/database.ts';
 import { inOrder } from '../src/in-order.ts';
 import type { CreditRole, PersonAliasKind, WorkMedium } from '../src/schema.ts';
 
-export interface FixtureCharacter {
-  readonly key: string;
-  readonly name: string;
-  readonly nameLanguage: string;
-}
-
 /** How many rows of each kind `loadFixtures` inserted. */
 export interface FixtureCounts {
   characters: number;
@@ -18,29 +12,6 @@ export interface FixtureCounts {
   productions: number;
   sources: number;
   works: number;
-}
-
-export interface FixtureCredit {
-  readonly character: string;
-  readonly creditedAs?: string;
-  readonly person: string;
-  readonly production: string;
-  readonly role: CreditRole;
-  readonly sources: readonly {
-    readonly detail?: string;
-    readonly source: string;
-  }[];
-}
-
-export interface FixturePerson {
-  readonly aliases?: readonly {
-    readonly kind: PersonAliasKind;
-    readonly language: string;
-    readonly name: string;
-  }[];
-  readonly key: string;
-  readonly name: string;
-  readonly nameLanguage: string;
 }
 
 /**
@@ -55,13 +26,42 @@ export interface Fixtures {
   readonly works: readonly FixtureWork[];
 }
 
-export interface FixtureSource {
+interface FixtureCharacter {
+  readonly key: string;
+  readonly name: string;
+  readonly nameLanguage: string;
+}
+
+interface FixtureCredit {
+  readonly character: string;
+  readonly creditedAs?: string;
+  readonly person: string;
+  readonly production: string;
+  readonly role: CreditRole;
+  readonly sources: readonly {
+    readonly detail?: string;
+    readonly source: string;
+  }[];
+}
+
+interface FixturePerson {
+  readonly aliases?: readonly {
+    readonly kind: PersonAliasKind;
+    readonly language: string;
+    readonly name: string;
+  }[];
+  readonly key: string;
+  readonly name: string;
+  readonly nameLanguage: string;
+}
+
+interface FixtureSource {
   readonly key: string;
   readonly title: string;
   readonly url?: string;
 }
 
-export interface FixtureWork {
+interface FixtureWork {
   readonly key: string;
   readonly medium: WorkMedium;
   readonly productions: readonly {

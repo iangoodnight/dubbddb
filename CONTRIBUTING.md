@@ -15,8 +15,8 @@ hooks. The hooks run on every commit and push:
 
 - **pre-commit:** ESLint fixes and Prettier formats the staged files.
 - **commit-msg:** commitlint checks the message.
-- **pre-push:** `pnpm check` runs the format check, lint, and type
-  check.
+- **pre-push:** `pnpm check` runs the format check, lint, type check,
+  and knip.
 
 `pnpm test` runs the tests. They start their own Postgres and Neo4j in
 Docker through Testcontainers, apart from the local stack, so Docker
@@ -182,6 +182,14 @@ conventions are worth knowing before the linters point them out:
   are imported and exported in statements of their own: a module's
   `import type` comes right before the import of its values.
   `pnpm lint:fix` puts imports in order, but doesn't split them.
+- **Unused code:** knip, which `pnpm check` runs, fails on a file that
+  nothing loads, an export that no other module imports, a dependency
+  that a manifest declares and its code never imports, a package
+  imported without being declared, and an import cycle. A module
+  exports only what another module imports. A file that a tool loads
+  by its name or path, such as a migration or a script run by hand, is
+  an entry in `knip.config.ts`, with the reason, and an entry that no
+  longer matches a file fails the check too.
 - **Doc comments:** in TSDoc's form. One that fits within 80 columns
   stays on one line, as `/** ... */`, and a longer one starts each
   line with `*`. The lint joins a short one written across lines; no

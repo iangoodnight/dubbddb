@@ -1,7 +1,7 @@
 import { HttpStatus } from '@dubbddb/contracts';
 import { expect } from '@playwright/test';
 
-import { test } from '../test.ts';
+import { checkAccessibility, test } from '../test.ts';
 
 /**
  * The id of Wren Calloway, from the fixtures, which global-setup.ts looks up.
@@ -49,6 +49,7 @@ test("a name in the tables opens that person's page", async ({ page }) => {
   await page.goto(`/people/${personId()}`);
   const link = page.getByRole('table').first().getByRole('link').first();
   const name = await link.textContent();
+  await checkAccessibility(page);
   await link.click();
   await expect(page).not.toHaveURL(`/people/${personId()}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name ?? '');

@@ -62,6 +62,11 @@
     "//#format": {
       "cache": false
     },
+    // knip reads every package from the workspace's entry points, so it runs
+    // from the root, and in a few seconds, so it isn't cached either.
+    "//#knip": {
+      "cache": false
+    },
     "//#lint:root": {
       "inputs": ["$TURBO_DEFAULT$", "!apps/**", "!packages/**"]
     },

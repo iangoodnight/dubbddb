@@ -45,7 +45,7 @@ entries to `pnpm-lock.yaml`, so
 
 ```sh
 pnpm install         # dependencies, plus the git hooks
-pnpm check           # format check, lint, and type check
+pnpm check           # format check, lint, type check, and unused code
 pnpm test            # tests, which start their own Postgres and Neo4j in Docker
 pnpm e2e             # the web app's smoke tests in Chrome, against the whole stack
 pnpm test-storybook  # the web app's stories, each a test in Chrome

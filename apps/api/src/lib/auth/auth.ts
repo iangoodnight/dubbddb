@@ -151,17 +151,17 @@ export interface Invitations {
   readonly recordUse: (token: string, accountId: string) => Promise<void>;
 }
 
-/** The keys of a provider's OAuth app. */
-export interface ProviderKeys {
-  readonly clientId: string;
-  readonly clientSecret: string;
-}
-
 /** The account signed in on a request. */
 export interface SignedIn {
   readonly accountId: string;
   readonly role: Role;
   readonly sessionId: string;
+}
+
+/** The keys of a provider's OAuth app. */
+interface ProviderKeys {
+  readonly clientId: string;
+  readonly clientSecret: string;
 }
 
 /**
@@ -231,7 +231,7 @@ const codeRequestSchema = z
  * The web app's page that a provider sends people back to, which posts what
  * the provider sent to the API's `POST /auth/callback/:provider` (ADR 0025).
  */
-export function callbackPage(
+function callbackPage(
   webOrigin: string,
   provider: 'discord' | 'github',
 ): string {

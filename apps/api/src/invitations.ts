@@ -24,7 +24,7 @@ import {
 import { sendProblem } from './problems.ts';
 
 /** How long an invitation works, in milliseconds: 14 days (ADR 0016). */
-export const invitationLifetime = 1_209_600_000;
+const invitationLifetime = 1_209_600_000;
 
 /**
  * How many random bytes an invitation's token holds: 256 bits, more than anyone
@@ -63,14 +63,6 @@ export async function createInvitation(
   return { expiresAt, id, token };
 }
 
-/**
- * The SHA-256 of an invitation's token, in hexadecimal: all the database keeps
- * of it. The token is random enough that a hash without a key is safe.
- */
-export function hashOf(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
-
 /** The invitations, as Better Auth's checks read and spend them. */
 export function invitationStore(database: Kysely<Database>): Invitations {
   const usable = (token: string) =>
@@ -97,6 +89,14 @@ export function invitationStore(database: Kysely<Database>): Invitations {
         .execute();
     },
   };
+}
+
+/**
+ * The SHA-256 of an invitation's token, in hexadecimal: all the database keeps
+ * of it. The token is random enough that a hash without a key is safe.
+ */
+function hashOf(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
 }
 
 const invitationParameters = z.object({
