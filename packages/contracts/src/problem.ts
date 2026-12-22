@@ -21,6 +21,7 @@ export const problemCodes = [
   'unusable_invitation',
 ] as const;
 
+/** One of the error codes the API sends, such as `not_found`. */
 export type ProblemCode = (typeof problemCodes)[number];
 
 export const problemCodeSchema = z.enum(problemCodes);
@@ -133,4 +134,5 @@ export const problemSchema = z
     id: 'Problem',
   });
 
+/** Problem details (RFC 9457), which every error from the API carries. */
 export type Problem = z.infer<typeof problemSchema>;

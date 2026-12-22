@@ -24,6 +24,7 @@ export const roleSchema = z
     id: 'Role',
   });
 
+/** An account's role, from `contributor` to `admin` (ADR 0016). */
 export type Role = z.infer<typeof roleSchema>;
 
 /**
@@ -66,6 +67,7 @@ export const accountSchema = z
   })
   .meta({ description: 'The signed-in account.', id: 'Account' });
 
+/** The signed-in account, as `GET /v1/account` returns it. */
 export type Account = z.infer<typeof accountSchema>;
 
 /**
@@ -138,6 +140,7 @@ export const sessionSchema = z
   })
   .meta({ description: 'A session of the signed-in account.', id: 'Session' });
 
+/** A session of the signed-in account, as its account page lists it. */
 export type Session = z.infer<typeof sessionSchema>;
 
 /** An invitation, as moderators list them. */
@@ -177,6 +180,7 @@ export const invitationSchema = z
   })
   .meta({ description: 'An invitation to make an account.', id: 'Invitation' });
 
+/** An invitation, as moderators list them. */
 export type Invitation = z.infer<typeof invitationSchema>;
 
 /**
@@ -242,6 +246,7 @@ export const accountSummarySchema = z
     id: 'AccountSummary',
   });
 
+/** An account, as moderators list them. */
 export type AccountSummary = z.infer<typeof accountSummarySchema>;
 
 /** The body of `PUT /v1/accounts/{id}/role`. */

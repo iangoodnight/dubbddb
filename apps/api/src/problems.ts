@@ -43,7 +43,7 @@ export function handleError(
   );
 }
 
-/** Answers while @fastify/under-pressure sheds load. */
+/** Answers while `@fastify/under-pressure` sheds load. */
 export function handlePressure(
   _request: FastifyRequest,
   reply: FastifyReply,

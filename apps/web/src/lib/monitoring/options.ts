@@ -17,6 +17,7 @@ export interface MonitoringSettings {
   readonly release?: string | undefined;
 }
 
+/** Sentry's options, as its SDK's `init` takes them. */
 export type SentryOptions = NonNullable<Parameters<typeof init>[0]>;
 
 /**

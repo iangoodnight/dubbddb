@@ -178,7 +178,7 @@ function seamPolicies(allowed: readonly string[]) {
 }
 
 /**
- * Every rule of @vitest/eslint-plugin that isn't deprecated, at error, so a
+ * Every rule of `@vitest/eslint-plugin` that isn't deprecated, at error, so a
  * rule that an update adds is on from the start.
  */
 const vitestRules = Object.fromEntries(

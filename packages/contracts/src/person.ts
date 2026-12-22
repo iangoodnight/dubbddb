@@ -52,4 +52,5 @@ export const personSchema = z
     id: 'Person',
   });
 
+/** Someone who voices characters, as `GET /v1/people/{id}` returns them. */
 export type Person = z.infer<typeof personSchema>;

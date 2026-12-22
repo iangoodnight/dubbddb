@@ -12,6 +12,7 @@ export const graphEntities = {
   work: 'Work',
 } as const satisfies Record<string, NodeLabel>;
 
+/** A catalog table that the graph carries, such as `person`. */
 export type GraphEntity = keyof typeof graphEntities;
 
 /**

@@ -7,6 +7,7 @@ import { z } from 'zod';
  */
 export const roles = ['contributor', 'trusted', 'moderator', 'admin'] as const;
 
+/** One of the roles, from `contributor` to `admin`. */
 export type Role = (typeof roles)[number];
 
 /**

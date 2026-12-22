@@ -13,6 +13,7 @@ export const nodeLabels = [
   'Work',
 ] as const;
 
+/** One of the graph's node labels, such as `Person`. */
 export type NodeLabel = (typeof nodeLabels)[number];
 
 /**
