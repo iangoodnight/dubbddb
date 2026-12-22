@@ -143,9 +143,12 @@ that makes one admin account within a day, and that admin can invite
 others.
 
 Signing in with GitHub or Discord needs an OAuth app of your own at
-each, calling back to `http://localhost:3000/auth/callback/github`, or
-`/auth/callback/discord`, and asking for the account's email address.
-Make one under
+each, calling back to the web app's page,
+`http://localhost:5173/sign-in/callback/github`, or
+`/sign-in/callback/discord`, which posts what the provider sends to
+the API
+([ADR 0025](../decisions/0025-a-provider-sends-people-back-to-a-page-that-posts.md)),
+and asking for the account's email address. Make one under
 [GitHub's developer settings](https://github.com/settings/developers)
 or in
 [Discord's developer portal](https://discord.com/developers/applications),

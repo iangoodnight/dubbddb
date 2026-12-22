@@ -67,6 +67,7 @@ export async function buildAppWithAccounts({
       codes.push(message);
     },
     signups: 'invitation',
+    webOrigin,
     ...options,
   });
   const app = await buildApp({

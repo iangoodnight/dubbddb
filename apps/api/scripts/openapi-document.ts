@@ -41,6 +41,7 @@ export async function generateOpenApiDocument(): Promise<string> {
     secret: randomBytes(secretBytes).toString('base64'),
     sendCode: () => undefined,
     signups: 'invitation',
+    webOrigin: 'https://dubbddb.com',
   });
   const app = await buildApp({
     auth,

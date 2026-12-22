@@ -95,10 +95,12 @@ Once, in this order.
      Proton shows it once, and each environment has its own, so one
      can be revoked alone.
    - An OAuth app at GitHub and one at Discord, staging's own, calling
-     back to `https://api.staging.dubbddb.com/auth/callback/github`,
-     or `/auth/callback/discord`, as
-     [the local recipe](local-development.md#accounts) describes. Give
-     each one's id and secret.
+     back to the web app's page,
+     `https://staging.dubbddb.com/sign-in/callback/github`, or
+     `/sign-in/callback/discord`
+     ([ADR 0025](../decisions/0025-a-provider-sends-people-back-to-a-page-that-posts.md)),
+     as [the local recipe](local-development.md#accounts) describes.
+     Give each one's id and secret.
 
    ```sh
    secret="$(openssl rand -base64 32)"

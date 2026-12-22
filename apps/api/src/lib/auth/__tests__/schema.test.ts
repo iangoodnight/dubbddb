@@ -47,6 +47,7 @@ const schema = expectedSchema({
   secret: randomBytes(secretBytes).toString('base64'),
   sendCode: () => undefined,
   signups: 'invitation',
+  webOrigin: 'http://localhost:5173',
 });
 
 const introspected = await database.introspection.getTables();

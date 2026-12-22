@@ -33,6 +33,12 @@ async function start(settings: Settings): Promise<void> {
       'The API serves accounts, so it needs API_URL, AUTH_SECRET, MAIL_FROM, SMTP_HOST, and SMTP_PORT. .env.example sets them for the local stack.',
     );
   }
+  const [webOrigin] = settings.corsOrigins;
+  if (webOrigin === undefined) {
+    throw new Error(
+      'CORS_ORIGINS names no web app, whose page GitHub and Discord send people back to.',
+    );
+  }
   // Before the app is built, so Sentry's Fastify integration attaches to it.
   startMonitoring({
     ...settings.monitoring,
@@ -57,6 +63,7 @@ async function start(settings: Settings): Promise<void> {
     secret: accounts.secret,
     sendCode: sendCodesBy(mailer, reportError),
     signups: accounts.signups,
+    webOrigin,
   });
   const app = await buildApp({
     auth,

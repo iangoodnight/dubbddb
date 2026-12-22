@@ -146,7 +146,8 @@ function refusalOf(location = ''): {
 
 /**
  * Signs in through a provider, from the sign-in request to the provider sending
- * the person back, and returns the answer to the callback.
+ * the person back to the web app's page, which posts what it sent to the API.
+ * Returns the answer to that post.
  */
 async function signInWith(signIn: ProviderSignIn) {
   answerProfile(signIn);
@@ -168,9 +169,14 @@ async function signInWith(signIn: ProviderSignIn) {
     .flat()
     .map((cookie) => cookie.split(';', 1)[0]);
   return app.inject({
-    headers: { cookie: [invitation, ...cookies].join('; ') },
-    method: 'GET',
-    url: `/auth/callback/${signIn.provider}?code=a-code&state=${encodeURIComponent(state)}`,
+    body: new URLSearchParams({ code: 'a-code', state }).toString(),
+    headers: {
+      'content-type': 'application/x-www-form-urlencoded',
+      cookie: [invitation, ...cookies].join('; '),
+      origin: webOrigin,
+    },
+    method: 'POST',
+    url: `/auth/callback/${signIn.provider}`,
   });
 }
 
@@ -182,8 +188,12 @@ describe('signing in with GitHub', () => {
       method: 'POST',
       url: '/auth/sign-in/social',
     });
-    const { url } = started.json<{ url: string }>();
-    expect(new URL(url).searchParams.get('scope')).toBe('user:email');
+    const { searchParams } = new URL(started.json<{ url: string }>().url);
+    expect(searchParams.get('scope')).toBe('user:email');
+    // GitHub sends the person back to the web app's page (ADR 0025).
+    expect(searchParams.get('redirect_uri')).toBe(
+      `${webOrigin}/sign-in/callback/github`,
+    );
   });
 
   it('makes an account from a verified address, keeping no token, name, or picture', async () => {
@@ -193,7 +203,7 @@ describe('signing in with GitHub', () => {
       isVerified: true,
       provider: 'github',
     });
-    expect(callback.statusCode).toBe(HttpStatus.FOUND);
+    expect(callback.statusCode).toBe(HttpStatus.SEE_OTHER);
     expect(callback.headers.location).toBe(`${webOrigin}/welcome`);
     expect(
       cookieFrom(callback.headers['set-cookie'], accounts.auth.cookieName),
@@ -222,7 +232,7 @@ describe('signing in with GitHub', () => {
       isVerified: false,
       provider: 'github',
     });
-    expect(callback.statusCode).toBe(HttpStatus.FOUND);
+    expect(callback.statusCode).toBe(HttpStatus.SEE_OTHER);
     expect(refusalOf(callback.headers.location)).toStrictEqual({
       error: 'email_not_verified',
       path: '/sign-in',
@@ -298,9 +308,41 @@ describe('Better Auth’s warnings and errors', () => {
       },
     });
     // A callback without the state its sign-in began with.
-    await logged.app.inject({ method: 'GET', url: '/auth/callback/github' });
+    await logged.app.inject({
+      body: 'code=a-code',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        origin: webOrigin,
+      },
+      method: 'POST',
+      url: '/auth/callback/github',
+    });
     expect(
       lines.some((line) => line.startsWith('error: State not found')),
     ).toBe(true);
+  });
+});
+
+describe('the callback', () => {
+  it('signs in on POST alone, so a GET of it does nothing', async () => {
+    const answer = await app.inject({
+      method: 'GET',
+      url: '/auth/callback/github?code=a-code&state=a-state',
+    });
+    expect(answer.statusCode).toBe(HttpStatus.METHOD_NOT_ALLOWED);
+    expect(answer.headers.allow).toBe('POST, OPTIONS');
+  });
+
+  it('takes a form only there, and JSON as every route does', async () => {
+    const form = await app.inject({
+      body: 'reason=a-form',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        origin: webOrigin,
+      },
+      method: 'POST',
+      url: '/auth/sign-out',
+    });
+    expect(form.statusCode).toBe(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
   });
 });

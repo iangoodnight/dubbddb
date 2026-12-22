@@ -39,7 +39,9 @@ follows them without extra work.
 - A member with no value is left out rather than sent as `null`.
 - A request's body is `application/json`, or
   `application/merge-patch+json` for `PATCH`. Any other type gets
-  `415 unsupported_media_type`.
+  `415 unsupported_media_type`, but at the two routes that finish
+  signing in with a provider, which take the form the web app's page
+  posts, `application/x-www-form-urlencoded`.
 
 ## Methods
 
@@ -56,6 +58,11 @@ follows them without extra work.
   this without code of their own.
 - Work that isn't idempotent is a `POST` to a noun, such as
   `/v1/auth/password-reset`. `DELETE` carries no content.
+- A `GET` or `HEAD` never makes or changes anything. Signing in with a
+  provider, which makes a session, finishes on a `POST` from the web
+  app's page, which answers `303 See Other` with the page that shows
+  how it went
+  ([ADR 0025](../decisions/0025-a-provider-sends-people-back-to-a-page-that-posts.md)).
 - Each write answers with the status RFC 9110 gives it. A `PUT` that
   makes its target, such as an account's first agreement to the
   license, answers `201`, and one that replaces it `200` with the

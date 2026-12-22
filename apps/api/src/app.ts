@@ -158,7 +158,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   });
   peopleRoutes(app, { database: options.database, graph: options.graph });
   if (options.auth !== undefined) {
-    authRoutes(app, options.auth, readers);
+    await authRoutes(app, options.auth, readers);
     accountRoutes(app, { database: options.database });
     accountsRoutes(app, { database: options.database });
     invitationRoutes(app, { auth: options.auth, database: options.database });

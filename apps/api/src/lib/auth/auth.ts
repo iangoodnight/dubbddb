@@ -117,6 +117,11 @@ export interface AuthOptions {
    * from the release candidate (ADR 0016).
    */
   readonly signups: 'invitation' | 'open';
+  /**
+   * The web app's origin, where a provider sends people back: to a page that
+   * changes nothing, and posts what the provider sent to the API (ADR 0025).
+   */
+  readonly webOrigin: string;
 }
 
 /**
@@ -221,6 +226,17 @@ const codeRequestSchema = z
     type: z.string().optional(),
   })
   .catch({});
+
+/**
+ * The web app's page that a provider sends people back to, which posts what
+ * the provider sent to the API's `POST /auth/callback/:provider` (ADR 0025).
+ */
+export function callbackPage(
+  webOrigin: string,
+  provider: 'discord' | 'github',
+): string {
+  return new URL(`/sign-in/callback/${provider}`, webOrigin).href;
+}
 
 /**
  * A keyed SHA-256, in base64url: what a code or an address is stored as, so the
@@ -406,13 +422,18 @@ function settingsFor(options: AuthOptions) {
     },
     socialProviders: {
       ...(discord !== undefined && {
-        discord: { ...discord, mapProfileToUser: withoutProfile },
+        discord: {
+          ...discord,
+          mapProfileToUser: withoutProfile,
+          redirectURI: callbackPage(options.webOrigin, 'discord'),
+        },
       }),
       ...(github !== undefined && {
         github: {
           ...github,
           disableDefaultScope: true,
           mapProfileToUser: withoutProfile,
+          redirectURI: callbackPage(options.webOrigin, 'github'),
           scope: ['user:email'],
         },
       }),
