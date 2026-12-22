@@ -28,7 +28,9 @@ async function freshMonitoring(): Promise<typeof Monitoring> {
 /** Waits until the SDK has loaded and started. */
 async function sdkStarted(): Promise<void> {
   await vi.waitFor(() => {
-    expect(sdk.init).toHaveBeenCalled();
+    expect(sdk.init).toHaveBeenCalledWith(
+      expect.objectContaining({ dsn: settings.dsn }),
+    );
   });
 }
 
