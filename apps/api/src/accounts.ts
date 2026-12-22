@@ -6,7 +6,7 @@ import {
   suspensionSchema,
 } from '@dubbddb/contracts';
 import type { Database, Kysely } from '@dubbddb/db';
-import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 
 import { accountOf } from './access.ts';
@@ -91,14 +91,9 @@ export function accountsRoutes(
       },
     },
     async (request, reply) => {
-      const target = await targetOf(
-        database,
-        request,
-        reply,
-        request.params.id,
-      );
+      const target = await targetOf(database, reply, request.params.id);
       if (target === undefined) {
-        return reply;
+        return await reply;
       }
       const { role } = request.body;
       const isModerated =
@@ -107,8 +102,7 @@ export function accountsRoutes(
         !isModerated &&
         !hasPermission(accountOf(request).role, { account: ['grant-any'] })
       ) {
-        return sendProblem(
-          request,
+        return await sendProblem(
           reply,
           'forbidden',
           'Only an admin grants or takes away moderator and admin.',
@@ -150,14 +144,9 @@ export function accountsRoutes(
       },
     },
     async (request, reply) => {
-      const target = await targetOf(
-        database,
-        request,
-        reply,
-        request.params.id,
-      );
+      const target = await targetOf(database, reply, request.params.id);
       if (target === undefined) {
-        return reply;
+        return await reply;
       }
       await database.transaction().execute(async (transaction) => {
         await transaction
@@ -175,7 +164,7 @@ export function accountsRoutes(
           .execute();
       });
       // A suspension is made, or its reason replaced (RFC 9110, 9.3.4).
-      return reply
+      return await reply
         .code(target.isSuspended ? HttpStatus.OK : HttpStatus.CREATED)
         .send({ ...target, isSuspended: true });
     },
@@ -202,18 +191,12 @@ export function accountsRoutes(
       },
     },
     async (request, reply) => {
-      const target = await targetOf(
-        database,
-        request,
-        reply,
-        request.params.id,
-      );
+      const target = await targetOf(database, reply, request.params.id);
       if (target === undefined) {
-        return reply;
+        return await reply;
       }
       if (!target.isSuspended) {
-        return sendProblem(
-          request,
+        return await sendProblem(
           reply,
           'not_found',
           'The account isn’t suspended.',
@@ -269,22 +252,20 @@ function summaryOf(row: {
  */
 async function targetOf(
   database: Kysely<Database>,
-  request: FastifyRequest,
   reply: FastifyReply,
   id: string,
 ): Promise<AccountSummary | undefined> {
-  const actor = accountOf(request);
+  const actor = accountOf(reply.request);
   const target = await readSummary(database, id);
   if (target === undefined) {
-    void sendProblem(request, reply, 'not_found', 'No account has that id.');
+    await sendProblem(reply, 'not_found', 'No account has that id.');
     return undefined;
   }
   if (
     target.id === actor.accountId ||
     rankOf(target.role) >= rankOf(actor.role)
   ) {
-    void sendProblem(
-      request,
+    await sendProblem(
       reply,
       'forbidden',
       'An account acts only on accounts whose role is below its own.',

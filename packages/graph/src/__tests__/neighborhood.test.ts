@@ -175,7 +175,7 @@ function node(key: string, attributes: NodeAttributes): NeighborhoodNode {
  * production but not his neighborhood.
  */
 async function seed() {
-  return database.transaction().execute(async (transaction) => {
+  return await database.transaction().execute(async (transaction) => {
     const { id: work } = await transaction
       .insertInto('work')
       .values({
@@ -207,13 +207,11 @@ async function seed() {
       personId: string,
       characterId: string,
       productionId: string,
-      creditedAs?: string,
     ): Promise<string> =>
-      addCredit(transaction, source, {
+      await addCredit(transaction, source, {
         characterId,
         personId,
         productionId,
-        ...(creditedAs !== undefined && { creditedAs }),
       });
     return {
       brightline,
@@ -226,7 +224,12 @@ async function seed() {
       northwind,
       original,
       rowan,
-      rowanAsKaito: await credit(rowan, kaito, northwind, 'R. Thistlewood'),
+      rowanAsKaito: await addCredit(transaction, source, {
+        characterId: kaito,
+        creditedAs: 'R. Thistlewood',
+        personId: rowan,
+        productionId: northwind,
+      }),
       work,
       wren,
       wrenAsKaito: await credit(wren, kaito, brightline),

@@ -185,11 +185,17 @@ conventions are worth knowing before the linters point them out:
   its blocks nest at most three deep, callbacks nest at most four
   deep, and a `try` block branches at most twice, in tests too. Split
   a function that grows past these.
+- **Parameters:** a function takes three at most. One that needs more
+  takes an options object, which names each value where it's called.
 - **Loops that await:** `await` inside a loop is an error. Steps that
   must run one at a time, such as rows that later rows point to or
   statements in one transaction, go through `inOrder` from
   `@dubbddb/db`, which says so where it's called. Steps that can
   overlap run together with `Promise.all`.
+- **Promises:** a promise is awaited, returned with `return await`, or
+  handled with `.catch`, and `void` doesn't count. A call whose
+  promise is safe to leave, such as one of Fastify's reply setters, is
+  named in `eslint.config.ts`, with the reason.
 - **HTTP routes:** follow the
   [HTTP API conventions](docs/conventions/http-api.md).
 - **Overrides:** when a rule has to give way, break it at one site, a

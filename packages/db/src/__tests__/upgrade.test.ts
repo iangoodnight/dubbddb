@@ -104,7 +104,7 @@ const shared = createDatabase(inject('databaseUrl'));
 // The fixtures as the newest schema stores them, from a load that rolls back.
 const fixtureRows = await rolledBack(shared, async (transaction) => {
   await loadFixtures(transaction, catalogFixtures);
-  return readRows(transaction);
+  return await readRows(transaction);
 });
 
 // The upgrade gets a database of its own on the same server.
@@ -112,12 +112,12 @@ const upgradeName = 'upgrade';
 const upgradeUrl = new URL(inject('databaseUrl'));
 upgradeUrl.pathname = `/${upgradeName}`;
 await sql`create database ${sql.id(upgradeName)}`.execute(shared);
-const database = createDatabase(upgradeUrl.href);
+const upgradeDatabase = createDatabase(upgradeUrl.href);
 
 // Postgres waits a few seconds for closing connections to end before it drops
 // a database, and fails if one is still open.
 afterAll(async () => {
-  await database.destroy();
+  await upgradeDatabase.destroy();
   await sql`drop database ${sql.id(upgradeName)}`.execute(shared);
   await shared.destroy();
 });
@@ -125,7 +125,7 @@ afterAll(async () => {
 // The database as `migrate` left it while the migration before the newest was
 // the newest: the job queue's schema, then the catalog migrations up to that
 // one.
-const migrator = createMigrator(database);
+const migrator = createMigrator(upgradeDatabase);
 const migrations = await migrator.getMigrations();
 const [newest, previous] = migrations.toReversed();
 if (newest === undefined || previous === undefined) {
@@ -139,12 +139,12 @@ if (error !== undefined) {
 
 // The rows that are there when the upgrade runs: the fixtures, in the tables
 // and columns that the previous migration has.
-await insertRows(database, fixtureRows);
-const before = await readRows(database);
+await insertRows(upgradeDatabase, fixtureRows);
+const before = await readRows(upgradeDatabase);
 
 // The upgrade, as a deploy runs it.
 const applied = await migrate(upgradeUrl.href);
-const after = await readRows(database);
+const after = await readRows(upgradeDatabase);
 
 describe('upgrading a database that holds the fixtures', () => {
   it('applies the newest migration', () => {
@@ -163,7 +163,7 @@ describe('upgrading a database that holds the fixtures', () => {
   });
 
   it('queues a graph sync when a row from before the upgrade changes', async () => {
-    const { id } = await database
+    const { id } = await upgradeDatabase
       .updateTable('person')
       .set({ name: 'Wren A. Calloway' })
       .where('name', '=', 'Wren Calloway')
@@ -176,7 +176,7 @@ describe('upgrading a database that holds the fixtures', () => {
       queueName: string;
       taskIdentifier: string;
     }>`select key, queue_name, task_identifier from graphile_worker.jobs`.execute(
-      database,
+      upgradeDatabase,
     );
     expect(rows).toStrictEqual([
       { key: `person:${id}`, queueName: 'graph', taskIdentifier: 'sync_graph' },

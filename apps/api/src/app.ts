@@ -120,7 +120,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   await app.register(helmet);
   if (options.noindex ?? false) {
     app.addHook('onSend', async (_request, reply, payload) => {
-      void reply.header('x-robots-tag', 'noindex');
+      reply.header('x-robots-tag', 'noindex');
       return payload;
     });
   }

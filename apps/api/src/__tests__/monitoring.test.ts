@@ -79,7 +79,7 @@ async function arrivedReportsOf(message: string): Promise<Report[]> {
   await vi.waitFor(async () => {
     expect(await reportsOf(message)).not.toHaveLength(0);
   });
-  return reportsOf(message);
+  return await reportsOf(message);
 }
 
 /** The reports sent so far for the error whose message is `message`. */

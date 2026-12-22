@@ -47,11 +47,11 @@ export async function authRoutes(
     app.route({
       config: { access: 'public', cacheControl: 'no-store' },
       handler: async (request, reply) =>
-        sendResponse(
-          reply,
-          auth,
-          await auth.handle(webRequestOf(request, auth.baseUrl, readers)),
-        ),
+        await sendResponse(reply, auth, {
+          response: await auth.handle(
+            webRequestOf(request, auth.baseUrl, readers),
+          ),
+        }),
       method,
       schema: { hide: true },
       url,
@@ -130,14 +130,13 @@ async function callbackRoutes(
               readers,
             }),
           );
-          return sendResponse(
-            reply,
-            auth,
-            answer,
-            answer.status === HttpStatus.FOUND
-              ? HttpStatus.SEE_OTHER
-              : answer.status,
-          );
+          return await sendResponse(reply, auth, {
+            response: answer,
+            status:
+              answer.status === HttpStatus.FOUND
+                ? HttpStatus.SEE_OTHER
+                : answer.status,
+          });
         },
       );
     }
@@ -156,28 +155,30 @@ async function callbackRoutes(
 async function sendResponse(
   reply: FastifyReply,
   auth: Auth,
-  response: Response,
-  status = response.status,
+  {
+    response,
+    status = response.status,
+  }: { readonly response: Response; readonly status?: number },
 ): Promise<FastifyReply> {
-  void reply.code(status);
+  reply.code(status);
   for (const [name, value] of response.headers) {
     if (name !== 'set-cookie') {
-      void reply.header(name, value);
+      reply.header(name, value);
     }
   }
   const cookies = response.headers.getSetCookie();
   if (cookies.length > 0) {
-    void reply.header('set-cookie', cookies);
+    reply.header('set-cookie', cookies);
   }
   if (response.status === HttpStatus.UNAUTHORIZED) {
-    void reply.header('www-authenticate', cookieChallenge(auth));
+    reply.header('www-authenticate', cookieChallenge(auth));
   }
   const retryAfter = response.headers.get('x-retry-after');
   if (retryAfter !== null) {
-    void reply.header('retry-after', retryAfter);
+    reply.header('retry-after', retryAfter);
   }
-  void reply.header('cache-control', 'no-store');
-  return reply.send(await response.text());
+  reply.header('cache-control', 'no-store');
+  return await reply.send(await response.text());
 }
 
 /**

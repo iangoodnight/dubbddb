@@ -20,8 +20,9 @@ readSavedChoiceFromRequests();
  */
 async function render(request: Request): Promise<Response> {
   try {
-    return await paraglideMiddleware(request, async () =>
-      handler.fetch(request),
+    return await paraglideMiddleware(
+      request,
+      async () => await handler.fetch(request),
     );
   } catch (error) {
     reportServerError(error);

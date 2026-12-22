@@ -231,14 +231,59 @@ export default defineConfig(
           allowTypedFunctionExpressions: false,
         },
       ],
-      // Past four parameters, an options object names each value.
-      '@typescript-eslint/max-params': ['error', { max: 4 }],
+      // Past three parameters, an options object names each value.
+      '@typescript-eslint/max-params': ['error', { max: 3 }],
       '@typescript-eslint/method-signature-style': 'error',
       '@typescript-eslint/naming-convention': ['error', ...namingConvention],
-      // Any thenable, not only a Promise, is awaited or handled.
+      // String() and a template literal print an object as [object Object],
+      // whether its type says object or unknown.
+      '@typescript-eslint/no-base-to-string': ['error', { checkUnknown: true }],
+      // Any thenable, not only a Promise, is awaited or handled, and `void`
+      // doesn't count, since it says nothing of why. A call that is safe to
+      // leave is named here instead, with the reason.
       '@typescript-eslint/no-floating-promises': [
         'error',
-        { checkThenables: true },
+        {
+          allowForKnownSafeCalls: [
+            // Fastify's reply setters only set the reply's state, and return
+            // the reply, a thenable that settles once it's sent.
+            {
+              from: 'package',
+              name: [
+                'code',
+                'header',
+                'headers',
+                'removeHeader',
+                'status',
+                'type',
+              ],
+              package: 'fastify',
+            },
+            // TanStack Router's navigate settles once the route has loaded,
+            // and a loader that fails shows the route's error component.
+            {
+              from: 'package',
+              name: 'UseNavigateResult',
+              package: '@tanstack/router-core',
+            },
+            // The browser's monitoring loads Sentry's SDK once the page is
+            // idle, and catches a failed import itself.
+            {
+              from: 'file',
+              name: 'loadSdk',
+              path: 'apps/web/src/lib/monitoring/browser.ts',
+            },
+            // A sign-in code's email goes out without Better Auth waiting for
+            // it, and its sender reports a failure itself.
+            {
+              from: 'file',
+              name: 'sendCode',
+              path: 'apps/api/src/sign-in-mail.ts',
+            },
+          ],
+          checkThenables: true,
+          ignoreVoid: false,
+        },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-loop-func': 'error',
@@ -248,7 +293,13 @@ export default defineConfig(
         'error',
         { enforceConst: true, ignore: [-1, 0, 1] },
       ],
-      '@typescript-eslint/no-shadow': 'error',
+      // A name can't repeat one from an outer scope, even one declared further
+      // down, nor a type's: the inner one hides it. A parameter's name inside
+      // a function type binds nothing at run time, so it may.
+      '@typescript-eslint/no-shadow': [
+        'error',
+        { hoist: 'all', ignoreTypeValueShadow: false },
+      ],
       // A nullable boolean gets its default from ??, as in `done ?? false`,
       // the one form that strict-boolean-expressions also accepts, rather than
       // from a comparison with true or false.
@@ -258,6 +309,12 @@ export default defineConfig(
           allowComparingNullableBooleansToFalse: false,
           allowComparingNullableBooleansToTrue: false,
         },
+      ],
+      // A type guard called on a value whose type already settles it is an
+      // unnecessary condition too.
+      '@typescript-eslint/no-unnecessary-condition': [
+        'error',
+        { checkTypePredicates: true },
       ],
       '@typescript-eslint/no-unnecessary-qualifier': 'error',
       // `as const` counts as unnecessary too on a literal that already has its
@@ -296,6 +353,9 @@ export default defineConfig(
         'error',
         { ignoreStringArrays: false },
       ],
+      // An async function awaits a promise it returns, so it stays in the
+      // stack trace if the promise rejects, and a `try` around it catches that.
+      '@typescript-eslint/return-await': ['error', 'always'],
       '@typescript-eslint/strict-boolean-expressions': [
         'error',
         { allowNullableObject: false, allowNumber: false, allowString: false },

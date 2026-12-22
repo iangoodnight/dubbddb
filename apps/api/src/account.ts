@@ -56,7 +56,8 @@ export function accountRoutes(
         tags: ['accounts'],
       },
     },
-    async (request) => readAccount(database, accountOf(request).accountId),
+    async (request) =>
+      await readAccount(database, accountOf(request).accountId),
   );
 
   app.patch(
@@ -87,7 +88,7 @@ export function accountRoutes(
       const { publicName } = request.body;
       // An empty patch changes nothing.
       if (publicName === undefined) {
-        return readAccount(database, accountId);
+        return await readAccount(database, accountId);
       }
       try {
         await database
@@ -97,8 +98,7 @@ export function accountRoutes(
           .execute();
       } catch (error) {
         if (isUniqueViolation(error)) {
-          return sendProblem(
-            request,
+          return await sendProblem(
             reply,
             'public_name_taken',
             'Another account has that public name.',
@@ -106,7 +106,7 @@ export function accountRoutes(
         }
         throw error;
       }
-      return readAccount(database, accountId);
+      return await readAccount(database, accountId);
     },
   );
 
@@ -161,7 +161,7 @@ export function accountRoutes(
         });
       // The first agreement makes the target; a later one finds it there
       // (RFC 9110, 9.3.4).
-      return reply
+      return await reply
         .code(isFirst ? HttpStatus.CREATED : HttpStatus.OK)
         .send(await readAccount(database, accountId));
     },
@@ -234,13 +234,12 @@ export function accountRoutes(
         .returning('id')
         .executeTakeFirst();
       return ended === undefined
-        ? sendProblem(
-            request,
+        ? await sendProblem(
             reply,
             'not_found',
             'The account has no session with that id.',
           )
-        : sendNoContent(reply);
+        : await sendNoContent(reply);
     },
   );
 }

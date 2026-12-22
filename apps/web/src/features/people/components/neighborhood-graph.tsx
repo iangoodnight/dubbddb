@@ -30,7 +30,7 @@ export function NeighborhoodGraph({
       edges={edges}
       nodes={nodes}
       onNodeClick={(id) => {
-        void navigate({ params: { id }, to: '/people/$id' });
+        navigate({ params: { id }, to: '/people/$id' });
       }}
     />
   );

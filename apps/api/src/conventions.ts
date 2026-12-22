@@ -137,17 +137,15 @@ export function applyConventions(app: App): void {
     const allowed = allowedMethods(path);
     if (allowed.length === 0) {
       return sendProblem(
-        request,
         reply,
         'not_found',
         `No route matches ${request.method} ${path}.`,
       );
     }
-    void reply.header('allow', allowed.join(', '));
+    reply.header('allow', allowed.join(', '));
     return request.method === 'OPTIONS'
       ? answerOptions(request, reply, allowed)
       : sendProblem(
-          request,
           reply,
           'method_not_allowed',
           `${path} answers ${allowed.join(', ')}, not ${request.method}.`,
@@ -163,8 +161,7 @@ export function applyConventions(app: App): void {
     }
     const mediaType = mediaTypeOf(request.headers['content-type']);
     if (mediaType !== undefined && mediaType !== mergePatchMediaType) {
-      return sendProblem(
-        request,
+      return await sendProblem(
         reply,
         'unsupported_media_type',
         `PATCH takes ${mergePatchMediaType}, not ${mediaType}.`,
@@ -173,19 +170,19 @@ export function applyConventions(app: App): void {
     const refusal = patchRefusal(schema, request.body);
     return refusal === undefined
       ? undefined
-      : sendProblem(request, reply, 'invalid_patch', refusal);
+      : await sendProblem(reply, 'invalid_patch', refusal);
   });
 
   app.addHook('onSend', async (request, reply, payload) => {
     if (!reply.hasHeader('cache-control')) {
-      void reply.header('cache-control', cacheControlOf(request, reply));
+      reply.header('cache-control', cacheControlOf(request, reply));
     }
     // A patch of another type learns the one the API takes (RFC 5789, 2.2).
     if (
       request.method === 'PATCH' &&
       reply.statusCode === HttpStatus.UNSUPPORTED_MEDIA_TYPE
     ) {
-      void reply.header('accept-patch', mergePatchMediaType);
+      reply.header('accept-patch', mergePatchMediaType);
     }
     if (
       isRead(request) &&
@@ -212,14 +209,14 @@ function answerOptions(
     request.headers.origin !== undefined &&
     request.headers['access-control-request-method'] !== undefined;
   if (isPreflight && reply.hasHeader('access-control-allow-origin')) {
-    void reply
+    reply
       .header('access-control-allow-methods', allowed.join(', '))
       .header('access-control-allow-headers', allowedRequestHeaders)
       .header('access-control-max-age', String(preflightMaxAge));
   }
   // A resource that takes PATCH says in what format (RFC 5789, 3.1).
   if (allowed.includes('PATCH')) {
-    void reply.header('accept-patch', mergePatchMediaType);
+    reply.header('accept-patch', mergePatchMediaType);
   }
   return reply.code(HttpStatus.NO_CONTENT).send();
 }
@@ -234,12 +231,12 @@ async function applyEntityTag(
   payload: Buffer | string,
 ): Promise<void> {
   const tag = await hashOf(payload);
-  void reply.header('etag', `"${tag}"`);
+  reply.header('etag', `"${tag}"`);
   if (isNotModified(request.headers['if-none-match'], tag)) {
     // A 304 keeps the 200's validators and caching headers. Node sends no body
     // with it, and the Content-Length Fastify sets is the 200's, as RFC 9110
     // allows.
-    void reply.code(HttpStatus.NOT_MODIFIED).removeHeader('content-type');
+    reply.code(HttpStatus.NOT_MODIFIED).removeHeader('content-type');
   }
 }
 

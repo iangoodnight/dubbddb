@@ -12,7 +12,7 @@ export const Route = createFileRoute('/people/$id')({
   // The page renders on the server with the person and their neighborhood
   // already fetched, and the browser takes over both from the server.
   loader: async ({ context: { queryClient }, params: { id } }) =>
-    loadPerson(queryClient, id),
+    await loadPerson(queryClient, id),
   head: ({ loaderData }) => ({
     meta:
       loaderData === undefined

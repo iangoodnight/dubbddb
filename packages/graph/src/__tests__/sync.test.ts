@@ -20,7 +20,7 @@ afterAll(async () => {
 
 /** Inserts one fictional credit with everything it references, and commits. */
 async function seed() {
-  return database.transaction().execute(async (transaction) => {
+  return await database.transaction().execute(async (transaction) => {
     const work = await transaction
       .insertInto('work')
       .values({ medium: 'anime', title: 'Example Saga', titleLanguage: 'en' })

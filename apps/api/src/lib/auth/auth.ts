@@ -176,7 +176,7 @@ export function createAuth(options: AuthOptions): Auth {
   return {
     baseUrl: options.baseUrl,
     cookieName,
-    handle: async (request) => auth.handler(request),
+    handle: async (request) => await auth.handler(request),
     invitationCookie: (token) =>
       [
         `${invitationCookieName}=${token}`,
@@ -357,7 +357,7 @@ function settingsFor(options: AuthOptions) {
           options.signups === 'open' ||
           (token !== undefined && (await options.invitations.isValid(token)));
         if (type !== 'sign-in' || !(isKnown || isInvited)) {
-          return context.json({ success: true });
+          return await context.json({ success: true });
         }
         const isWithinLimit = await canSendCode(
           options.database,

@@ -80,8 +80,12 @@ export function healthRoute(
     },
     async (request, reply) => {
       const [postgres, neo4j] = await Promise.all([
-        check(async () => pingDatabase(database)),
-        check(async () => pingGraph(graph)),
+        check(async () => {
+          await pingDatabase(database);
+        }),
+        check(async () => {
+          await pingGraph(graph);
+        }),
       ]);
       const isOk = postgres === 'up' && neo4j === 'up';
       if (!isOk) {
@@ -93,7 +97,7 @@ export function healthRoute(
         status: isOk ? 'ok' : 'unavailable',
         version,
       };
-      return reply
+      return await reply
         .code(isOk ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE)
         .send(report);
     },

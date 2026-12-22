@@ -2,7 +2,7 @@ import type { MonitoringSettings, SentryOptions } from './options.ts';
 import { sentryOptions } from './options.ts';
 
 /** Fetches Sentry's SDK, a chunk of its own. */
-const fetchSdk = async () => import('./sdk.ts');
+const fetchSdk = async () => await import('./sdk.ts');
 
 /** The part of Sentry's SDK that reports an error. */
 interface Reporter {
@@ -47,7 +47,7 @@ export function monitorBrowser(settings: MonitoringSettings): void {
   globalThis.addEventListener('error', holdError);
   globalThis.addEventListener('unhandledrejection', holdRejection);
   whenIdle(() => {
-    void loadSdk(options);
+    loadSdk(options);
   });
 }
 

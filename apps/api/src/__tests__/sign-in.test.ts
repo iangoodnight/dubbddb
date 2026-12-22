@@ -55,7 +55,7 @@ function newAddress(): string {
  * does.
  */
 async function requestCode(email: string, cookie = '') {
-  return app.inject({
+  return await app.inject({
     body: { email, type: 'sign-in' },
     headers: { cookie, origin: webOrigin },
     method: 'POST',
@@ -233,7 +233,7 @@ describe('an invitation spent while someone signs up with it', () => {
         // Another sign-up spends it first, after Better Auth has checked it.
         claim: async (token) => {
           await store.claim(token);
-          return store.claim(token);
+          return await store.claim(token);
         },
       },
     });
@@ -279,7 +279,7 @@ describe('the code’s email', () => {
     const email = newAddress();
     send({ code: '12345678', email, purpose: 'sign-in' });
     await expect
-      .poll(async () => latestMessageTo(mailpit, email))
+      .poll(async () => await latestMessageTo(mailpit, email))
       .toContain('12345678');
     expect(failures).toHaveLength(0);
   });

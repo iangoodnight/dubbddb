@@ -57,14 +57,14 @@ export function usePersonData(id: string): PersonData {
 
 function neighborhoodQuery(id: string) {
   return queryOptions({
-    queryFn: async () => fetchNeighborhood(id),
+    queryFn: async () => await fetchNeighborhood(id),
     queryKey: ['people', id, 'neighborhood'],
   });
 }
 
 function personQuery(id: string) {
   return queryOptions({
-    queryFn: async () => fetchPerson(id),
+    queryFn: async () => await fetchPerson(id),
     queryKey: ['people', id],
   });
 }

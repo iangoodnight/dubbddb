@@ -263,7 +263,7 @@ describe('a PATCH route', () => {
 
 /** Sends `patch`, JSON text, to the resource as a JSON Merge Patch. */
 async function sendPatch(patch: string) {
-  return app.inject({
+  return await app.inject({
     body: patch,
     headers: { 'content-type': 'application/merge-patch+json' },
     method: 'PATCH',

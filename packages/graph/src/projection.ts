@@ -66,7 +66,7 @@ export async function readRows(
   entity: GraphEntity,
   selection: RowSelection,
 ): Promise<ProjectedRow[]> {
-  return rowReaders[entity](database, selection);
+  return await rowReaders[entity](database, selection);
 }
 
 /** Reads characters or people, which have the same columns and no links. */
@@ -94,7 +94,7 @@ async function readNamedRows(
 /** The reader of each table that the graph carries. */
 const rowReaders = {
   character: async (database, selection) =>
-    readNamedRows(database, 'character', selection),
+    await readNamedRows(database, 'character', selection),
   credit: async (database, selection) => {
     const query = database
       .selectFrom('credit')
@@ -131,7 +131,7 @@ const rowReaders = {
     );
   },
   person: async (database, selection) =>
-    readNamedRows(database, 'person', selection),
+    await readNamedRows(database, 'person', selection),
   production: async (database, selection) => {
     const query = database
       .selectFrom('production')

@@ -45,7 +45,7 @@ export async function latestMessageTo(
     return undefined;
   }
   const message = await fetch(new URL(`/view/${newest.ID}.txt`, mailpit.url));
-  return message.text();
+  return await message.text();
 }
 
 /**

@@ -15,7 +15,11 @@ const graph = createGraph(inject('graphConnection'));
 const apps: AppWithAccounts[] = [];
 
 afterAll(async () => {
-  await Promise.all(apps.map(async (each) => each[Symbol.asyncDispose]()));
+  await Promise.all(
+    apps.map(async (each) => {
+      await each[Symbol.asyncDispose]();
+    }),
+  );
   await Promise.all([database.destroy(), graph.close()]);
 });
 
@@ -79,7 +83,7 @@ describe('the limits on signing in', () => {
     const refused = answers.at(-1);
     expect(refused?.status).toBe(HttpStatus.TOO_MANY_REQUESTS);
     // Whole seconds before the next try (RFC 9110, 10.2.3).
-    expect(String(refused?.retryAfter)).toMatch(/^\d+$/v);
+    expect(refused?.retryAfter).toMatch(/^\d+$/v);
   });
 
   it('count the address the API finds, never one a client claims', async () => {
@@ -109,13 +113,15 @@ describe('the limits on signing in', () => {
   it('count each reader apart', async () => {
     const { app } = await appWithLimits();
     const answers = await Promise.all(
-      Array.from({ length: perMinute + 1 }, async () =>
-        app.inject({
-          body: { email: `${randomUUID()}@dubbddb.test`, otp: '00000000' },
-          headers: { 'fly-client-ip': newReader(), origin: webOrigin },
-          method: 'POST',
-          url: '/auth/sign-in/email-otp',
-        }),
+      Array.from(
+        { length: perMinute + 1 },
+        async () =>
+          await app.inject({
+            body: { email: `${randomUUID()}@dubbddb.test`, otp: '00000000' },
+            headers: { 'fly-client-ip': newReader(), origin: webOrigin },
+            method: 'POST',
+            url: '/auth/sign-in/email-otp',
+          }),
       ),
     );
     expect(answers.map(({ statusCode }) => statusCode)).not.toContain(
@@ -130,13 +136,15 @@ describe('the limit on codes for one address', () => {
     apps.push(accounts);
     const email = `${randomUUID()}@dubbddb.test`;
     await accounts.signIn({ email });
-    const requests = Array.from({ length: codesPerAddress }, async () =>
-      accounts.app.inject({
-        body: { email, type: 'sign-in' },
-        headers: { origin: webOrigin },
-        method: 'POST',
-        url: '/auth/email-otp/send-verification-otp',
-      }),
+    const requests = Array.from(
+      { length: codesPerAddress },
+      async () =>
+        await accounts.app.inject({
+          body: { email, type: 'sign-in' },
+          headers: { origin: webOrigin },
+          method: 'POST',
+          url: '/auth/email-otp/send-verification-otp',
+        }),
     );
     const answers = await Promise.all(requests);
     // signIn asked for one code already, so these three pass the limit.

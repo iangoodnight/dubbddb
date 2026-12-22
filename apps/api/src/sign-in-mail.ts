@@ -13,13 +13,7 @@ export function sendCodesBy(
   report: (error: unknown) => void,
 ): (message: CodeMessage) => void {
   return (message) => {
-    void (async () => {
-      try {
-        await mailer.send({ ...emailFor(message), to: message.email });
-      } catch (error) {
-        report(error);
-      }
-    })();
+    sendCode(mailer, message, report);
   };
 }
 
@@ -48,4 +42,17 @@ function emailFor({ code, purpose }: CodeMessage): {
           `It works once, for ${String(codeMinutes)} minutes. If you didn't ask for it, you can ignore this email: no account moves without the code.`,
         ].join('\n'),
       };
+}
+
+/** Sends one code, and passes a failure to `report` instead of rejecting. */
+async function sendCode(
+  mailer: Mailer,
+  message: CodeMessage,
+  report: (error: unknown) => void,
+): Promise<void> {
+  try {
+    await mailer.send({ ...emailFor(message), to: message.email });
+  } catch (error) {
+    report(error);
+  }
 }

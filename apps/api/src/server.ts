@@ -5,6 +5,7 @@
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 import type { FastifyBaseLogger } from 'fastify';
+import { inspect } from 'node:util';
 
 import packageJson from '../package.json' with { type: 'json' };
 
@@ -104,7 +105,7 @@ try {
   await start(parseEnvironment(process.env));
 } catch (error) {
   process.stderr.write(
-    `${error instanceof Error ? error.message : String(error)}\n`,
+    `${error instanceof Error ? error.message : inspect(error)}\n`,
   );
   process.exitCode = 1;
 }

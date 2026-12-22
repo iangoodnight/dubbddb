@@ -12,6 +12,7 @@ import {
   runGraphJobs,
   startGraphWorker,
 } from '@dubbddb/graph';
+import { inspect } from 'node:util';
 
 import packageJson from '../package.json' with { type: 'json' };
 
@@ -75,7 +76,7 @@ try {
   await work(settings);
 } catch (error) {
   process.stderr.write(
-    `${error instanceof Error ? error.message : String(error)}\n`,
+    `${error instanceof Error ? error.message : inspect(error)}\n`,
   );
   process.exitCode = 1;
 } finally {
