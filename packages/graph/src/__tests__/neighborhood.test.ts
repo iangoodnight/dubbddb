@@ -8,15 +8,7 @@ import type { Database } from '@dubbddb/db';
 import { createDatabase } from '@dubbddb/db';
 import type { Kysely } from 'kysely';
 import { randomUUID } from 'node:crypto';
-import {
-  afterAll,
-  beforeEach,
-  describe,
-  expect,
-  expectTypeOf,
-  inject,
-  it,
-} from 'vitest';
+import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
 import { createGraph } from '../driver.ts';
 import { readNeighborhood } from '../neighborhood.ts';
@@ -380,14 +372,5 @@ describe('readNeighborhood', () => {
     await expect(
       readNeighborhood(graph, randomUUID()),
     ).resolves.toBeUndefined();
-  });
-
-  it('names roles and media as the catalog does', () => {
-    expectTypeOf<
-      Extract<NodeAttributes, { kind: 'credit' }>['role']
-    >().toEqualTypeOf<Database['credit']['role']>();
-    expectTypeOf<
-      Extract<NodeAttributes, { kind: 'work' }>['medium']
-    >().toEqualTypeOf<Database['work']['medium']>();
   });
 });

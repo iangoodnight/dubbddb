@@ -99,6 +99,10 @@ export default defineConfig({
         extends: true,
         test: {
           environment: 'jsdom',
+          // A test that asserts nothing while it runs fails, so an expect in a
+          // callback that never ran can't pass unnoticed. The stories, which
+          // render without asserting, don't take it.
+          expect: { requireAssertions: true },
           // Tests sit beside what they test: the scripts have their own.
           include: ['{scripts,src}/**/__tests__/**/*.test.{ts,tsx}'],
           name: 'unit',

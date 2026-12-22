@@ -17,6 +17,9 @@ export default defineConfig({
         statements: 100,
       },
     },
+    // A test that asserts nothing while it runs fails, so an expect in a
+    // callback that never ran can't pass unnoticed.
+    expect: { requireAssertions: true },
     include: ['src/**/__tests__/**/*.test.ts'],
     // Each test starts from the same state, whatever ran before it: before
     // every test, Vitest resets mocks and restores spies, and puts back

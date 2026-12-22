@@ -39,6 +39,11 @@ and a test that passes would let them scroll by unread. A test that
 expects output takes it with `takeConsoleCalls` from
 `@dubbddb/testing/console`, and asserts it.
 
+A test that asserts nothing while it runs fails too, so an `expect` in
+a callback that never ran can't pass unnoticed. A test that checks
+only types goes in a `*.test-d.ts` file beside the others, which `tsc`
+checks and Vitest doesn't run.
+
 `pnpm test` also measures coverage: how much of each package's `src`
 its tests run, apart from generated files and entry points such as the
 API's `server.ts`. Each package prints the files that its tests don't
