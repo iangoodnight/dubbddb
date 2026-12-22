@@ -10,6 +10,7 @@ import { getFromApi } from '../api-client.ts';
 // Start's compiler builds an isomorphic function for the browser from its
 // client implementation alone. Without the compiler, the function runs the
 // server's, so this file stands in for the browser's build.
+// eslint-disable-next-line vitest/prefer-import-in-mock -- The stand-in builds only the chain getFromApi calls, server() then client(), where the typed form asks for the whole of createIsomorphicFn's type.
 vi.mock('@tanstack/react-start', () => ({
   createIsomorphicFn: () => ({
     server: () => ({

@@ -163,6 +163,19 @@ function seamPolicies(allowed: readonly string[]) {
   ];
 }
 
+/**
+ * Every rule of @vitest/eslint-plugin that isn't deprecated, at error, so a
+ * rule that an update adds is on from the start.
+ */
+const vitestRules = Object.fromEntries(
+  Object.entries(vitest.rules)
+    .filter(
+      ([, { meta = {} }]) =>
+        !('deprecated' in meta) || meta.deprecated === false,
+    )
+    .map(([name]) => [`vitest/${name}`, 'error'] as const),
+);
+
 export default defineConfig(
   // Anything git ignores, ESLint ignores too.
   includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
@@ -899,11 +912,13 @@ export default defineConfig(
     files: ['e2e/tests/**/*.spec.ts'],
   },
   {
-    // Vitest's recommended rules, plus rules that keep a focused or skipped
-    // test from passing CI unnoticed.
-    extends: [vitest.configs.recommended],
-    files: ['**/*.test.{ts,tsx}'],
+    // Every Vitest rule, read from the plugin above, but the ones named off
+    // below. Of two rules that contradict each other, the one the tests follow
+    // stays on.
+    files: ['**/*.test.{ts,tsx}', '**/*.test-d.ts'],
+    plugins: { vitest },
     rules: {
+      ...vitestRules,
       'vitest/consistent-test-it': [
         'error',
         { fn: 'it', withinDescribe: 'it' },
@@ -914,8 +929,41 @@ export default defineConfig(
         'error',
         { assertFunctionNames: ['assert', 'expect', 'expectTypeOf'] },
       ],
-      'vitest/no-disabled-tests': 'error',
-      'vitest/no-focused-tests': 'error',
+      // A count limit.
+      'vitest/max-expects': 'off',
+      // The commit hook fails on a focused test rather than taking its .only
+      // away.
+      'vitest/no-focused-tests': ['error', { fixable: false }],
+      // The tests reset stubs and timers in hooks, and require-hook stays on.
+      'vitest/no-hooks': 'off',
+      // prefer-importing-vitest-globals stays on: the tests import what they
+      // use.
+      'vitest/no-importing-vitest-globals': 'off',
+      // They check nothing without a list.
+      'vitest/no-restricted-matchers': 'off',
+      'vitest/no-restricted-vi-methods': 'off',
+      // Style that rewrites tests without catching a wrong assertion.
+      'vitest/padding-around-all': 'off',
+      'vitest/padding-around-expect-groups': 'off',
+      // The tests write toHaveBeenCalledTimes(1), and prefer-called-times stays
+      // on.
+      'vitest/prefer-called-once': 'off',
+      // Style that rewrites tests without catching a wrong assertion.
+      'vitest/prefer-describe-function-title': 'off',
+      // It asks each test for what the Vitest config sets once, with
+      // expect.requireAssertions.
+      'vitest/prefer-expect-assertions': 'off',
+      // A describe's title names a route, a header, a component, or a type in
+      // its own case, as `GET /health` or `NameList` does. A test's title is a
+      // sentence.
+      'vitest/prefer-lowercase-title': ['error', { ignore: ['describe'] }],
+      // prefer-strict-boolean-matchers is stricter.
+      'vitest/prefer-to-be-falsy': 'off',
+      'vitest/prefer-to-be-truthy': 'off',
+      // It asks each test for the timeout the Vitest config sets once.
+      'vitest/require-test-timeout': 'off',
+      // Style that rewrites tests without catching a wrong assertion.
+      'vitest/require-top-level-describe': 'off',
     },
   },
   {
@@ -1005,6 +1053,20 @@ export default defineConfig(
           tags: ['cypher', 'sql'],
         },
       ],
+    },
+  },
+  {
+    // eslint-config-prettier turns Vitest's padding rules off too. These six ask
+    // only for a blank line between two statements, which Prettier leaves as it
+    // is, so they go back on, as curly does above.
+    files: ['**/*.test.{ts,tsx}', '**/*.test-d.ts'],
+    rules: {
+      'vitest/padding-around-after-all-blocks': 'error',
+      'vitest/padding-around-after-each-blocks': 'error',
+      'vitest/padding-around-before-all-blocks': 'error',
+      'vitest/padding-around-before-each-blocks': 'error',
+      'vitest/padding-around-describe-blocks': 'error',
+      'vitest/padding-around-test-blocks': 'error',
     },
   },
 ).map((config) => raiseWarnings(config));

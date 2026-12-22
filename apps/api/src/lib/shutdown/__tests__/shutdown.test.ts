@@ -14,6 +14,7 @@ type Handler = (event: {
 const standIn = vi.hoisted(() =>
   vi.fn<(options: unknown, handler: Handler) => void>(),
 );
+// eslint-disable-next-line vitest/prefer-import-in-mock -- close-with-grace's default export has overloads, which the typed form asks the stand-in to take on, and a stand-in with one signature can't.
 vi.mock('close-with-grace', () => ({ default: standIn }));
 
 const delay = 1_000;
