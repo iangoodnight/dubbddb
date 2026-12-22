@@ -50,6 +50,7 @@ export function GraphSection({
   return (
     <Box mt="6">
       <Card size="1">
+        {/* eslint-disable-next-line jsx-a11y-x/prefer-tag-over-role -- Sigma draws the graph on canvases inside this box, which an <img> can't hold, and role="img" with its label names the picture they make. */}
         <Box aria-label={m.graphLabel({ name })} height="28rem" role="img">
           <ClientOnly fallback={placeholder}>
             <Suspense fallback={placeholder}>

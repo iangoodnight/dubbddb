@@ -25,13 +25,14 @@ import tseslint from 'typescript-eslint';
 
 // camelCase by default and PascalCase for types. A module-level constant may be
 // PascalCase too, for an enum-like object such as HttpStatus, whose members are
-// UPPER_CASE. Other property names follow what they mirror: environment
-// variables, error codes, worker task names, and quoted HTTP headers.
+// UPPER_CASE, or UPPER_CASE itself, the shape a named number may take. Other
+// property names follow what they mirror: environment variables, error codes,
+// worker task names, and quoted HTTP headers.
 const namingConvention = [
   { format: ['camelCase'], selector: 'default' },
   { format: ['PascalCase'], selector: 'typeLike' },
   {
-    format: ['camelCase', 'PascalCase'],
+    format: ['camelCase', 'PascalCase', 'UPPER_CASE'],
     modifiers: ['const', 'global'],
     selector: 'variable',
   },
@@ -52,6 +53,19 @@ const namingConvention = [
     selector: ['objectLiteralMethod', 'objectLiteralProperty', 'typeProperty'],
   },
 ];
+
+/**
+ * Every rule of eslint-plugin-react-hooks that isn't deprecated, at error, so a
+ * rule that an update adds is on from the start.
+ */
+const reactHooksRules = Object.fromEntries(
+  Object.entries(reactHooks.rules)
+    .filter(
+      ([, { meta = {} }]) =>
+        !('deprecated' in meta) || meta.deprecated === false,
+    )
+    .map(([name]) => [`react-hooks/${name}`, 'error'] as const),
+);
 
 /** One config object of the array that `defineConfig` returns. */
 type Config = ReturnType<typeof defineConfig>[number];
@@ -360,12 +374,6 @@ export default defineConfig(
       ],
       '@typescript-eslint/prefer-readonly': 'error',
       '@typescript-eslint/promise-function-async': 'error',
-      // Even strings: their default order compares UTF-16 code units, which
-      // is rarely the order meant.
-      '@typescript-eslint/require-array-sort-compare': [
-        'error',
-        { ignoreStringArrays: false },
-      ],
       // An async function awaits a promise it returns, so it stays in the
       // stack trace if the promise rejects, and a `try` around it catches that.
       '@typescript-eslint/return-await': ['error', 'always'],
@@ -385,7 +393,7 @@ export default defineConfig(
         },
       ],
 
-      // Core rules that eslint:recommended leaves off.
+      // Core rules that `eslint:recommended` leaves off.
 
       // A setter has a getter, in classes, object literals, and TypeScript
       // types alike.
@@ -492,11 +500,6 @@ export default defineConfig(
       'no-useless-concat': 'error',
       'no-useless-rename': 'error',
       'no-useless-return': 'error',
-      // Work-in-progress markers keep the lint red until they are resolved.
-      'no-warning-comments': [
-        'error',
-        { location: 'anywhere', terms: ['todo', 'fixme'] },
-      ],
       'object-shorthand': 'error',
       'operator-assignment': 'error',
       // Side effects come first, in the order written, then packages, parents,
@@ -547,9 +550,21 @@ export default defineConfig(
       'symbol-description': 'error',
       'unicode-bom': 'error',
 
-      // Names in comments keep their own spelling, as GitHub does. Words all in
-      // one case are left alone, since they may be commands or code.
-      'unicorn/comment-content': ['error', { checkUniformCase: false }],
+      // Names in comments keep their own spelling, as GitHub does, and a name
+      // that means code goes in backticks, which the rule skips. git here is
+      // the command. A comment line indented past its one space is a command
+      // to run, as an indented block is code in Markdown.
+      'unicorn/comment-content': [
+        'error',
+        { ignore: [/^ {3}.*/v], replacements: { '\\bgit\\b': false } },
+      ],
+      // A TODO names its issue, as in TODO(#123), so the work it marks can be
+      // found and closed. A bare one fails, as does any other marker of work
+      // left to do.
+      'unicorn/expiring-todo-comments': [
+        'error',
+        { allowWarningComments: false, ignore: [/\(#\d+\)/v] },
+      ],
       // unicorn's version of the core rule, which stays off above. It also
       // asks for an if statement that only assigns to be an assignment.
       'unicorn/logical-assignment-operators': [
@@ -588,6 +603,10 @@ export default defineConfig(
       // Asks for braces and a return once an arrow function's body spans
       // lines, which Prettier decides.
       'unicorn/consistent-arrow-return-style': 'off',
+      // Orders a class's members its own way, while perfectionist's
+      // sort-classes sets the order classes follow, so a class that mixes
+      // static, private, and public members can't pass both.
+      'unicorn/consistent-class-member-order': 'off',
       // Holds every name to one pattern, where naming-convention, above, has a
       // format for each kind of name.
       'unicorn/id-match': 'off',
@@ -660,6 +679,21 @@ export default defineConfig(
     ],
     files: ['apps/web/**/*.{ts,tsx}'],
     rules: {
+      // The React Compiler's rules come from eslint-plugin-react-hooks, the
+      // React team's own. @eslint-react ports them too, and would report each
+      // finding a second time.
+      '@eslint-react/error-boundaries': 'off',
+      '@eslint-react/exhaustive-deps': 'off',
+      '@eslint-react/purity': 'off',
+      '@eslint-react/rules-of-hooks': 'off',
+      '@eslint-react/set-state-in-effect': 'off',
+      '@eslint-react/set-state-in-render': 'off',
+      '@eslint-react/static-components': 'off',
+      '@eslint-react/unsupported-syntax': 'off',
+      '@eslint-react/use-memo': 'off',
+      // TanStack Router's rules outside its preset.
+      '@tanstack/router/no-unselected-router-state': 'error',
+      '@tanstack/router/prefer-structural-sharing': 'error',
       // Components are functions named in PascalCase, and JSX needs the same
       // of a variable, a parameter, or a property that holds one, as a
       // module's mock or a story's decorator does. Of two equally specific
@@ -699,6 +733,12 @@ export default defineConfig(
           allowThrowingUnknown: false,
         },
       ],
+      // jsx-a11y's rules outside its strict preset, and one that it turns off.
+      'jsx-a11y-x/anchor-ambiguous-text': 'error',
+      'jsx-a11y-x/control-has-associated-label': 'error',
+      'jsx-a11y-x/lang': 'error',
+      'jsx-a11y-x/no-aria-hidden-on-focusable': 'error',
+      'jsx-a11y-x/prefer-tag-over-role': 'error',
       // Route options keep the order that TanStack Router's own rule sets,
       // which its types need, rather than the alphabet's.
       'perfectionist/sort-objects': [
@@ -711,7 +751,8 @@ export default defineConfig(
         },
         { type: 'natural' },
       ],
-      // HTML names the encoding utf-8, as in <meta charset="utf-8">.
+      ...reactHooksRules,
+      // HTML names the encoding `utf-8`, as in `<meta charset="utf-8">`.
       'unicorn/text-encoding-identifier-case': ['error', { withDash: true }],
     },
   },
@@ -887,7 +928,13 @@ export default defineConfig(
     // story whose render needs a hook renders a component of its own (ADR
     // 0021).
     files: ['apps/web/src/**/*.stories.tsx'],
-    rules: { 'react-hooks/rules-of-hooks': 'error' },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      // Storybook's rules outside its preset: a story's meta satisfies Meta,
+      // and nothing uses storiesOf, Storybook's old way to write stories.
+      'storybook/meta-satisfies-type': 'error',
+      'storybook/no-stories-of': 'error',
+    },
   },
   {
     // The preset checks the addons in Storybook's config only in a .storybook
@@ -907,9 +954,30 @@ export default defineConfig(
     },
   },
   {
-    // Playwright's recommended rules for the end-to-end tests.
+    // Playwright's recommended rules for the end-to-end tests, and eighteen of
+    // its others, which hold what the tests already do.
     extends: [playwright.configs['flat/recommended']],
     files: ['e2e/tests/**/*.spec.ts'],
+    rules: {
+      'playwright/no-action-timeout': 'error',
+      'playwright/no-commented-out-tests': 'error',
+      'playwright/no-export': 'error',
+      'playwright/no-get-by-title': 'error',
+      'playwright/no-magic-timeouts': 'error',
+      'playwright/no-slowed-test': 'error',
+      'playwright/no-template-literal-title': 'error',
+      'playwright/no-test-return-statement': 'error',
+      'playwright/prefer-comparison-matcher': 'error',
+      'playwright/prefer-ending-with-an-expect': 'error',
+      'playwright/prefer-equality-matcher': 'error',
+      'playwright/prefer-native-locators': 'error',
+      'playwright/prefer-strict-equal': 'error',
+      'playwright/prefer-to-be': 'error',
+      'playwright/prefer-to-contain': 'error',
+      'playwright/require-annotation-reason': 'error',
+      'playwright/require-to-pass-timeout': 'error',
+      'playwright/require-to-throw-message': 'error',
+    },
   },
   {
     // Every Vitest rule, read from the plugin above, but the ones named off
@@ -1021,6 +1089,10 @@ export default defineConfig(
     files: ['**/*.md'],
     language: 'markdown/gfm',
     rules: {
+      // Markdown, not HTML, and a table's rows have as many cells as its
+      // header.
+      'markdown/no-html': 'error',
+      'markdown/table-column-count': 'error',
       // GitHub looks for its community files by these uppercase names.
       'unicorn/filename-case': [
         'error',
@@ -1041,7 +1113,7 @@ export default defineConfig(
       // eslint-config-prettier turns curly off too, but its `all` option never
       // conflicts with Prettier: every if, else, and loop body has braces.
       curly: ['error', 'all'],
-      // It turns this one off as well, since Prettier formats html, css,
+      // It turns this one off as well, since Prettier formats HTML, CSS,
       // GraphQL, and Markdown templates itself. Prettier leaves these two tags
       // alone.
       'unicorn/template-indent': [
