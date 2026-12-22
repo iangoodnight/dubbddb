@@ -258,7 +258,8 @@ sitting.
 
 Commits follow
 [Conventional Commits](https://www.conventionalcommits.org/), and
-commitlint enforces the format:
+commitlint enforces the format, in the `commit-msg` hook as you commit
+and again in CI's `commits` job, for every commit of a pull request:
 
 - The header is `type(scope): subject`, at most 72 characters, with
   the subject in the imperative and no closing period.
@@ -294,10 +295,10 @@ their signatures, and a squash merge folds them into one.
 
 A ruleset on `main` enforces this
 ([ADR 0012](docs/decisions/0012-ruleset-on-main.md)): the only merge
-method is a merge commit, the `check`, `e2e`, `images`, `migrations`,
-`storybook`, and `workflows` jobs pass on a branch that is up to date
-with `main`, every review thread is resolved, and every commit is
-signed. Set up
+method is a merge commit, the `check`, `commits`, `e2e`, `images`,
+`migrations`, `storybook`, and `workflows` jobs pass on a branch that
+is up to date with `main`, every review thread is resolved, and every
+commit is signed. Set up
 [commit signing](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
 before you open a pull request: an unsigned commit blocks the merge.
 
