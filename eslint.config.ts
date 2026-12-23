@@ -212,6 +212,76 @@ const readonlyLibraryTypes = [
   },
 ] as const;
 
+/**
+ * The other library and platform types that parameters take, which count as
+ * read-only too: a function reads them, or calls their own methods, and never
+ * assigns to them. typescript-eslint matches each by its own name and the
+ * package that declares it.
+ */
+const readonlyParameterTypes = [
+  // Fastify's request, reply, and error, as hooks and handlers receive them.
+  {
+    from: 'package',
+    name: ['FastifyError', 'FastifyReply', 'FastifyRequest'],
+    package: 'fastify',
+  },
+  // graphile-worker's logger, which the graph worker passes on to it.
+  { from: 'package', name: ['Logger'], package: 'graphile-worker' },
+  // Zod's schemas.
+  { from: 'package', name: ['ZodObject', 'ZodType'], package: 'zod' },
+  // Sentry's integrations, and the options that its SDKs start with.
+  {
+    from: 'package',
+    name: ['CoreOptions', 'Integration'],
+    package: '@sentry/core',
+  },
+  { from: 'package', name: ['NodeOptions'], package: '@sentry/node' },
+  // TanStack Query's client.
+  { from: 'package', name: ['QueryClient'], package: '@tanstack/query-core' },
+  // React's nodes and elements, and Testing Library's options for rendering.
+  { from: 'package', name: ['Element', 'ReactNode'], package: '@types/react' },
+  {
+    from: 'package',
+    name: ['RenderOptions'],
+    package: '@testing-library/react',
+  },
+  // msw's response bodies, Vitest's test project, and Playwright's page.
+  { from: 'package', name: ['JsonBodyType'], package: 'msw' },
+  { from: 'package', name: ['TestProject'], package: 'vitest' },
+  { from: 'package', name: ['Page'], package: 'playwright-core' },
+  // ESLint's config objects, which this file builds.
+  { from: 'package', name: ['ConfigObject'], package: '@eslint/core' },
+  // The platform's errors, promises, bytes, and the browser's events and
+  // elements. A date counts as a value, whose setters the code never calls.
+  // Iterables, read-only maps and sets, and template strings are read-only
+  // but for their methods, which typescript-eslint counts as mutable.
+  {
+    from: 'lib',
+    name: [
+      'Date',
+      'Error',
+      'ErrorEvent',
+      'ErrorOptions',
+      'HTMLElement',
+      'Iterable',
+      'Promise',
+      'PromiseRejectionEvent',
+      'ReadonlyMap',
+      'ReadonlySet',
+      'TemplateStringsArray',
+      'Uint8Array',
+    ],
+  },
+  // Requests, responses, abort signals, URLs, URL patterns, and buffers, as
+  // Node's types declare them for both apps. A URL counts as a value, whose
+  // parts the code never sets.
+  {
+    from: 'package',
+    name: ['AbortSignal', 'Buffer', 'Request', 'Response', 'URL', 'URLPattern'],
+    package: '@types/node',
+  },
+] as const;
+
 export default defineConfig(
   // Anything git ignores, ESLint ignores too.
   includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
@@ -679,13 +749,23 @@ export default defineConfig(
     },
   },
   {
-    // Every type the code declares is read-only all the way down, so nothing
-    // can change a value through it. eslint-plugin-functional's other rules
-    // ask for a functional style, without statements, loops, classes, or
-    // exceptions, that this code doesn't follow.
+    // Every type the code declares, and every parameter's type, is read-only
+    // all the way down, so nothing can change a value through it, and a
+    // function can't change what its caller passed in. The other rules of
+    // eslint-plugin-functional ask for a functional style, without statements,
+    // loops, classes, or exceptions, that this code doesn't follow.
     files: ['**/*.{ts,tsx}'],
     plugins: { functional },
     rules: {
+      // A callback's parameters keep the types that a library's signature
+      // gives them.
+      '@typescript-eslint/prefer-readonly-parameter-types': [
+        'error',
+        {
+          allow: [...readonlyLibraryTypes, ...readonlyParameterTypes],
+          ignoreInferredTypes: true,
+        },
+      ],
       'functional/type-declaration-immutability': [
         'error',
         {
@@ -715,9 +795,10 @@ export default defineConfig(
       ],
     },
     settings: {
-      // The library types above count as read-only. functional matches a type
-      // by its text, which can be qualified, as in `import("…").Kysely<DB>`, so
-      // each name allows a qualifier and type arguments.
+      // The types in `readonlyLibraryTypes` count as read-only here too.
+      // functional matches a type by its text, which can be qualified, as in
+      // `import("…").Kysely<DB>`, so each name allows a qualifier and type
+      // arguments, where typescript-eslint, above, matches a type's own name.
       immutability: {
         overrides: readonlyLibraryTypes.flatMap(({ name, ...location }) =>
           name.map((typeName) => ({
