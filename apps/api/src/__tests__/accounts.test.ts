@@ -1,7 +1,6 @@
 import { HttpStatus } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
-import type { HTTPMethods } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
@@ -45,7 +44,7 @@ async function send(
     url,
   }: {
     readonly body?: object;
-    readonly method: HTTPMethods;
+    readonly method: string;
     readonly url: string;
   },
 ) {

@@ -74,6 +74,8 @@ export function sentryOptions(
 }
 
 /** `integrations`, less those that report sessions. */
-export function withoutSessions(integrations: Integrations): Integrations {
+export function withoutSessions(
+  integrations: Readonly<Integrations>,
+): Integrations {
   return integrations.filter(({ name }) => !sessionIntegrations.has(name));
 }

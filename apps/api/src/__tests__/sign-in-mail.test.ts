@@ -3,27 +3,37 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Email, Mailer } from '../lib/email/email.ts';
 import { sendCodesBy } from '../sign-in-mail.ts';
 
-/** A mailer that keeps what it's given, or refuses it with `error`. */
-function mailerKeeping(sent: Email[], error?: Error): Mailer {
+/**
+ * A mailer that keeps what it's given in `sent`, in order, or refuses it with
+ * `error`.
+ */
+function mailerKeeping(error?: Error): {
+  readonly mailer: Mailer;
+  readonly sent: readonly Email[];
+} {
+  const sent: Email[] = [];
   return {
-    send: async (email) => {
-      sent.push(email);
-      if (error !== undefined) {
-        throw error;
-      }
-      await Promise.resolve();
+    mailer: {
+      send: async (email) => {
+        sent.push(email);
+        if (error !== undefined) {
+          throw error;
+        }
+        await Promise.resolve();
+      },
+      [Symbol.asyncDispose]: async () => {
+        await Promise.resolve();
+      },
     },
-    [Symbol.asyncDispose]: async () => {
-      await Promise.resolve();
-    },
+    sent,
   };
 }
 
 describe('sendCodesBy', () => {
   it('emails a sign-in code', async () => {
-    const sent: Email[] = [];
+    const { mailer, sent } = mailerKeeping();
     sendCodesBy(
-      mailerKeeping(sent),
+      mailer,
       () => undefined,
     )({
       code: '12345678',
@@ -41,9 +51,9 @@ describe('sendCodesBy', () => {
   });
 
   it('emails a code that confirms a new address', async () => {
-    const sent: Email[] = [];
+    const { mailer, sent } = mailerKeeping();
     sendCodesBy(
-      mailerKeeping(sent),
+      mailer,
       () => undefined,
     )({
       code: '87654321',
@@ -62,7 +72,7 @@ describe('sendCodesBy', () => {
   it('reports a send that fails, since nothing else would', async () => {
     const reports: unknown[] = [];
     const refused = new Error('The server refused the message.');
-    sendCodesBy(mailerKeeping([], refused), (error) => {
+    sendCodesBy(mailerKeeping(refused).mailer, (error) => {
       reports.push(error);
     })({ code: '12345678', email: 'ada@dubbddb.test', purpose: 'sign-in' });
     await vi.waitFor(() => {

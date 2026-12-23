@@ -375,7 +375,7 @@ function settingsFor(options: AuthOptions) {
       options.log === undefined
         ? { disabled: true }
         : {
-            log: (level, message, ...details: unknown[]) => {
+            log: (level, message, ...details: readonly unknown[]) => {
               options.log?.(level, format(message, ...details));
             },
           },

@@ -31,6 +31,20 @@ interface Item {
  */
 const linesPerItem = 2;
 
+/**
+ * A transport for tests, and what it keeps instead of sending: every report,
+ * and the type of every item it was sent, reports or not, so a test can check
+ * what Sentry would receive. Both lists grow as items arrive.
+ */
+interface KeptReports {
+  /** The type of each item, such as `event` or `sessions`, in order. */
+  readonly itemTypes: readonly string[];
+  /** Each report, in order. */
+  readonly reports: readonly Report[];
+  /** The transport to start Sentry with. */
+  readonly transport: NonNullable<Sentry.NodeOptions['transport']>;
+}
+
 /** Waits until every report captured so far has reached the transport. */
 export async function flushReports(): Promise<void> {
   const timeout = 5_000;
@@ -42,27 +56,26 @@ export function hasIntegration(name: string): boolean {
   return Sentry.getClient()?.getIntegrationByName(name) !== undefined;
 }
 
-/**
- * A transport for tests that keeps every report in `reports` instead of sending
- * it, and the type of every item it was sent, reports or not, in `itemTypes`,
- * so a test can check what Sentry would receive.
- */
-export function keepReportsIn(
-  reports: Report[],
-  itemTypes: string[] = [],
-): NonNullable<Sentry.NodeOptions['transport']> {
-  return (options) =>
-    // eslint-disable-next-line @typescript-eslint/require-await -- Sentry's transport takes a function that returns a promise, and keeping a report has nothing to wait for.
-    Sentry.createTransport(options, async (request) => {
-      const items = itemsIn(request.body);
-      itemTypes.push(...items.map(({ type }) => type));
-      reports.push(
-        ...items
-          .filter(({ type }) => type === 'event')
-          .map(({ payload }) => reportSchema.parse(JSON.parse(payload))),
-      );
-      return {};
-    });
+/** A transport for tests that keeps what it's sent instead of sending it. */
+export function keepReports(): KeptReports {
+  const itemTypes: string[] = [];
+  const reports: Report[] = [];
+  return {
+    itemTypes,
+    reports,
+    transport: (options) =>
+      // eslint-disable-next-line @typescript-eslint/require-await -- Sentry's transport takes a function that returns a promise, and keeping a report has nothing to wait for.
+      Sentry.createTransport(options, async (request) => {
+        const items = itemsIn(request.body);
+        itemTypes.push(...items.map(({ type }) => type));
+        reports.push(
+          ...items
+            .filter(({ type }) => type === 'event')
+            .map(({ payload }) => reportSchema.parse(JSON.parse(payload))),
+        );
+        return {};
+      }),
+  };
 }
 
 /** The items in an envelope as Sentry's SDK sends it. */

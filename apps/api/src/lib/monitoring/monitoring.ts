@@ -36,7 +36,7 @@ type Integrations = ReturnType<typeof Sentry.getDefaultIntegrations>;
  * which counts every request as one, is replaced by one that counts none.
  * Errors only (ADR 0020).
  */
-function withoutSessions(defaults: Integrations): Integrations {
+function withoutSessions(defaults: Readonly<Integrations>): Integrations {
   return defaults
     .filter(({ name }) => name !== 'ProcessSession')
     .map((integration) =>

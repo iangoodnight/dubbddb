@@ -45,7 +45,7 @@ function credit(
     character,
     person,
     production,
-  }: Record<'character' | 'person' | 'production', string>,
+  }: Readonly<Record<'character' | 'person' | 'production', string>>,
 ): Edge[] {
   return [
     edge(id, 'as', character),

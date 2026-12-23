@@ -65,7 +65,9 @@ function answering(query: string, doesMatch: boolean): MediaQueryList {
 }
 
 /** The theme that the toolbar gives the stories. */
-function appearanceOf(globals: Record<string, unknown>): 'dark' | 'light' {
+function appearanceOf(
+  globals: Readonly<Record<string, unknown>>,
+): 'dark' | 'light' {
   return globals['theme'] === 'dark' ? 'dark' : 'light';
 }
 

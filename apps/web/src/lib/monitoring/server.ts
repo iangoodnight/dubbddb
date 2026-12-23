@@ -27,7 +27,9 @@ export function reportServerError(error: unknown): void {
  * sessions, and with the HTTP integration, which counts every request as one,
  * replaced by one that counts none (ADR 0020).
  */
-export function serverIntegrations(defaults: Integrations): Integrations {
+export function serverIntegrations(
+  defaults: Readonly<Integrations>,
+): Integrations {
   return withoutSessions(defaults).map((integration) =>
     integration.name === 'Http'
       ? Sentry.httpIntegration({ sessions: false })

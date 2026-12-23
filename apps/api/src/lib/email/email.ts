@@ -8,7 +8,7 @@ export interface Email {
 }
 
 /** Sends the API's email over SMTP. Closing it closes its connections. */
-export interface Mailer extends AsyncDisposable {
+export interface Mailer extends Readonly<AsyncDisposable> {
   readonly send: (email: Email) => Promise<void>;
 }
 

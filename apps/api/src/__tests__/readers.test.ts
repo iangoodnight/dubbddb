@@ -34,7 +34,7 @@ const secondReader = '2001:db8::7';
 async function withApp(
   readers: ReaderOptions,
   body: (
-    send: (headers: Record<string, string>) => Promise<number>,
+    send: (headers: Readonly<Record<string, string>>) => Promise<number>,
   ) => Promise<void>,
 ): Promise<void> {
   const app: App = await buildApp({
