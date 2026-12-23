@@ -85,13 +85,15 @@ export function applyConventions(app: App): void {
         `GET ${route.url} needs a cacheControl in its config (docs/conventions/http-api.md).`,
       );
     }
-    if (
-      methods.includes('PATCH') &&
-      !(route.schema?.body instanceof z.ZodObject)
-    ) {
-      throw new Error(
-        `PATCH ${route.url} needs an object schema for its body (docs/conventions/http-api.md).`,
-      );
+    if (methods.includes('PATCH')) {
+      if (!(route.schema?.body instanceof z.ZodObject)) {
+        throw new Error(
+          `PATCH ${route.url} needs an object schema for its body (docs/conventions/http-api.md).`,
+        );
+      }
+      // The OpenAPI document lists a route's body types from `consumes`, and
+      // a PATCH body is a merge patch alone (see the preValidation hook).
+      route.schema.consumes = [mergePatchMediaType];
     }
     routes.set(
       route.url,

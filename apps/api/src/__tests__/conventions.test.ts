@@ -5,6 +5,7 @@ import { afterAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
 import { buildApp } from '../app.ts';
+import { mergePatchMediaType } from '../conventions.ts';
 import type { AppWithAccounts } from '../testing/accounts.ts';
 import { buildAppWithAccounts, webOrigin } from '../testing/accounts.ts';
 import { healthCheckTimeout } from '../testing/support.ts';
@@ -275,6 +276,36 @@ async function sendPatch(patch: string) {
     url: '/v1/patchable',
   });
 }
+
+describe('the OpenAPI document of a PATCH route', () => {
+  it('describes a PATCH body as a merge patch alone', async () => {
+    await app.ready();
+    const document = app.swagger() as {
+      readonly paths: Readonly<
+        Record<
+          string,
+          {
+            readonly patch?: {
+              readonly requestBody?: {
+                readonly content: Readonly<Record<string, unknown>>;
+              };
+            };
+          }
+        >
+      >;
+    };
+    const patched = Object.entries(document.paths).filter(
+      ([, item]) => item.patch !== undefined,
+    );
+    expect(patched.map(([path]) => path)).toContain('/v1/patchable');
+    for (const [path, item] of patched) {
+      expect(
+        Object.keys(item.patch?.requestBody?.content ?? {}),
+        `${path} PATCH`,
+      ).toEqual([mergePatchMediaType]);
+    }
+  });
+});
 
 describe('Accept-Patch', () => {
   it('names the merge patch on OPTIONS for a path that takes PATCH', async () => {
