@@ -1,7 +1,6 @@
 import { HttpStatus } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
-import type { HTTPMethods } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
@@ -65,7 +64,7 @@ const permissionChecks = routes.flatMap(({ access, method, url }) =>
  * one, and returns the status.
  */
 async function statusOf(
-  { method, url }: { readonly method: HTTPMethods; readonly url: string },
+  { method, url }: { readonly method: string; readonly url: string },
   cookie?: string,
 ): Promise<number> {
   const answer = await app.inject({

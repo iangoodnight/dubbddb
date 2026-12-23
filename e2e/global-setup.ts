@@ -181,8 +181,8 @@ async function isAnswering(url: string): Promise<boolean> {
 /** Runs `script` with Node to the end, and fails unless it succeeds. */
 async function run(
   script: string,
-  options: { readonly cwd: string; readonly env: NodeJS.ProcessEnv },
-  ...scriptArguments: string[]
+  options: { readonly cwd: string; readonly env: Readonly<NodeJS.ProcessEnv> },
+  ...scriptArguments: readonly string[]
 ): Promise<void> {
   const child = start(script, options, ...scriptArguments);
   // Rejects if the child can't start.
@@ -205,10 +205,10 @@ function start(
     ...options
   }: {
     readonly cwd: string;
-    readonly env: NodeJS.ProcessEnv;
+    readonly env: Readonly<NodeJS.ProcessEnv>;
     readonly quiet?: boolean;
   },
-  ...scriptArguments: string[]
+  ...scriptArguments: readonly string[]
 ): ChildProcess {
   return spawn(process.execPath, [script, ...scriptArguments], {
     ...options,

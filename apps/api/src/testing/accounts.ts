@@ -23,7 +23,7 @@ const invitationLifetime = 3_600_000;
 const secretBytes = 32;
 
 /** An app that serves accounts, with what a test needs to sign in to it. */
-export interface AppWithAccounts extends AsyncDisposable {
+export interface AppWithAccounts extends Readonly<AsyncDisposable> {
   readonly app: App;
   readonly auth: Auth;
   /** Every code the app sent, newest last, in place of email. */
@@ -141,7 +141,7 @@ export async function buildAppWithAccounts({
  * as `name=value`, ready for a `Cookie` header.
  */
 export function cookieFrom(
-  header: number | string | string[] | undefined,
+  header: number | readonly string[] | string | undefined,
   name: string,
 ): string | undefined {
   const cookies = [header ?? []].flat().map(String);

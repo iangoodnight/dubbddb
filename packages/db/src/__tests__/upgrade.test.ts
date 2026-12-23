@@ -54,7 +54,7 @@ async function catalogTables(
  */
 async function insertRows(
   database: Kysely<Database>,
-  rows: Record<string, Row[]>,
+  rows: Readonly<Record<string, readonly Row[]>>,
 ): Promise<void> {
   await database.transaction().execute(async (transaction) => {
     await sql`set local session_replication_role = replica`.execute(

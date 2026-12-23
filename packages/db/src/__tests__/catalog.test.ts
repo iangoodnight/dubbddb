@@ -18,7 +18,7 @@ afterAll(async () => {
 /** Inserts a main-role credit for the seeded person, character, and dub. */
 async function insertCredit(
   transaction: Kysely<Database>,
-  ids: Awaited<ReturnType<typeof seed>>,
+  ids: Readonly<Awaited<ReturnType<typeof seed>>>,
 ): Promise<string> {
   const { id } = await transaction
     .insertInto('credit')

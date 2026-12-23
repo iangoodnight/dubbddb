@@ -5,7 +5,7 @@ import closeWithGrace from 'close-with-grace';
  * time.
  */
 export interface ShutdownLogger {
-  error: (message?: unknown, ...details: unknown[]) => void;
+  readonly error: (message?: unknown, ...details: readonly unknown[]) => void;
 }
 
 /**
