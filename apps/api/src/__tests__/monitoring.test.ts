@@ -15,14 +15,13 @@ import type { Report } from '../lib/monitoring/testing.ts';
 import {
   flushReports,
   hasIntegration,
-  keepReportsIn,
+  keepReports,
 } from '../lib/monitoring/testing.ts';
 import { buildAppWithAccounts } from '../testing/accounts.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
-const reports: Report[] = [];
-const itemTypes: string[] = [];
+const kept = keepReports();
 
 /**
  * A route for each error the tests cause, each failing with a message of its
@@ -91,7 +90,7 @@ async function monitoredApp(): Promise<{ app: App; url: string }> {
     dsn: 'https://public@sentry.invalid/1',
     environment: 'test',
     release: '0.0.0+abc1234',
-    transport: keepReportsIn(reports, itemTypes),
+    transport: kept.transport,
   });
   const monitored = await buildApp({
     corsOrigins: [],
@@ -111,7 +110,7 @@ async function monitoredApp(): Promise<{ app: App; url: string }> {
 /** The reports sent so far for the error whose message is `message`. */
 async function reportsOf(message: string): Promise<Report[]> {
   await flushReports();
-  return reports.filter(
+  return kept.reports.filter(
     ({ exception }) =>
       exception?.values.some(({ value }) => value === message) ?? false,
   );
@@ -194,8 +193,8 @@ describe('sessions', () => {
     await fetch(`${url}/v1/broken-after-a-request`);
     await arrivedReportsOf('Broken after a request.');
     await flushReports();
-    expect(itemTypes).toContain('event');
-    expect(itemTypes).not.toContain('session');
-    expect(itemTypes).not.toContain('sessions');
+    expect(kept.itemTypes).toContain('event');
+    expect(kept.itemTypes).not.toContain('session');
+    expect(kept.itemTypes).not.toContain('sessions');
   });
 });

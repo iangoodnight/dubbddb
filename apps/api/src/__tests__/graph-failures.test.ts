@@ -1,6 +1,6 @@
 import type { GraphJobFailure } from '@dubbddb/graph';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { reportGraphJobFailure } from '../graph-failures.ts';
 import {
@@ -8,21 +8,17 @@ import {
   stopMonitoring,
 } from '../lib/monitoring/monitoring.ts';
 import type { Report } from '../lib/monitoring/testing.ts';
-import { flushReports, keepReportsIn } from '../lib/monitoring/testing.ts';
+import { flushReports, keepReports } from '../lib/monitoring/testing.ts';
 
-const reports: Report[] = [];
+const kept = keepReports();
 
 beforeAll(() => {
   startMonitoring({
     dsn: 'https://public@sentry.invalid/1',
     environment: 'test',
     release: '0.0.0+abc1234',
-    transport: keepReportsIn(reports),
+    transport: kept.transport,
   });
-});
-
-beforeEach(() => {
-  reports.length = 0;
 });
 
 afterAll(async () => {
@@ -56,11 +52,12 @@ function failure(attempt: number, message: string): GraphJobFailure {
 async function reported(
   ...failures: readonly GraphJobFailure[]
 ): Promise<Report[]> {
+  const before = kept.reports.length;
   for (const each of failures) {
     reportGraphJobFailure(each);
   }
   await flushReports();
-  return reports;
+  return kept.reports.slice(before);
 }
 
 describe('reportGraphJobFailure', () => {
