@@ -1,9 +1,11 @@
 import type { Invitation } from '@dubbddb/contracts';
 import {
   HttpStatus,
+  invitationListSchema,
   invitationSchema,
   invitationTokenSchema,
   newInvitationSchema,
+  pageQuerySchema,
 } from '@dubbddb/contracts';
 import type { Database, Kysely } from '@dubbddb/db';
 import type { FastifyRequest } from 'fastify';
@@ -14,6 +16,7 @@ import { accountOf } from './access.ts';
 import type { App } from './app.ts';
 import type { Role } from './lib/auth/access.ts';
 import type { Auth, Invitations } from './lib/auth/auth.ts';
+import { pagedList } from './lists.ts';
 import {
   emptyResponse,
   jsonResponse,
@@ -109,7 +112,7 @@ const invitationParameters = z.object({
 /**
  * Adds the invitation routes: `PUT /v1/invitation`, which lets this browser
  * bring an invitation to its first sign-in, and the moderators' routes that
- * make, list, and revoke them (ADR 0016).
+ * make, list, read, and revoke them (ADR 0016).
  */
 export function invitationRoutes(
   app: App,
@@ -172,12 +175,13 @@ export function invitationRoutes(
         cacheControl: 'no-store',
       },
       schema: {
-        description: 'Lists the invitations, newest first.',
+        description: 'Lists the invitations, newest first, a page at a time.',
         operationId: 'listInvitations',
+        querystring: pageQuerySchema,
         response: {
           [HttpStatus.OK]: jsonResponse(
-            'The invitations.',
-            z.array(invitationSchema),
+            'A page of the invitations.',
+            invitationListSchema,
           ),
           ...problemResponses,
         },
@@ -185,32 +189,61 @@ export function invitationRoutes(
         tags: ['accounts'],
       },
     },
-    async () => {
-      const rows = await database
-        .selectFrom('invitation')
-        .leftJoin('user', 'user.id', 'invitation.createdBy')
-        .select([
-          'invitation.createdAt',
-          'invitation.expiresAt',
-          'invitation.id',
-          'invitation.revokedAt',
-          'invitation.role',
-          'invitation.usedAt',
-          'user.publicName as inviter',
-        ])
-        .orderBy('invitation.createdAt', 'desc')
-        .execute();
-      return rows.map((row): Invitation => ({
-        createdAt: row.createdAt.toISOString(),
-        expiresAt: row.expiresAt.toISOString(),
-        id: row.id,
-        ...(row.inviter !== null && { inviter: row.inviter }),
-        ...(row.revokedAt !== null && {
-          revokedAt: row.revokedAt.toISOString(),
-        }),
-        role: row.role,
-        ...(row.usedAt !== null && { usedAt: row.usedAt.toISOString() }),
-      }));
+    async (request) => {
+      const { limit, offset } = request.query;
+      const [rows, { count }] = await Promise.all([
+        invitationRows(database)
+          .orderBy('invitation.createdAt', 'desc')
+          // Invitations made at the same moment keep one order across pages.
+          .orderBy('invitation.id', 'desc')
+          .limit(limit)
+          .offset(offset)
+          .execute(),
+        database
+          .selectFrom('invitation')
+          .select(({ fn }) => fn.countAll().as('count'))
+          .executeTakeFirstOrThrow(),
+      ]);
+      return pagedList(
+        rows.map((row) => invitationOf(row)),
+        {
+          count: Number(count),
+          limit,
+          offset,
+          path: '/v1/invitations',
+        },
+      );
+    },
+  );
+
+  app.get(
+    '/v1/invitations/:id',
+    {
+      config: {
+        access: { permission: { invitation: ['list'] } },
+        cacheControl: 'no-store',
+      },
+      schema: {
+        description:
+          'Reads an invitation, as the list shows it: usable, used, revoked, or expired.',
+        operationId: 'getInvitation',
+        params: invitationParameters,
+        response: {
+          [HttpStatus.NOT_FOUND]: problemResponse('No invitation has that id.'),
+          [HttpStatus.OK]: jsonResponse('The invitation.', invitationSchema),
+          ...problemResponses,
+        },
+        summary: 'Read an invitation',
+        tags: ['accounts'],
+      },
+    },
+    async (request, reply) => {
+      const row = await invitationRows(database)
+        .where('invitation.id', '=', request.params.id)
+        .executeTakeFirst();
+      return row === undefined
+        ? await sendProblem(reply, 'not_found', 'No invitation has that id.')
+        : invitationOf(row);
     },
   );
 
@@ -298,4 +331,39 @@ function hasCookie(request: FastifyRequest, name: string): boolean {
   return (request.headers.cookie ?? '')
     .split(';')
     .some((pair) => pair.trimStart().startsWith(`${name}=`));
+}
+
+/** An invitation as moderators see it, from its row. */
+function invitationOf(
+  row: Readonly<
+    Awaited<
+      ReturnType<ReturnType<typeof invitationRows>['executeTakeFirstOrThrow']>
+    >
+  >,
+): Invitation {
+  return {
+    createdAt: row.createdAt.toISOString(),
+    expiresAt: row.expiresAt.toISOString(),
+    id: row.id,
+    ...(row.inviter !== null && { inviter: row.inviter }),
+    ...(row.revokedAt !== null && { revokedAt: row.revokedAt.toISOString() }),
+    role: row.role,
+    ...(row.usedAt !== null && { usedAt: row.usedAt.toISOString() }),
+  };
+}
+
+/** The invitations' rows, each with its inviter's public name. */
+function invitationRows(database: Kysely<Database>) {
+  return database
+    .selectFrom('invitation')
+    .leftJoin('user', 'user.id', 'invitation.createdBy')
+    .select([
+      'invitation.createdAt',
+      'invitation.expiresAt',
+      'invitation.id',
+      'invitation.revokedAt',
+      'invitation.role',
+      'invitation.usedAt',
+      'user.publicName as inviter',
+    ]);
 }
