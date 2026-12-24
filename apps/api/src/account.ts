@@ -5,13 +5,14 @@ import {
   contributionLicense,
   HttpStatus,
   licenseAgreementSchema,
-  sessionSchema,
+  sessionListSchema,
 } from '@dubbddb/contracts';
 import type { Database, Kysely } from '@dubbddb/db';
 import { z } from 'zod';
 
 import { accountOf } from './access.ts';
 import type { App } from './app.ts';
+import { wholeList } from './lists.ts';
 import {
   emptyResponse,
   jsonResponse,
@@ -176,10 +177,7 @@ export function accountRoutes(
           'Lists the signed-in account’s sessions, newest first, with the browser and address each began from (ADR 0016).',
         operationId: 'listSessions',
         response: {
-          [HttpStatus.OK]: jsonResponse(
-            'The sessions.',
-            z.array(sessionSchema),
-          ),
+          [HttpStatus.OK]: jsonResponse('The sessions.', sessionListSchema),
           ...problemResponses,
         },
         summary: 'List the sessions',
@@ -195,19 +193,21 @@ export function accountRoutes(
         .where('expiresAt', '>', new Date())
         .orderBy('createdAt', 'desc')
         .execute();
-      return rows.map((row): Session => ({
-        createdAt: row.createdAt.toISOString(),
-        expiresAt: row.expiresAt.toISOString(),
-        id: row.id,
-        ...(row.ipAddress !== null && { ipAddress: row.ipAddress }),
-        isCurrent: row.id === sessionId,
-        ...(row.userAgent !== null && { userAgent: row.userAgent }),
-      }));
+      return wholeList(
+        rows.map((row): Session => ({
+          createdAt: row.createdAt.toISOString(),
+          expiresAt: row.expiresAt.toISOString(),
+          id: row.id,
+          ...(row.ipAddress !== null && { ipAddress: row.ipAddress }),
+          isCurrent: row.id === sessionId,
+          ...(row.userAgent !== null && { userAgent: row.userAgent }),
+        })),
+      );
     },
   );
 
   app.delete(
-    '/v1/account/sessions/:id',
+    '/v1/sessions/:id',
     {
       config: { access: 'signed-in' },
       schema: {

@@ -1,7 +1,9 @@
 import type { AccountSummary, Role } from '@dubbddb/contracts';
 import {
+  accountListSchema,
   accountSummarySchema,
   HttpStatus,
+  pageQuerySchema,
   roleChangeSchema,
   suspensionSchema,
 } from '@dubbddb/contracts';
@@ -12,6 +14,7 @@ import { z } from 'zod';
 import { accountOf } from './access.ts';
 import type { App } from './app.ts';
 import { hasPermission, rankOf } from './lib/auth/access.ts';
+import { pagedList } from './lists.ts';
 import { jsonResponse, problemResponse, problemResponses } from './openapi.ts';
 import { sendProblem } from './problems.ts';
 
@@ -46,12 +49,13 @@ export function accountsRoutes(
         cacheControl: 'no-store',
       },
       schema: {
-        description: 'Lists the accounts, newest first.',
+        description: 'Lists the accounts, newest first, a page at a time.',
         operationId: 'listAccounts',
+        querystring: pageQuerySchema,
         response: {
           [HttpStatus.OK]: jsonResponse(
-            'The accounts.',
-            z.array(accountSummarySchema),
+            'A page of the accounts.',
+            accountListSchema,
           ),
           ...problemResponses,
         },
@@ -59,14 +63,33 @@ export function accountsRoutes(
         tags: ['accounts'],
       },
     },
-    async () => {
-      const rows = await database
-        .selectFrom('user')
-        .select(['banned', 'createdAt', 'id', 'publicName', 'role'])
-        .orderBy('createdAt', 'desc')
-        .execute();
-      return rows.map((row) =>
-        summaryOf({ ...row, publicName: row.publicName ?? undefined }),
+    async (request) => {
+      const { limit, offset } = request.query;
+      const [rows, { count }] = await Promise.all([
+        database
+          .selectFrom('user')
+          .select(['banned', 'createdAt', 'id', 'publicName', 'role'])
+          .orderBy('createdAt', 'desc')
+          // Accounts made at the same moment keep one order across pages.
+          .orderBy('id', 'desc')
+          .limit(limit)
+          .offset(offset)
+          .execute(),
+        database
+          .selectFrom('user')
+          .select(({ fn }) => fn.countAll().as('count'))
+          .executeTakeFirstOrThrow(),
+      ]);
+      return pagedList(
+        rows.map((row) =>
+          summaryOf({ ...row, publicName: row.publicName ?? undefined }),
+        ),
+        {
+          count: Number(count),
+          limit,
+          offset,
+          path: '/v1/accounts',
+        },
       );
     },
   );

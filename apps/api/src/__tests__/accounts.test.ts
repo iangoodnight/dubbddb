@@ -1,3 +1,4 @@
+import type { List, Problem } from '@dubbddb/contracts';
 import { HttpStatus } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
@@ -33,6 +34,24 @@ const aDay = 86_400_000;
 /** A public name no other test uses. */
 function newName(): string {
   return `Curator ${randomUUID().slice(0, nameSuffixLength)}`;
+}
+
+/**
+ * Every record of the paged list at `url`, read by following the links to its
+ * next pages. Other tests add records meanwhile, which can repeat one across
+ * two pages, but never skip one.
+ */
+async function readPages<Item>(
+  cookie: string,
+  url: string,
+): Promise<readonly Item[]> {
+  const answer = await send(cookie, { method: 'GET', url });
+  expect(answer.statusCode).toBe(HttpStatus.OK);
+  const { data, metadata } = answer.json<List<Item>>();
+  const { next } = metadata.links;
+  return next === undefined
+    ? data
+    : [...data, ...(await readPages<Item>(cookie, next))];
 }
 
 /** Sends a request as the web app would, signed in with `cookie`. */
@@ -170,12 +189,17 @@ describe('the account', () => {
       method: 'GET',
       url: '/v1/account/sessions',
     });
-    const sessions = listed.json<{ id: string; isCurrent: boolean }[]>();
+    const { data: sessions, metadata } =
+      listed.json<List<{ id: string; isCurrent: boolean }>>();
     expect(sessions).toHaveLength(1);
+    expect(metadata).toStrictEqual({
+      links: {},
+      resultset: { count: 1, offset: 0 },
+    });
     expect(sessions[0]).toMatchObject({ isCurrent: true });
     const ended = await send(cookie, {
       method: 'DELETE',
-      url: `/v1/account/sessions/${sessions[0]?.id ?? ''}`,
+      url: `/v1/sessions/${sessions[0]?.id ?? ''}`,
     });
     expect(ended.statusCode).toBe(HttpStatus.NO_CONTENT);
     const after = await send(cookie, { method: 'GET', url: '/v1/account' });
@@ -184,11 +208,31 @@ describe('the account', () => {
 
   it('ends only its own sessions', async () => {
     const { cookie } = await accounts.signIn();
+    const other = await accounts.signIn();
+    const { id } = await database
+      .selectFrom('session')
+      .select('id')
+      .where('userId', '=', other.accountId)
+      .executeTakeFirstOrThrow();
+    const refused = await send(cookie, {
+      method: 'DELETE',
+      url: `/v1/sessions/${id}`,
+    });
+    expect(refused.statusCode).toBe(HttpStatus.NOT_FOUND);
+    const kept = await send(other.cookie, {
+      method: 'GET',
+      url: '/v1/account',
+    });
+    expect(kept.statusCode).toBe(HttpStatus.OK);
+  });
+
+  it('answers nothing for a session under the account', async () => {
+    const { cookie } = await accounts.signIn();
     const missing = await send(cookie, {
       method: 'DELETE',
       url: `/v1/account/sessions/${randomUUID()}`,
     });
-    expect(missing.statusCode).toBe(HttpStatus.NOT_FOUND);
+    expect(missing.json<Problem>().detail).toMatch(/^No route matches/v);
   });
 });
 
@@ -208,27 +252,26 @@ describe('invitations', () => {
     expect(made.statusCode).toBe(HttpStatus.CREATED);
     const { id, token } = made.json<{ id: string; token: string }>();
     expect(made.headers.location).toBe(`/v1/invitations/${id}`);
-    const listed = await send(moderator.cookie, {
+    // Location leads to the invitation, as the list shows it.
+    const read = await send(moderator.cookie, {
       method: 'GET',
-      url: '/v1/invitations',
+      url: String(made.headers.location),
     });
-    expect(listed.json()).toContainEqual(
-      expect.objectContaining({ id, role: 'contributor' }),
-    );
+    expect(read.statusCode).toBe(HttpStatus.OK);
+    expect(read.json()).toMatchObject({ id, inviter, role: 'contributor' });
+    await expect(
+      readPages(moderator.cookie, '/v1/invitations'),
+    ).resolves.toContainEqual(read.json());
     const revoked = await send(moderator.cookie, {
       method: 'DELETE',
       url: `/v1/invitations/${id}`,
     });
     expect(revoked.statusCode).toBe(HttpStatus.NO_CONTENT);
-    const relisted = await send(moderator.cookie, {
+    const readAgain = await send(moderator.cookie, {
       method: 'GET',
-      url: '/v1/invitations',
+      url: `/v1/invitations/${id}`,
     });
-    const listedAgain = relisted
-      .json<{ id: string; inviter?: string; revokedAt?: string }[]>()
-      .find((each) => each.id === id);
-    expect(listedAgain).toMatchObject({ inviter });
-    expect(listedAgain?.revokedAt).toBeDefined();
+    expect(readAgain.json()).toHaveProperty('revokedAt');
     const held = await app.inject({
       body: { token },
       headers: { origin: webOrigin },
@@ -267,6 +310,16 @@ describe('invitations', () => {
       url: '/v1/invitation',
     });
     expect(replaced.statusCode).toBe(HttpStatus.NO_CONTENT);
+  });
+
+  it('answer 404 for an id that names none', async () => {
+    const moderator = await accounts.signIn({ role: 'moderator' });
+    const missing = await send(moderator.cookie, {
+      method: 'GET',
+      url: `/v1/invitations/${randomUUID()}`,
+    });
+    expect(missing.statusCode).toBe(HttpStatus.NOT_FOUND);
+    expect(missing.json()).toMatchObject({ code: 'not_found' });
   });
 
   it('can’t be revoked twice', async () => {
@@ -400,11 +453,10 @@ describe('the moderators’ list', () => {
       method: 'PATCH',
       url: '/v1/account',
     });
-    const listed = await send(moderator.cookie, {
-      method: 'GET',
-      url: '/v1/accounts',
-    });
-    const summaries = listed.json<{ id: string; publicName?: string }[]>();
+    const summaries = await readPages<{ id: string; publicName?: string }>(
+      moderator.cookie,
+      '/v1/accounts',
+    );
     const positionOf = (id: string): number =>
       summaries.findIndex((summary) => summary.id === id);
     // Other tests make accounts meanwhile, so only these two's order is known.
@@ -414,5 +466,49 @@ describe('the moderators’ list', () => {
     expect(positionOf(newer.accountId)).toBeLessThan(
       positionOf(moderator.accountId),
     );
+  });
+});
+
+describe('a paged list', () => {
+  it.each(['/v1/accounts', '/v1/invitations'])(
+    '%s answers as many records as asked, and links the rest',
+    async (url) => {
+      const moderator = await accounts.signIn({ role: 'moderator' });
+      await accounts.signIn();
+      const first = await send(moderator.cookie, {
+        method: 'GET',
+        url: `${url}?limit=1`,
+      });
+      const { data, metadata } = first.json<List<{ id: string }>>();
+      expect(data).toHaveLength(1);
+      expect(metadata.resultset).toMatchObject({ limit: 1, offset: 0 });
+      expect(metadata.resultset.count).toBeGreaterThan(1);
+      expect(metadata.links).toStrictEqual({ next: `${url}?limit=1&offset=1` });
+    },
+  );
+
+  it.each(['/v1/accounts', '/v1/invitations'])(
+    '%s answers 20 records from the first unless asked',
+    async (url) => {
+      const moderator = await accounts.signIn({ role: 'moderator' });
+      const listed = await send(moderator.cookie, { method: 'GET', url });
+      expect(listed.json<List<unknown>>().metadata.resultset).toMatchObject({
+        limit: 20,
+        offset: 0,
+      });
+    },
+  );
+
+  it.each(
+    ['/v1/accounts', '/v1/invitations'].flatMap((path) =>
+      ['limit=0', 'limit=101', 'limit=1.5', 'limit=many', 'offset=-1'].map(
+        (query) => ({ url: `${path}?${query}` }),
+      ),
+    ),
+  )('refuses $url', async ({ url }) => {
+    const moderator = await accounts.signIn({ role: 'moderator' });
+    const refused = await send(moderator.cookie, { method: 'GET', url });
+    expect(refused.statusCode).toBe(HttpStatus.BAD_REQUEST);
+    expect(refused.json()).toMatchObject({ code: 'invalid_request' });
   });
 });

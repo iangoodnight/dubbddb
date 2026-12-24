@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { idSchema } from './catalog.ts';
+import { listSchema } from './list.ts';
 import type { ReadonlyDeep } from './readonly.ts';
 
 /** The fewest and most characters a public name may have. */
@@ -141,6 +142,12 @@ export const sessionSchema = z
   })
   .meta({ description: 'A session of the signed-in account.', id: 'Session' });
 
+/** The body of `GET /v1/account/sessions`. */
+export const sessionListSchema = listSchema(sessionSchema, {
+  description: 'The signed-in account’s sessions, newest first.',
+  id: 'SessionList',
+});
+
 /** A session of the signed-in account, as its account page lists it. */
 export type Session = ReadonlyDeep<z.infer<typeof sessionSchema>>;
 
@@ -180,6 +187,12 @@ export const invitationSchema = z
       }),
   })
   .meta({ description: 'An invitation to make an account.', id: 'Invitation' });
+
+/** The body of `GET /v1/invitations`. */
+export const invitationListSchema = listSchema(invitationSchema, {
+  description: 'A page of the invitations, newest first.',
+  id: 'InvitationList',
+});
 
 /** An invitation, as moderators list them. */
 export type Invitation = ReadonlyDeep<z.infer<typeof invitationSchema>>;
@@ -246,6 +259,12 @@ export const accountSummarySchema = z
     description: 'An account, as moderators see it.',
     id: 'AccountSummary',
   });
+
+/** The body of `GET /v1/accounts`. */
+export const accountListSchema = listSchema(accountSummarySchema, {
+  description: 'A page of the accounts, newest first.',
+  id: 'AccountList',
+});
 
 /** An account, as moderators list them. */
 export type AccountSummary = ReadonlyDeep<z.infer<typeof accountSummarySchema>>;

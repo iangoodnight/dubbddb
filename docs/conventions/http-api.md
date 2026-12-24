@@ -22,6 +22,10 @@ follows them without extra work.
   `/v1/people/{id}`, not a chain of parents.
 - Something that each resource has one of is a singular noun under it,
   such as `/v1/people/{id}/neighborhood`.
+- What has an id of its own has a path of its own, even when it's
+  listed under something else: `/v1/account/sessions` lists the
+  signed-in account's sessions, and `DELETE /v1/sessions/{id}` ends
+  one.
 - Path segments are lowercase, with hyphens between words.
 - Ids are the catalog's UUIDs.
 
@@ -42,6 +46,41 @@ follows them without extra work.
   `415 unsupported_media_type`, but at the two routes that finish
   signing in with a provider, which take the form the web app's page
   posts, `application/x-www-form-urlencoded`.
+
+## Lists
+
+A list answers an object, never a bare array, so it can gain members
+later without breaking its clients. `listSchema()` in
+`@dubbddb/contracts` describes it for every list:
+
+```json
+{
+  "data": [],
+  "metadata": {
+    "resultset": { "count": 45, "limit": 20, "offset": 20 },
+    "links": {
+      "previous": "/v1/accounts?limit=20&offset=0",
+      "next": "/v1/accounts?limit=20&offset=40"
+    }
+  }
+}
+```
+
+- `data` holds the records. `count` is how many the whole list has,
+  across its pages, and `offset` how many come before this page's
+  first.
+- A list that can grow without bound is paged from its first release.
+  It takes `limit`, 20 by default and at most 100, and `offset`, 0 by
+  default, and answers `400 invalid_request` for a value out of range.
+- `links` has the previous and next pages, as paths on the API, each
+  left out at its end of the list. A client follows `next` rather than
+  build it.
+- A list that stays short, such as an account's sessions, takes
+  neither parameter and answers whole: the same object, with no
+  `limit` and no links.
+- A paged list's order ends with the id, so records that tie never
+  trade places between pages. A record added while a client reads can
+  still repeat one on the next page, and one removed can hide one.
 
 ## Methods
 
@@ -67,8 +106,8 @@ follows them without extra work.
   makes its target, such as an account's first agreement to the
   license, answers `201`, and one that replaces it `200` with the
   result, or `204`. A `POST` that makes a resource answers `201`, with
-  the new resource in `Location`. A `DELETE` of something that isn't
-  there answers `404`.
+  the new resource in `Location`, which answers `GET`. A `DELETE` of
+  something that isn't there answers `404`.
 
 ## Access
 
