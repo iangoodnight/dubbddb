@@ -7,7 +7,7 @@ import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 export const problemMediaType = 'application/problem+json';
 
 /** How long a client should wait before retrying while the API sheds load. */
-const retryAfterSeconds = 10;
+export const retryAfterSeconds = 10;
 
 /**
  * Turns an error that reached Fastify into problem details. A client error

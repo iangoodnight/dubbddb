@@ -189,6 +189,14 @@ describe('the route table', () => {
 });
 
 describe('the OpenAPI document', () => {
+  /** The keys that lead from an operation to the challenge on its `401`. */
+  const challenge = [
+    'responses',
+    String(HttpStatus.UNAUTHORIZED),
+    'headers',
+    'WWW-Authenticate',
+  ];
+
   it('names the session cookie', async () => {
     await app.ready();
     expect(app.swagger()).toHaveProperty(
@@ -205,10 +213,12 @@ describe('the OpenAPI document', () => {
     'says that $method $url needs the session cookie',
     async (route) => {
       await app.ready();
+      const operation = operationKeys(route);
       expect(app.swagger()).toHaveProperty(
-        [...operationKeys(route), 'security'],
+        [...operation, 'security'],
         [{ session: [] }],
       );
+      expect(app.swagger()).toHaveProperty([...operation, ...challenge]);
     },
   );
 
@@ -216,10 +226,9 @@ describe('the OpenAPI document', () => {
     'says that $method $url needs no credentials',
     async (route) => {
       await app.ready();
-      expect(app.swagger()).toHaveProperty(
-        [...operationKeys(route), 'security'],
-        [],
-      );
+      const operation = operationKeys(route);
+      expect(app.swagger()).toHaveProperty([...operation, 'security'], []);
+      expect(app.swagger()).not.toHaveProperty([...operation, ...challenge]);
     },
   );
 });

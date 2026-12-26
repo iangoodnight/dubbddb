@@ -70,7 +70,7 @@ export function healthRoute(
               [problemMediaType]: { schema: problemSchema },
             },
             description:
-              'A database is down, and the report says which. While the API sheds load, problem details instead.',
+              'A database is down, and the report says which. While the API sheds load, problem details instead, with `Retry-After`.',
           },
           ...problemResponses,
         },
