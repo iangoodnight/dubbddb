@@ -36,6 +36,9 @@ const noteSchema = z
   .strictObject({ author: z.object({ name: z.string() }), text: z.string() })
   .meta({ id: 'Note' });
 
+/** What the note routes answer with, though nothing here requests them. */
+const emptyNote = { author: { name: '' }, text: '' };
+
 const noteCountSchema = z.object({
   count: z.int(),
   latest: z.object({ text: z.string() }),
@@ -62,7 +65,7 @@ async function describeNoteRoutes(): Promise<unknown> {
         },
       },
     },
-    (request) => request.body,
+    () => emptyNote,
   );
   app.patch(
     '/notes/:id',
@@ -73,7 +76,7 @@ async function describeNoteRoutes(): Promise<unknown> {
         response: { [HttpStatus.OK]: jsonResponse('The note.', noteSchema) },
       },
     },
-    (request) => request.body,
+    () => emptyNote,
   );
   app.get(
     '/notes/count',
