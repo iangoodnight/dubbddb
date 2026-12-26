@@ -8,6 +8,7 @@ import {
 import { z } from 'zod';
 
 import type { App } from './app.ts';
+import { mergePatchMediaType } from './conventions.ts';
 import { problemMediaType } from './problems.ts';
 
 /** The media type of every body except problem details. */
@@ -142,7 +143,18 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
       ],
       tags,
     },
-    transform: jsonSchemaTransform,
+    transform: ({ schema, ...rest }) =>
+      jsonSchemaTransform({
+        ...rest,
+        schema: {
+          ...schema,
+          // PATCH takes JSON Merge Patch alone, and swagger lists
+          // application/json for a route that doesn't name its body's type.
+          ...(rest.route.method === 'PATCH' && {
+            consumes: [mergePatchMediaType],
+          }),
+        },
+      }),
     transformObject: (document) =>
       withOpenResponses(
         withoutUnusedSchemas(jsonSchemaTransformObject(document)),

@@ -211,6 +211,8 @@ so does the pre-commit hook when the document changes.
   Members are camelCase, and each scalar member gets a description and
   an example with `.meta({ description, examples })`. Redocly checks
   each example against its schema.
+- A `PATCH` route's body is listed as `application/merge-patch+json`
+  alone, the one type it takes.
 - Response schemas are open to new members. Zod closes every object in
   a response's schema with `additionalProperties: false`, and the
   document leaves that out, so a client generated from it accepts the
