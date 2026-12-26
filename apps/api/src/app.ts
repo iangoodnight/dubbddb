@@ -4,6 +4,7 @@ import type { Driver } from '@dubbddb/graph';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import type { FastifyUnderPressureOptions } from '@fastify/under-pressure';
 import underPressure from '@fastify/under-pressure';
 import type {
   FastifyBaseLogger,
@@ -63,6 +64,20 @@ export interface AppOptions {
   readonly graph: Driver;
   /** How long each database has to answer `GET /health`, in milliseconds. */
   readonly healthCheckTimeout?: number;
+  /**
+   * The load past which the API answers `503` until it catches up. It has no
+   * limit when left out, as in tests, so that a busy machine can't fail a test
+   * about something else.
+   */
+  readonly loadShedding?: Readonly<
+    Pick<
+      FastifyUnderPressureOptions,
+      | 'healthCheck'
+      | 'healthCheckInterval'
+      | 'maxEventLoopDelay'
+      | 'maxEventLoopUtilization'
+    >
+  >;
   /** Logs nothing when left out, as in tests. */
   readonly logLevel?: LogLevel;
   /**
@@ -142,8 +157,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     });
   }
   await app.register(underPressure, {
-    maxEventLoopDelay: 1_000,
-    maxEventLoopUtilization: 0.98,
+    ...options.loadShedding,
     pressureHandler: handlePressure,
   });
   const readers = options.readers ?? {};

@@ -27,6 +27,15 @@ import { sendCodesBy } from './sign-in-mail.ts';
 /** How long the API waits for requests in flight before it exits anyway. */
 const closeWithin = 10_000;
 
+/**
+ * The API sheds load once its event loop runs a second behind, or has been busy
+ * for more than 98% of the time since the API started.
+ */
+const loadShedding = {
+  maxEventLoopDelay: 1_000,
+  maxEventLoopUtilization: 0.98,
+};
+
 async function start(settings: Settings): Promise<void> {
   const { accounts } = settings;
   if (accounts === undefined) {
@@ -72,6 +81,7 @@ async function start(settings: Settings): Promise<void> {
     corsOrigins: settings.corsOrigins,
     database,
     graph,
+    loadShedding,
     logLevel: settings.logLevel,
     noindex: settings.noindex,
     readers: settings.readers,

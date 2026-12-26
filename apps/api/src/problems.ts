@@ -43,30 +43,45 @@ export function handleError(
   );
 }
 
-/** Answers while `@fastify/under-pressure` sheds load. */
+/**
+ * The problem to answer with while `@fastify/under-pressure` sheds load. The
+ * plugin sends whatever this returns. Sending the reply here too would send it
+ * twice, and the client would get a 500.
+ */
 export function handlePressure(
   _request: FastifyRequest,
   reply: FastifyReply,
-): FastifyReply {
+): Problem {
   reply.header('retry-after', String(retryAfterSeconds));
-  return sendProblem(
+  return problemFor(
     reply,
     'unavailable',
     'The API is overloaded. Retry after the time in Retry-After.',
   );
 }
 
-/**
- * Sends the problem details for `code`. The instance names the reply's request,
- * so a reported error leads to its log lines.
- */
+/** Sends the problem details for `code`. */
 export function sendProblem(
   reply: FastifyReply,
   code: ProblemCode,
   detail: string,
 ): FastifyReply {
+  return reply.send(problemFor(reply, code, detail));
+}
+
+/**
+ * The problem details for `code`, with `reply` given their status and type. The
+ * instance names the reply's request, so a reported error leads to its log
+ * lines.
+ */
+function problemFor(
+  reply: FastifyReply,
+  code: ProblemCode,
+  detail: string,
+): Problem {
   const { status, title } = problemTypes[code];
-  const problem: Problem = {
+  reply.code(status).type(problemMediaType);
+  return {
     code,
     detail,
     instance: `urn:uuid:${reply.request.id}`,
@@ -74,7 +89,6 @@ export function sendProblem(
     title,
     type: problemType(code),
   };
-  return reply.code(status).type(problemMediaType).send(problem);
 }
 
 /**
