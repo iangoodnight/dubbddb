@@ -71,7 +71,7 @@ export function applyAccess(app: App, auth: Auth | undefined): void {
     if (access === undefined) {
       throw new Error(`${name} needs an access in its config (ADR 0016).`);
     }
-    if (access !== 'public' && auth === undefined) {
+    if (auth === undefined && requiresSession(access)) {
       throw new Error(`${name} needs accounts, and this app has none.`);
     }
     table.push(
@@ -136,6 +136,13 @@ export function headersOf(request: FastifyRequest): Headers {
   return headers;
 }
 
+/** Whether a route that declares `access` needs a signed-in account. */
+export function requiresSession(
+  access: Access | undefined,
+): access is Exclude<Access, 'public'> {
+  return access !== undefined && access !== 'public';
+}
+
 /**
  * Answers a request that `auth` finds may not use its route, and records the
  * account of one that may.
@@ -146,7 +153,7 @@ async function checkAccess(
   reply: FastifyReply,
 ): Promise<FastifyReply | undefined> {
   const { access } = request.routeOptions.config;
-  if (access === undefined || access === 'public') {
+  if (!requiresSession(access)) {
     return undefined;
   }
   const account = await auth.signedIn(headersOf(request));

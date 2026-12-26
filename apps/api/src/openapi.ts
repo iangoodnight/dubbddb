@@ -7,6 +7,7 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { requiresSession } from './access.ts';
 import type { App } from './app.ts';
 import { mergePatchMediaType } from './conventions.ts';
 import { problemMediaType } from './problems.ts';
@@ -27,6 +28,9 @@ const tags = [
   { description: 'Whether the API and its databases are up.', name: 'health' },
   { description: 'People who voice characters.', name: 'people' },
 ];
+
+/** What the document calls the session cookie, its one security scheme. */
+const sessionScheme = 'session';
 
 /**
  * An OpenAPI document, as far as `withoutUnusedSchemas` and `withOpenResponses`
@@ -105,14 +109,38 @@ export const problemResponses = {
 
 /**
  * Registers `@fastify/swagger`, which describes every route added after it in
- * an OpenAPI 3.1 document built from the routes' Zod schemas. The document
- * keeps only the component schemas that operations use, and leaves the schemas
- * of responses open to new members. `app.swagger()` returns the document, and
- * `pnpm api:openapi` writes it to `openapi.json`.
+ * an OpenAPI 3.1 document built from the routes' Zod schemas. Each operation
+ * says whether it needs the session cookie, from the access that its route
+ * declares; an app without accounts has no `cookieName`, and no route that
+ * needs one. The document keeps only the component schemas that operations use,
+ * and leaves the schemas of responses open to new members. `app.swagger()`
+ * returns the document, and `pnpm api:openapi` writes it to `openapi.json`.
  */
-export async function describeRoutes(app: App, version: string): Promise<void> {
+export async function describeRoutes(
+  app: App,
+  {
+    cookieName,
+    version,
+  }: {
+    readonly cookieName?: string | undefined;
+    readonly version: string;
+  },
+): Promise<void> {
   await app.register(swagger, {
     openapi: {
+      ...(cookieName !== undefined && {
+        components: {
+          securitySchemes: {
+            [sessionScheme]: {
+              description:
+                'The session of a signed-in account, as an `HttpOnly` cookie. Signing in, under /auth, sets it.',
+              in: 'cookie',
+              name: cookieName,
+              type: 'apiKey',
+            },
+          },
+        },
+      }),
       info: {
         contact: {
           name: 'dubbddb',
@@ -125,9 +153,6 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
         version,
       },
       openapi: '3.1.1',
-      // No operation needs credentials yet. One that does will name the scheme
-      // it needs.
-      security: [],
       // Production runs the latest release, and staging the tip of `main`
       // (ADR 0007), with fictional data.
       servers: [
@@ -153,6 +178,9 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
           ...(rest.route.method === 'PATCH' && {
             consumes: [mergePatchMediaType],
           }),
+          security: requiresSession(rest.route.config?.access)
+            ? [{ [sessionScheme]: [] }]
+            : [],
         },
       }),
     transformObject: (document) =>

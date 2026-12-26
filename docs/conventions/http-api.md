@@ -218,8 +218,11 @@ so does the pre-commit hook when the document changes.
   document leaves that out, so a client generated from it accepts the
   members that [compatible changes](#compatibility) add. Request
   schemas stay as strict as their Zod schemas.
-- No operation needs credentials yet, which the document states with
-  an empty `security`. Its only server so far is the local one.
+- Each operation states whether it needs the session cookie, the
+  document's one security scheme, from the [access](#access) that its
+  route declares. A public route needs nothing.
+- The document's servers are production and staging, which both name
+  the session cookie `__Host-dubbddb.session`.
 - The document's version is the API's, the version `GET /health`
   reports.
 

@@ -48,7 +48,7 @@ async function describeNoteRoutes(): Promise<unknown> {
   const app = Fastify().withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
-  await describeRoutes(app, '0.0.0');
+  await describeRoutes(app, { version: '0.0.0' });
   app.post(
     '/notes',
     {

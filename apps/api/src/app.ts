@@ -164,7 +164,10 @@ export async function buildApp(options: AppOptions): Promise<App> {
     { parseAs: 'string' },
     app.getDefaultJsonParser('error', 'error'),
   );
-  await describeRoutes(app, options.version);
+  await describeRoutes(app, {
+    cookieName: options.auth?.cookieName,
+    version: options.version,
+  });
   applyConventions(app);
   healthRoute(app, {
     answerWithin: options.healthCheckTimeout ?? defaultHealthCheckTimeout,

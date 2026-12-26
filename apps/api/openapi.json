@@ -11,6 +11,14 @@
     "version": "0.1.1"
   },
   "components": {
+    "securitySchemes": {
+      "session": {
+        "description": "The session of a signed-in account, as an `HttpOnly` cookie. Signing in, under /auth, sets it.",
+        "in": "cookie",
+        "name": "__Host-dubbddb.session",
+        "type": "apiKey"
+      }
+    },
     "schemas": {
       "RoleInput": {
         "type": "string",
@@ -778,6 +786,7 @@
         "summary": "Report the API's health",
         "tags": ["health"],
         "description": "Reports the running build, and whether each database answers. Monitors poll it, so it isn't rate limited, and it's never cached.",
+        "security": [],
         "responses": {
           "200": {
             "description": "Both databases answer.",
@@ -837,6 +846,7 @@
             "description": "The person's id."
           }
         ],
+        "security": [],
         "responses": {
           "200": {
             "description": "The person.",
@@ -893,6 +903,7 @@
             "description": "The person's id."
           }
         ],
+        "security": [],
         "responses": {
           "200": {
             "description": "The neighborhood.",
@@ -935,6 +946,7 @@
         "summary": "Read the account",
         "tags": ["accounts"],
         "description": "Reads the signed-in account.",
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
@@ -975,6 +987,7 @@
             }
           }
         },
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
@@ -1033,6 +1046,7 @@
             }
           }
         },
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account, which had agreed before: to this license, whose date stays, or to an earlier one, which this replaces.",
@@ -1075,6 +1089,7 @@
         "summary": "List the sessions",
         "tags": ["accounts"],
         "description": "Lists the signed-in account’s sessions, newest first, with the browser and address each began from (ADR 0016).",
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The sessions.",
@@ -1123,6 +1138,7 @@
             "description": "The session's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "204": { "description": "The session has ended." },
           "404": {
@@ -1186,6 +1202,7 @@
             "description": "How many records to skip, from the start of the list."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "A page of the accounts.",
@@ -1242,6 +1259,7 @@
             "description": "The account's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
@@ -1306,6 +1324,7 @@
             "description": "The account's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account, which was suspended already, and keeps this reason.",
@@ -1368,6 +1387,7 @@
             "description": "The account's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
@@ -1418,6 +1438,7 @@
             }
           }
         },
+        "security": [],
         "responses": {
           "201": {
             "description": "The browser, which held no invitation, holds this one for an hour."
@@ -1486,6 +1507,7 @@
             "description": "How many records to skip, from the start of the list."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "A page of the invitations.",
@@ -1518,6 +1540,7 @@
         "summary": "Make an invitation",
         "tags": ["accounts"],
         "description": "Makes an invitation for one contributor, which works once, for 14 days. Its token is in this answer only.",
+        "security": [{ "session": [] }],
         "responses": {
           "201": {
             "description": "The invitation, with its token.",
@@ -1566,6 +1589,7 @@
             "description": "The invitation's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The invitation.",
@@ -1620,6 +1644,7 @@
             "description": "The invitation's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "204": { "description": "The invitation no longer works." },
           "404": {
@@ -1660,7 +1685,6 @@
       "url": "https://api.staging.dubbddb.com"
     }
   ],
-  "security": [],
   "tags": [
     {
       "description": "Accounts: the signed-in account, its sessions, invitations, and roles. Signing in itself is under /auth, outside this document.",
