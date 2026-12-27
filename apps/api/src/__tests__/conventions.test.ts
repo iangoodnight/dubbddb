@@ -5,9 +5,11 @@ import { afterAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
 import { buildApp } from '../app.ts';
+import { mergePatchMediaType } from '../conventions.ts';
+import { jsonMediaType } from '../openapi.ts';
 import type { AppWithAccounts } from '../testing/accounts.ts';
 import { buildAppWithAccounts, webOrigin } from '../testing/accounts.ts';
-import { healthCheckTimeout } from '../testing/support.ts';
+import { healthCheckTimeout, operationKeys } from '../testing/support.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
@@ -141,6 +143,21 @@ describe('every route', () => {
       expect(head.statusCode).toBe(get.statusCode);
       expect(head.headers.etag).toBe(get.headers.etag);
       expect(head.body).toBe('');
+    },
+  );
+
+  it.each(routes.filter(([, allowed]) => allowed.includes('PATCH')))(
+    '%s takes a merge patch alone in the OpenAPI document',
+    async (url) => {
+      await app.ready();
+      const document = app.swagger();
+      const content = [
+        ...operationKeys({ method: 'PATCH', url }),
+        'requestBody',
+        'content',
+      ];
+      expect(document).toHaveProperty([...content, mergePatchMediaType]);
+      expect(document).not.toHaveProperty([...content, jsonMediaType]);
     },
   );
 });

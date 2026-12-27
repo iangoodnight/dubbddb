@@ -14,6 +14,7 @@ import {
   openApiDocumentPath,
 } from '../../scripts/openapi-document.ts';
 import { describeRoutes, jsonMediaType, jsonResponse } from '../openapi.ts';
+import { operationKeys } from '../testing/support.ts';
 
 // Redocly lints the committed document (redocly.yaml). This test makes sure
 // that the document it lints is the one the routes describe.
@@ -35,20 +36,25 @@ const noteSchema = z
   .strictObject({ author: z.object({ name: z.string() }), text: z.string() })
   .meta({ id: 'Note' });
 
+/** What the note routes answer with, though nothing here requests them. */
+const emptyNote = { author: { name: '' }, text: '' };
+
 const noteCountSchema = z.object({
   count: z.int(),
   latest: z.object({ text: z.string() }),
 });
 
 /**
- * The document that `describeRoutes` makes for two routes: one that takes a
- * note and answers with it, and one whose response schema has no name.
+ * The document that `describeRoutes` makes for three routes: one that takes a
+ * note and answers with it, one that patches a note and needs a session, and
+ * one that nothing limits, whose response schema has no name, and which has a
+ * `503` of its own.
  */
 async function describeNoteRoutes(): Promise<unknown> {
   const app = Fastify().withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
-  await describeRoutes(app, '0.0.0');
+  await describeRoutes(app, { cookieName: 'session', version: '0.0.0' });
   app.post(
     '/notes',
     {
@@ -59,14 +65,30 @@ async function describeNoteRoutes(): Promise<unknown> {
         },
       },
     },
-    (request) => request.body,
+    () => emptyNote,
+  );
+  app.patch(
+    '/notes/:id',
+    {
+      config: { access: 'signed-in' },
+      schema: {
+        body: noteSchema,
+        response: { [HttpStatus.OK]: jsonResponse('The note.', noteSchema) },
+      },
+    },
+    () => emptyNote,
   );
   app.get(
     '/notes/count',
     {
+      config: { rateLimit: false },
       schema: {
         response: {
           [HttpStatus.OK]: jsonResponse('How many notes.', noteCountSchema),
+          [HttpStatus.SERVICE_UNAVAILABLE]: jsonResponse(
+            'How many notes, as of an hour ago.',
+            noteCountSchema,
+          ),
         },
       },
     },
@@ -133,6 +155,80 @@ describe('describeRoutes', () => {
         '$ref',
       ],
       '#/components/schemas/NoteInput',
+    );
+  });
+
+  it.each([
+    {
+      header: 'Accept-Patch',
+      route: { method: 'PATCH', url: '/notes/:id' },
+      status: HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+    },
+    {
+      header: 'ETag',
+      route: { method: 'GET', url: '/notes/count' },
+      status: HttpStatus.OK,
+    },
+    {
+      header: 'Location',
+      route: { method: 'POST', url: '/notes' },
+      status: HttpStatus.CREATED,
+    },
+    {
+      header: 'Retry-After',
+      route: { method: 'POST', url: '/notes' },
+      status: HttpStatus.TOO_MANY_REQUESTS,
+    },
+    {
+      header: 'Retry-After',
+      route: { method: 'POST', url: '/notes' },
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+    },
+    {
+      header: 'WWW-Authenticate',
+      route: { method: 'PATCH', url: '/notes/:id' },
+      status: HttpStatus.UNAUTHORIZED,
+    },
+  ])(
+    'names $header on the $status of $route.method $route.url',
+    async ({ header, route, status }) => {
+      const document = await describeNoteRoutes();
+      expect(document).toHaveProperty(['components', 'headers', header]);
+      expect(document).toHaveProperty(
+        [...operationKeys(route), 'responses', String(status), 'headers'],
+        { [header]: { $ref: `#/components/headers/${header}` } },
+      );
+    },
+  );
+
+  it('lists only the shared errors that a route can answer', async () => {
+    const document = await describeNoteRoutes();
+    const responses = [
+      ...operationKeys({ method: 'GET', url: '/notes/count' }),
+      'responses',
+    ];
+    for (const status of [
+      HttpStatus.UNAUTHORIZED,
+      HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+      HttpStatus.TOO_MANY_REQUESTS,
+    ]) {
+      expect(document).not.toHaveProperty([...responses, String(status)]);
+    }
+  });
+
+  it("keeps a route's own description of a shared error", async () => {
+    await expect(describeNoteRoutes()).resolves.toHaveProperty(
+      [
+        ...operationKeys({ method: 'GET', url: '/notes/count' }),
+        'responses',
+        String(HttpStatus.SERVICE_UNAVAILABLE),
+      ],
+      expect.objectContaining({
+        description: 'How many notes, as of an hour ago.',
+        headers: {
+          'Retry-After': { $ref: '#/components/headers/Retry-After' },
+        },
+      }),
     );
   });
 });

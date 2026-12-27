@@ -11,6 +11,41 @@
     "version": "0.1.1"
   },
   "components": {
+    "headers": {
+      "Accept-Patch": {
+        "description": "The one media type that a `PATCH` body may have.",
+        "example": "application/merge-patch+json",
+        "schema": { "type": "string" }
+      },
+      "ETag": {
+        "description": "A strong tag for this body. A request that sends it back in `If-None-Match` gets `304`, without a body, for as long as the body would be the same.",
+        "example": "\"47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU\"",
+        "schema": { "type": "string" }
+      },
+      "Location": {
+        "description": "The path of the resource that the request made.",
+        "example": "/v1/invitations/0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d",
+        "schema": { "format": "uri-reference", "type": "string" }
+      },
+      "Retry-After": {
+        "description": "How many seconds to wait before trying again.",
+        "example": 10,
+        "schema": { "minimum": 0, "type": "integer" }
+      },
+      "WWW-Authenticate": {
+        "description": "A challenge that names the session cookie, which signing in sets.",
+        "example": "Cookie realm=\"dubbddb\", cookie-name=\"__Host-dubbddb.session\"",
+        "schema": { "type": "string" }
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "description": "The session of a signed-in account, as an `HttpOnly` cookie. Signing in, under /auth, sets it.",
+        "in": "cookie",
+        "name": "__Host-dubbddb.session",
+        "type": "apiKey"
+      }
+    },
     "schemas": {
       "RoleInput": {
         "type": "string",
@@ -778,6 +813,7 @@
         "summary": "Report the API's health",
         "tags": ["health"],
         "description": "Reports the running build, and whether each database answers. Monitors poll it, so it isn't rate limited, and it's never cached.",
+        "security": [],
         "responses": {
           "200": {
             "description": "Both databases answer.",
@@ -785,10 +821,11 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/HealthReport" }
               }
-            }
+            },
+            "headers": { "ETag": { "$ref": "#/components/headers/ETag" } }
           },
           "503": {
-            "description": "A database is down, and the report says which. While the API sheds load, problem details instead.",
+            "description": "A database is down, and the report says which. While the API sheds load, problem details instead, with `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/HealthReport" }
@@ -796,6 +833,9 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
               }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -807,7 +847,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -837,6 +877,7 @@
             "description": "The person's id."
           }
         ],
+        "security": [],
         "responses": {
           "200": {
             "description": "The person.",
@@ -844,7 +885,8 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Person" }
               }
-            }
+            },
+            "headers": { "ETag": { "$ref": "#/components/headers/ETag" } }
           },
           "404": {
             "description": "The catalog has no person with the id.",
@@ -852,6 +894,28 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
               }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -863,7 +927,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -893,6 +957,7 @@
             "description": "The person's id."
           }
         ],
+        "security": [],
         "responses": {
           "200": {
             "description": "The neighborhood.",
@@ -900,7 +965,8 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Neighborhood" }
               }
-            }
+            },
+            "headers": { "ETag": { "$ref": "#/components/headers/ETag" } }
           },
           "404": {
             "description": "The graph has no person with the id, or doesn't have them yet.",
@@ -908,6 +974,28 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
               }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -919,7 +1007,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -935,6 +1023,7 @@
         "summary": "Read the account",
         "tags": ["accounts"],
         "description": "Reads the signed-in account.",
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
@@ -942,6 +1031,42 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Account" }
               }
+            },
+            "headers": { "ETag": { "$ref": "#/components/headers/ETag" } }
+          },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -953,7 +1078,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -970,17 +1095,31 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "application/merge-patch+json": {
               "schema": { "$ref": "#/components/schemas/AccountPatchInput" }
             }
           }
         },
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Account" }
+              }
+            }
+          },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
               }
             }
           },
@@ -992,12 +1131,45 @@
               }
             }
           },
+          "415": {
+            "description": "The body isn't a merge patch. `Accept-Patch` names the type it takes.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Accept-Patch": { "$ref": "#/components/headers/Accept-Patch" }
+            }
+          },
           "422": {
             "description": "The patch names a member the account doesn’t have, or clears its public name.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
               }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -1009,7 +1181,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1033,6 +1205,7 @@
             }
           }
         },
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account, which had agreed before: to this license, whose date stays, or to an earlier one, which this replaces.",
@@ -1050,6 +1223,41 @@
               }
             }
           },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
           "4XX": {
             "description": "The request can't be answered as sent. Problem details say why.",
             "content": {
@@ -1059,7 +1267,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1075,6 +1283,7 @@
         "summary": "List the sessions",
         "tags": ["accounts"],
         "description": "Lists the signed-in account’s sessions, newest first, with the browser and address each began from (ADR 0016).",
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The sessions.",
@@ -1082,6 +1291,42 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/SessionList" }
               }
+            },
+            "headers": { "ETag": { "$ref": "#/components/headers/ETag" } }
+          },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -1093,7 +1338,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1123,14 +1368,50 @@
             "description": "The session's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "204": { "description": "The session has ended." },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
           "404": {
             "description": "The account has no session with that id.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
               }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -1142,7 +1423,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1186,6 +1467,7 @@
             "description": "How many records to skip, from the start of the list."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "A page of the accounts.",
@@ -1193,6 +1475,42 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/AccountList" }
               }
+            },
+            "headers": { "ETag": { "$ref": "#/components/headers/ETag" } }
+          },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -1204,7 +1522,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1242,12 +1560,26 @@
             "description": "The account's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/AccountSummary" }
+              }
+            }
+          },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
               }
             }
           },
@@ -1259,6 +1591,28 @@
               }
             }
           },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
           "4XX": {
             "description": "The request can't be answered as sent. Problem details say why.",
             "content": {
@@ -1268,7 +1622,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1306,6 +1660,7 @@
             "description": "The account's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account, which was suspended already, and keeps this reason.",
@@ -1323,12 +1678,47 @@
               }
             }
           },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
           "404": {
             "description": "No account has that id.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
               }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -1340,7 +1730,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1368,12 +1758,26 @@
             "description": "The account's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/AccountSummary" }
+              }
+            }
+          },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
               }
             }
           },
@@ -1385,6 +1789,28 @@
               }
             }
           },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
           "4XX": {
             "description": "The request can't be answered as sent. Problem details say why.",
             "content": {
@@ -1394,7 +1820,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1418,6 +1844,7 @@
             }
           }
         },
+        "security": [],
         "responses": {
           "201": {
             "description": "The browser, which held no invitation, holds this one for an hour."
@@ -1433,6 +1860,28 @@
               }
             }
           },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
           "4XX": {
             "description": "The request can't be answered as sent. Problem details say why.",
             "content": {
@@ -1442,7 +1891,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1486,6 +1935,7 @@
             "description": "How many records to skip, from the start of the list."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "A page of the invitations.",
@@ -1493,6 +1943,42 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/InvitationList" }
               }
+            },
+            "headers": { "ETag": { "$ref": "#/components/headers/ETag" } }
+          },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -1504,7 +1990,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1518,6 +2004,7 @@
         "summary": "Make an invitation",
         "tags": ["accounts"],
         "description": "Makes an invitation for one contributor, which works once, for 14 days. Its token is in this answer only.",
+        "security": [{ "session": [] }],
         "responses": {
           "201": {
             "description": "The invitation, with its token.",
@@ -1525,6 +2012,44 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/NewInvitation" }
               }
+            },
+            "headers": {
+              "Location": { "$ref": "#/components/headers/Location" }
+            }
+          },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -1536,7 +2061,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1566,12 +2091,27 @@
             "description": "The invitation's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "200": {
             "description": "The invitation.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Invitation" }
+              }
+            },
+            "headers": { "ETag": { "$ref": "#/components/headers/ETag" } }
+          },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
               }
             }
           },
@@ -1583,6 +2123,28 @@
               }
             }
           },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
           "4XX": {
             "description": "The request can't be answered as sent. Problem details say why.",
             "content": {
@@ -1592,7 +2154,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1620,14 +2182,50 @@
             "description": "The invitation's id."
           }
         ],
+        "security": [{ "session": [] }],
         "responses": {
           "204": { "description": "The invitation no longer works." },
+          "401": {
+            "description": "The route needs an account, and the request brings no session.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
           "404": {
             "description": "No usable invitation has that id.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
               }
+            }
+          },
+          "429": {
+            "description": "The client has used its rate limit. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+            }
+          },
+          "503": {
+            "description": "The API is shedding load. `Retry-After` says when to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            },
+            "headers": {
+              "Retry-After": { "$ref": "#/components/headers/Retry-After" }
             }
           },
           "4XX": {
@@ -1639,7 +2237,7 @@
             }
           },
           "5XX": {
-            "description": "The API failed, or is shedding load. Problem details say which.",
+            "description": "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1660,7 +2258,6 @@
       "url": "https://api.staging.dubbddb.com"
     }
   ],
-  "security": [],
   "tags": [
     {
       "description": "Accounts: the signed-in account, its sessions, invitations, and roles. Signing in itself is under /auth, outside this document.",

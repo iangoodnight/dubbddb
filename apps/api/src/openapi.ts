@@ -7,8 +7,10 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { cookieChallenge, requiresSession } from './access.ts';
 import type { App } from './app.ts';
-import { problemMediaType } from './problems.ts';
+import { mergePatchMediaType } from './conventions.ts';
+import { problemMediaType, retryAfterSeconds } from './problems.ts';
 
 /** The media type of every body except problem details. */
 export const jsonMediaType = 'application/json';
@@ -27,10 +29,25 @@ const tags = [
   { description: 'People who voice characters.', name: 'people' },
 ];
 
-/**
- * An OpenAPI document, as far as `withoutUnusedSchemas` and `withOpenResponses`
- * read it.
- */
+/** What the document calls the session cookie, its one security scheme. */
+const sessionScheme = 'session';
+
+/** A header that a client acts on, and the responses that carry it. */
+interface ClientHeader {
+  readonly description: string;
+  readonly example: number | string;
+  /** The one method whose responses carry it, unless every method's do. */
+  readonly method?: 'get' | 'patch' | 'post';
+  readonly name: string;
+  readonly schema: {
+    readonly format?: string;
+    readonly minimum?: number;
+    readonly type: 'integer' | 'string';
+  };
+  readonly statuses: readonly HttpStatus[];
+}
+
+/** An OpenAPI document, as far as the functions that finish it read it. */
 interface DocumentWithSchemas {
   readonly components?: {
     readonly schemas?: Readonly<Record<string, unknown>>;
@@ -98,20 +115,53 @@ export const problemResponses = {
     "The request can't be answered as sent. Problem details say why.",
   ),
   '5xx': problemResponse(
-    'The API failed, or is shedding load. Problem details say which.',
+    "The API failed unexpectedly. The problem's instance names the request in the API's logs.",
   ),
 };
 
 /**
  * Registers `@fastify/swagger`, which describes every route added after it in
- * an OpenAPI 3.1 document built from the routes' Zod schemas. The document
- * keeps only the component schemas that operations use, and leaves the schemas
- * of responses open to new members. `app.swagger()` returns the document, and
- * `pnpm api:openapi` writes it to `openapi.json`.
+ * an OpenAPI 3.1 document built from the routes' Zod schemas. What the API
+ * decides for a route outside its schema comes from the route's own options:
+ * the type of a PATCH's body, whether the route needs the session cookie, the
+ * errors that shared code answers, and the headers that a client acts on. An
+ * app without accounts has no `cookieName`, and no route that needs one. The
+ * document keeps only the component schemas that operations use, and leaves the
+ * schemas of responses open to new members. `app.swagger()` returns the
+ * document, and `pnpm api:openapi` writes it to `openapi.json`.
  */
-export async function describeRoutes(app: App, version: string): Promise<void> {
+export async function describeRoutes(
+  app: App,
+  {
+    cookieName,
+    version,
+  }: {
+    readonly cookieName?: string | undefined;
+    readonly version: string;
+  },
+): Promise<void> {
+  const headers = clientHeaders(cookieName);
   await app.register(swagger, {
     openapi: {
+      components: {
+        headers: Object.fromEntries(
+          headers.map(({ description, example, name, schema }) => [
+            name,
+            { description, example, schema },
+          ]),
+        ),
+        ...(cookieName !== undefined && {
+          securitySchemes: {
+            [sessionScheme]: {
+              description:
+                'The session of a signed-in account, as an `HttpOnly` cookie. Signing in, under /auth, sets it.',
+              in: 'cookie',
+              name: cookieName,
+              type: 'apiKey',
+            },
+          },
+        }),
+      },
       info: {
         contact: {
           name: 'dubbddb',
@@ -124,9 +174,6 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
         version,
       },
       openapi: '3.1.1',
-      // No operation needs credentials yet. One that does will name the scheme
-      // it needs.
-      security: [],
       // Production runs the latest release, and staging the tip of `main`
       // (ADR 0007), with fictional data.
       servers: [
@@ -142,12 +189,89 @@ export async function describeRoutes(app: App, version: string): Promise<void> {
       ],
       tags,
     },
-    transform: jsonSchemaTransform,
-    transformObject: (document) =>
-      withOpenResponses(
-        withoutUnusedSchemas(jsonSchemaTransformObject(document)),
-      ),
+    transform: ({ schema, ...rest }) => {
+      const { config, method } = rest.route;
+      const isPatch = method === 'PATCH';
+      const isSignedIn = requiresSession(config?.access);
+      return jsonSchemaTransform({
+        ...rest,
+        schema: {
+          ...schema,
+          // PATCH takes JSON Merge Patch alone, and swagger lists
+          // application/json for a route that doesn't name its body's type.
+          ...(isPatch && { consumes: [mergePatchMediaType] }),
+          response: {
+            ...sharedErrors({
+              isLimited: config?.rateLimit !== false,
+              isPatch,
+              isSignedIn,
+            }),
+            ...responsesOf(schema),
+          },
+          security: isSignedIn ? [{ [sessionScheme]: [] }] : [],
+        },
+      });
+    },
+    transformObject: (document) => {
+      const used = withoutUnusedSchemas(jsonSchemaTransformObject(document));
+      return withOpenResponses(withClientHeaders(used, headers));
+    },
   });
+}
+
+/**
+ * The headers that a client acts on, which the document defines once each. Only
+ * an app with accounts, which has a `cookieName`, asks for a session.
+ */
+function clientHeaders(
+  cookieName: string | undefined,
+): readonly ClientHeader[] {
+  return [
+    {
+      description: 'The one media type that a `PATCH` body may have.',
+      example: mergePatchMediaType,
+      method: 'patch',
+      name: 'Accept-Patch',
+      schema: { type: 'string' },
+      statuses: [HttpStatus.UNSUPPORTED_MEDIA_TYPE],
+    },
+    {
+      description:
+        'A strong tag for this body. A request that sends it back in `If-None-Match` gets `304`, without a body, for as long as the body would be the same.',
+      example: '"47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"',
+      method: 'get',
+      name: 'ETag',
+      schema: { type: 'string' },
+      statuses: [HttpStatus.OK],
+    },
+    {
+      description: 'The path of the resource that the request made.',
+      example: '/v1/invitations/0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d',
+      method: 'post',
+      name: 'Location',
+      schema: { format: 'uri-reference', type: 'string' },
+      statuses: [HttpStatus.CREATED],
+    },
+    {
+      description: 'How many seconds to wait before trying again.',
+      example: retryAfterSeconds,
+      name: 'Retry-After',
+      schema: { minimum: 0, type: 'integer' },
+      statuses: [HttpStatus.TOO_MANY_REQUESTS, HttpStatus.SERVICE_UNAVAILABLE],
+    },
+    ...(cookieName === undefined
+      ? []
+      : [
+          {
+            description:
+              'A challenge that names the session cookie, which signing in sets.',
+            example: cookieChallenge({ cookieName }),
+            name: 'WWW-Authenticate',
+            schema: { type: 'string' },
+            statuses: [HttpStatus.UNAUTHORIZED],
+          } as const,
+        ]),
+  ];
 }
 
 /** Whether `value` is an object other than an array. */
@@ -161,11 +285,14 @@ function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
  */
 function mapMembers(
   value: unknown,
-  update: (member: unknown) => unknown,
+  update: (member: unknown, key: string) => unknown,
 ): unknown {
   return isObject(value)
     ? Object.fromEntries(
-        Object.entries(value).map(([key, member]) => [key, update(member)]),
+        Object.entries(value).map(([key, member]) => [
+          key,
+          update(member, key),
+        ]),
       )
     : value;
 }
@@ -196,6 +323,30 @@ function openObjectSchemas(value: unknown): unknown {
 }
 
 /**
+ * `operation` with a reference, in each of its responses, to those of `headers`
+ * that the response's status carries, or `operation` as it is when it isn't an
+ * operation.
+ */
+function operationWithHeaders(
+  operation: unknown,
+  headers: readonly ClientHeader[],
+): unknown {
+  return isObject(operation)
+    ? {
+        ...operation,
+        responses: mapMembers(operation['responses'], (response, status) =>
+          responseWithHeaders(
+            response,
+            headers.filter(({ statuses }) =>
+              statuses.some((each) => String(each) === status),
+            ),
+          ),
+        ),
+      }
+    : operation;
+}
+
+/**
  * `operation` with the schemas of its responses open to new members, or
  * `operation` as it is when it isn't an operation.
  */
@@ -211,6 +362,31 @@ function responsesIn(paths: unknown): unknown[] {
     .flatMap((pathItem) => membersOf(pathItem))
     .filter((operation) => isObject(operation))
     .map((operation) => operation['responses']);
+}
+
+/** The responses that a route's schema lists, by status, if it has any. */
+function responsesOf(
+  schema: undefined | { readonly response?: unknown },
+): Readonly<Record<string, unknown>> {
+  return isObject(schema?.response) ? schema.response : {};
+}
+
+/** `response` with a reference to each of `headers`, if there are any. */
+function responseWithHeaders(
+  response: unknown,
+  headers: readonly ClientHeader[],
+): unknown {
+  return isObject(response) && headers.length > 0
+    ? {
+        ...response,
+        headers: Object.fromEntries(
+          headers.map(({ name }) => [
+            name,
+            { $ref: `#/components/headers/${name}` },
+          ]),
+        ),
+      }
+    : response;
 }
 
 /** The names of the component schemas that `value` refers to, at any depth. */
@@ -229,6 +405,43 @@ function* schemaReferences(value: unknown): Generator<string> {
       yield* schemaReferences(child);
     }
   }
+}
+
+/**
+ * The errors that shared code answers for a route, by status, each on its own
+ * since a header of its own says what a client can do about it. A route that
+ * lists one of them itself, as `GET /health` does its `503`, describes it
+ * instead.
+ */
+function sharedErrors({
+  isLimited,
+  isPatch,
+  isSignedIn,
+}: {
+  readonly isLimited: boolean;
+  readonly isPatch: boolean;
+  readonly isSignedIn: boolean;
+}): Readonly<Record<string, ReturnType<typeof problemResponse>>> {
+  return {
+    [HttpStatus.SERVICE_UNAVAILABLE]: problemResponse(
+      'The API is shedding load. `Retry-After` says when to retry.',
+    ),
+    ...(isLimited && {
+      [HttpStatus.TOO_MANY_REQUESTS]: problemResponse(
+        'The client has used its rate limit. `Retry-After` says when to retry.',
+      ),
+    }),
+    ...(isPatch && {
+      [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: problemResponse(
+        "The body isn't a merge patch. `Accept-Patch` names the type it takes.",
+      ),
+    }),
+    ...(isSignedIn && {
+      [HttpStatus.UNAUTHORIZED]: problemResponse(
+        'The route needs an account, and the request brings no session.',
+      ),
+    }),
+  };
 }
 
 /**
@@ -251,6 +464,24 @@ function usedSchemas(
   };
   visit(value);
   return used;
+}
+
+/** `document` with each response's own of `headers`, as references to them. */
+function withClientHeaders<Document extends DocumentWithSchemas>(
+  document: Document,
+  headers: readonly ClientHeader[],
+): Document {
+  return {
+    ...document,
+    paths: mapMembers(document.paths, (pathItem) =>
+      mapMembers(pathItem, (operation, method) =>
+        operationWithHeaders(
+          operation,
+          headers.filter((each) => (each.method ?? method) === method),
+        ),
+      ),
+    ),
+  };
 }
 
 /**

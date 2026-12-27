@@ -206,18 +206,32 @@ so does the pre-commit hook when the document changes.
   such as a `404` for an id it doesn't know, and spreads
   `problemResponses` into the rest: problem details for any other
   `4XX` or `5XX`.
+- `describeRoutes()` adds the errors that shared code answers: `401`
+  where a route needs a session, `415` on a `PATCH`, `429` unless the
+  route is exempt from the limit, and `503`. A route lists one of them
+  only when it has more to say, as `GET /health` does of its `503`.
+- Responses name the headers that a client acts on: `ETag` on a read's
+  `200`, `Location` on a `POST`'s `201`, `WWW-Authenticate` on a
+  `401`, `Accept-Patch` on a `PATCH`'s `415`, and `Retry-After` on
+  `429` and `503`. `describeRoutes()` adds those too, from each
+  route's method, and Redocly requires them.
 - A schema that clients would refer to by name gets one in PascalCase
   with `.meta({ id })` in `@dubbddb/contracts`, such as `Problem`.
   Members are camelCase, and each scalar member gets a description and
   an example with `.meta({ description, examples })`. Redocly checks
   each example against its schema.
+- A `PATCH` route's body is listed as `application/merge-patch+json`
+  alone, the one type it takes.
 - Response schemas are open to new members. Zod closes every object in
   a response's schema with `additionalProperties: false`, and the
   document leaves that out, so a client generated from it accepts the
   members that [compatible changes](#compatibility) add. Request
   schemas stay as strict as their Zod schemas.
-- No operation needs credentials yet, which the document states with
-  an empty `security`. Its only server so far is the local one.
+- Each operation states whether it needs the session cookie, the
+  document's one security scheme, from the [access](#access) that its
+  route declares. A public route needs nothing.
+- The document's servers are production and staging, which both name
+  the session cookie `__Host-dubbddb.session`.
 - The document's version is the API's, the version `GET /health`
   reports.
 

@@ -39,6 +39,20 @@ rules:
       - application/json
       - application/problem+json
 
+  # The errors that a header tells a client what to do about. The 415 is a
+  # PATCH's, since no other method lists its own.
+  response-contains-header:
+    severity: error
+    names:
+      '401':
+        - WWW-Authenticate
+      '415':
+        - Accept-Patch
+      '429':
+        - Retry-After
+      '503':
+        - Retry-After
+
   # Off: it asks enums for a minLength too, though the enum already limits the
   # value, and it tracks which properties are required in state that a nested
   # object overwrites, so it misses some properties and can flag others.
@@ -93,6 +107,52 @@ rules:
     assertions:
       casing: kebab-case
     message: Name tags in kebab-case.
+    severity: error
+
+  # A successful read carries its ETag. response-contains-header, above, goes by
+  # status alone, and a write's 200 carries none.
+  rule/read-etag:
+    where:
+      - subject:
+          type: Operation
+          filterInParentKeys:
+            - get
+        assertions:
+          defined: true
+    subject:
+      type: Response
+      filterInParentKeys:
+        - '200'
+      property: headers
+    assertions:
+      defined: true
+      schema:
+        required:
+          - ETag
+    message: Name ETag among the headers of a successful read.
+    severity: error
+
+  # A POST that makes a resource says where, in Location. A PUT makes the one at
+  # its own path.
+  rule/post-location:
+    where:
+      - subject:
+          type: Operation
+          filterInParentKeys:
+            - post
+        assertions:
+          defined: true
+    subject:
+      type: Response
+      filterInParentKeys:
+        - '201'
+      property: headers
+    assertions:
+      defined: true
+      schema:
+        required:
+          - Location
+    message: Name Location among the headers of a POST's 201.
     severity: error
 
   # Fastify describes a response as "Default Response" when the route doesn't.

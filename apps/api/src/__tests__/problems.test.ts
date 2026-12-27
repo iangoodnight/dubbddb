@@ -1,8 +1,6 @@
 import { HttpStatus, problemSchema } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
-import underPressure from '@fastify/under-pressure';
-import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
@@ -10,7 +8,7 @@ import { z } from 'zod';
 import type { App, AppOptions } from '../app.ts';
 import { buildApp } from '../app.ts';
 import { problemResponses } from '../openapi.ts';
-import { handlePressure } from '../problems.ts';
+import { overload } from '../testing/support.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
@@ -41,9 +39,6 @@ async function withApp(
 }
 
 const noRoute = (): void => undefined;
-
-/** An external health check that has already failed. */
-const failedCheck = Promise.resolve(false);
 
 describe('problem details', () => {
   it('answer a request that no route matches', async () => {
@@ -176,26 +171,24 @@ describe('problem details', () => {
   });
 
   it('answer while the API sheds load', async () => {
-    const app = Fastify({ genReqId: () => randomUUID() });
-    await app.register(underPressure, {
-      // A failing external check puts the app under pressure at once.
-      healthCheck: async () => await failedCheck,
-      healthCheckInterval: 60_000,
-      pressureHandler: handlePressure,
-    });
-    app.get('/v1/busy', () => ({}));
-    try {
-      const response = await app.inject({ method: 'GET', url: '/v1/busy' });
-      expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
-      expect(response.headers['content-type']).toMatch(
-        /^application\/problem\+json/v,
-      );
-      expect(response.headers['retry-after']).toBe('10');
-      expect(problemSchema.parse(response.json())).toMatchObject({
-        code: 'unavailable',
-      });
-    } finally {
-      await app.close();
-    }
+    await withApp(
+      noRoute,
+      async (app) => {
+        const response = await app.inject({
+          method: 'GET',
+          url: `/v1/people/${randomUUID()}`,
+        });
+        expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
+        expect(response.headers['content-type']).toMatch(
+          /^application\/problem\+json/v,
+        );
+        expect(response.headers['retry-after']).toBe('10');
+        expect(problemSchema.parse(response.json())).toMatchObject({
+          code: 'unavailable',
+          status: HttpStatus.SERVICE_UNAVAILABLE,
+        });
+      },
+      { loadShedding: overload },
+    );
   });
 });

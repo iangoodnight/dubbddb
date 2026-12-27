@@ -9,6 +9,7 @@ import { buildApp } from '../app.ts';
 import type { Role } from '../lib/auth/access.ts';
 import { hasPermission, roles } from '../lib/auth/access.ts';
 import { buildAppWithAccounts, webOrigin } from '../testing/accounts.ts';
+import { operationKeys } from '../testing/support.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
@@ -43,6 +44,17 @@ const routes = app
     const id = randomUUID();
     return { ...route, url: route.url.replaceAll(':id', () => id) };
   });
+
+/**
+ * The routes that the OpenAPI document describes, by the paths they declare.
+ * Better Auth's stay out of it (ADR 0016).
+ */
+const describedRoutes = app
+  .accessTable()
+  .filter(
+    ({ method, url }) =>
+      method !== 'HEAD' && method !== 'OPTIONS' && !url.startsWith('/auth/'),
+  );
 
 /**
  * Each role against each route that needs a permission (ADR 0016), with whether
@@ -172,6 +184,51 @@ describe('the route table', () => {
           status,
         );
       }
+    },
+  );
+});
+
+describe('the OpenAPI document', () => {
+  /** The keys that lead from an operation to the challenge on its `401`. */
+  const challenge = [
+    'responses',
+    String(HttpStatus.UNAUTHORIZED),
+    'headers',
+    'WWW-Authenticate',
+  ];
+
+  it('names the session cookie', async () => {
+    await app.ready();
+    expect(app.swagger()).toHaveProperty(
+      ['components', 'securitySchemes', 'session'],
+      expect.objectContaining({
+        in: 'cookie',
+        name: accounts.auth.cookieName,
+        type: 'apiKey',
+      }),
+    );
+  });
+
+  it.each(describedRoutes.filter(({ access }) => access !== 'public'))(
+    'says that $method $url needs the session cookie',
+    async (route) => {
+      await app.ready();
+      const operation = operationKeys(route);
+      expect(app.swagger()).toHaveProperty(
+        [...operation, 'security'],
+        [{ session: [] }],
+      );
+      expect(app.swagger()).toHaveProperty([...operation, ...challenge]);
+    },
+  );
+
+  it.each(describedRoutes.filter(({ access }) => access === 'public'))(
+    'says that $method $url needs no credentials',
+    async (route) => {
+      await app.ready();
+      const operation = operationKeys(route);
+      expect(app.swagger()).toHaveProperty([...operation, 'security'], []);
+      expect(app.swagger()).not.toHaveProperty([...operation, ...challenge]);
     },
   );
 });
