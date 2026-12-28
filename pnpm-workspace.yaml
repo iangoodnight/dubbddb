@@ -30,7 +30,6 @@ catalog:
   # fastify-type-provider-zod lists @fastify/swagger and openapi-types as peer
   # dependencies.
   '@fastify/swagger': 9.10.0
-  '@fastify/under-pressure': 9.2.2
   '@goodnight-dev/predicate': 0.8.1
   '@goodnight-dev/react-hooks': 0.24.2
   '@inlang/paraglide-js': 3.5.1

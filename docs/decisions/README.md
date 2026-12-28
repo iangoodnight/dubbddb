@@ -74,3 +74,4 @@ fine.
 | [0024](0024-mail-codes-and-invitation-links.md)                   | Proton sends the email, every account can sign in with a code, and invitations are links | accepted                            |
 | [0025](0025-a-provider-sends-people-back-to-a-page-that-posts.md) | A provider sends people back to a page that posts to the API                             | accepted                            |
 | [0026](0026-browser-tests-in-playwrights-chromium.md)             | The stories and the end-to-end tests run in the Chromium that Playwright pins            | accepted                            |
+| [0027](0027-shed-load-when-the-event-loop-is-behind.md)           | The API sheds load once its event loop has gone a second without catching up             | accepted                            |
