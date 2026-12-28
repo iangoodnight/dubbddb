@@ -31,7 +31,7 @@ export interface PeopleOptions {
   readonly graph: Driver;
 }
 
-const personParameters = z.object({ id: personSchema.shape.id });
+const personParameters = z.strictObject({ id: personSchema.shape.id });
 
 /**
  * Adds `GET /v1/people/{id}`, which reads a person from the catalog, with their

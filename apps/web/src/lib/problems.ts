@@ -10,6 +10,7 @@ import { m } from './paraglide/messages.js';
 const problemMessages = {
   forbidden: m.problemUnexpected,
   internal_error: m.problemUnexpected,
+  invalid_body: m.problemUnexpected,
   invalid_patch: m.problemUnexpected,
   invalid_request: m.problemUnexpected,
   method_not_allowed: m.problemUnexpected,

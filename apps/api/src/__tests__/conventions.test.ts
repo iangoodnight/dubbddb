@@ -321,14 +321,23 @@ describe('Accept-Patch', () => {
 });
 
 describe('a merge patch', () => {
-  it.each(['{"title":"A member it lacks"}', '{"name":null}'])(
-    '%s is refused with invalid_patch',
-    async (patch) => {
-      const response = await sendPatch(patch);
-      expect(response.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
-      expect(problemSchema.parse(response.json()).code).toBe('invalid_patch');
-    },
-  );
+  it.each([
+    '{"title":"A member it lacks"}',
+    '{"name":null}',
+    '[{"name":"A name"}]',
+    '"A name"',
+    'null',
+  ])('%s is refused with invalid_patch', async (patch) => {
+    const response = await sendPatch(patch);
+    expect(response.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
+    expect(problemSchema.parse(response.json()).code).toBe('invalid_patch');
+  });
+
+  it('with a value that fails its schema is refused with invalid_body', async () => {
+    const response = await sendPatch('{"name":7}');
+    expect(response.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
+    expect(problemSchema.parse(response.json()).code).toBe('invalid_body');
+  });
 
   it.each(['{}', '{"note":null}', '{"name":"A name"}'])(
     '%s applies',

@@ -20,7 +20,7 @@ export function handleError(
   reply: FastifyReply,
 ): FastifyReply {
   if (hasZodFastifySchemaValidationErrors(error)) {
-    return sendProblem(reply, 'invalid_request', error.message);
+    return sendSchemaProblem(error, request, reply);
   }
   if (error.statusCode === HttpStatus.TOO_MANY_REQUESTS) {
     return sendProblem(reply, 'rate_limited', error.message);
@@ -97,4 +97,25 @@ function problemFor(
  */
 function problemType(code: ProblemCode): string {
   return `/problems/${code.replaceAll('_', '-')}`;
+}
+
+/**
+ * Answers a request that one of its route's schemas refused, by where it went
+ * wrong. A body that arrived and fails its schema is content that the API
+ * understands and can't process, a 422 (RFC 9110, 15.5.21), so a client can
+ * tell a value to correct from a request it built wrong: a path or query
+ * parameter that fails, or no body at all, is a 400.
+ */
+function sendSchemaProblem(
+  error: FastifyError,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): FastifyReply {
+  if (error.validationContext !== 'body') {
+    return sendProblem(reply, 'invalid_request', error.message);
+  }
+  // The schema gets a missing body as null, the same as a body of JSON's null.
+  return request.body === undefined
+    ? sendProblem(reply, 'invalid_request', 'The request has no body.')
+    : sendProblem(reply, 'invalid_body', error.message);
 }

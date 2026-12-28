@@ -40,6 +40,28 @@ async function withApp(
 
 const noRoute = (): void => undefined;
 
+/** Adds `POST /v1/things`, which takes a thing with a name. */
+function addThings(app: App): void {
+  app.post(
+    '/v1/things',
+    {
+      config: { access: 'public' },
+      schema: { body: z.strictObject({ name: z.string() }) },
+    },
+    () => ({}),
+  );
+}
+
+/** Sends `body`, JSON text, to `POST /v1/things`. */
+async function sendThing(app: App, body: string) {
+  return await app.inject({
+    body,
+    headers: { 'content-type': 'application/json' },
+    method: 'POST',
+    url: '/v1/things',
+  });
+}
+
 describe('problem details', () => {
   it('answer a request that no route matches', async () => {
     await withApp(noRoute, async (app) => {
@@ -87,6 +109,68 @@ describe('problem details', () => {
         });
       },
     );
+  });
+
+  it.each(['{"name":7}', '{}', '[]', 'null'])(
+    'answer %s, a body that fails its schema',
+    async (body) => {
+      await withApp(addThings, async (app) => {
+        const response = await sendThing(app, body);
+        expect(response.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
+        expect(problemSchema.parse(response.json())).toMatchObject({
+          code: 'invalid_body',
+          type: '/problems/invalid-body',
+        });
+      });
+    },
+  );
+
+  it('answer a wrong path parameter as one, though a body came with it', async () => {
+    await withApp(
+      (app) => {
+        app.put(
+          '/v1/things/:id',
+          {
+            config: { access: 'public' },
+            schema: {
+              body: z.strictObject({ name: z.string() }),
+              params: z.strictObject({ id: z.uuid() }),
+            },
+          },
+          () => ({}),
+        );
+      },
+      async (app) => {
+        const response = await app.inject({
+          body: { name: 'A name' },
+          method: 'PUT',
+          url: '/v1/things/not-a-uuid',
+        });
+        expect(response.statusCode).toBe(HttpStatus.BAD_REQUEST);
+        expect(problemSchema.parse(response.json()).code).toBe(
+          'invalid_request',
+        );
+      },
+    );
+  });
+
+  it('answer a body that doesn’t parse', async () => {
+    await withApp(addThings, async (app) => {
+      const response = await sendThing(app, '{"name":');
+      expect(response.statusCode).toBe(HttpStatus.BAD_REQUEST);
+      expect(problemSchema.parse(response.json()).code).toBe('invalid_request');
+    });
+  });
+
+  it('answer a request without the body its route takes', async () => {
+    await withApp(addThings, async (app) => {
+      const response = await app.inject({ method: 'POST', url: '/v1/things' });
+      expect(response.statusCode).toBe(HttpStatus.BAD_REQUEST);
+      expect(problemSchema.parse(response.json())).toMatchObject({
+        code: 'invalid_request',
+        detail: 'The request has no body.',
+      });
+    });
   });
 
   it('match the problem responses that routes document', async () => {

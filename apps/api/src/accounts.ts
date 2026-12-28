@@ -24,7 +24,7 @@ import { sendProblem } from './problems.ts';
  */
 const moderatedRoles: ReadonlySet<Role> = new Set(['contributor', 'trusted']);
 
-const accountParameters = z.object({
+const accountParameters = z.strictObject({
   id: z.uuid().meta({
     description: "The account's id.",
     examples: ['0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d'],

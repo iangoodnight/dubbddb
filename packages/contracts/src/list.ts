@@ -6,7 +6,7 @@ import type { ReadonlyDeep } from './readonly.ts';
 const pageLimit = { default: 20, max: 100 } as const;
 
 /** The query of a paged list: which of its records to answer. */
-export const pageQuerySchema = z.object({
+export const pageQuerySchema = z.strictObject({
   limit: z.coerce
     .number()
     .int()

@@ -3,6 +3,7 @@ import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import type { App } from '../app.ts';
 import { buildApp } from '../app.ts';
@@ -49,14 +50,20 @@ afterAll(async () => {
   await Promise.all([stopMonitoring(), database.destroy(), graph.close()]);
 });
 
-/** Adds a route at `path` that fails with `message`, answering with `status`. */
+/**
+ * Adds a route at `path`, which takes a `name`, that fails with `message`,
+ * answering with `status`.
+ */
 function addFailingRoute(
   server: App,
   { message, path, status }: (typeof failures)[number],
 ): void {
   server.get(
     path,
-    { config: { access: 'public', cacheControl: 'no-store' } },
+    {
+      config: { access: 'public', cacheControl: 'no-store' },
+      schema: { querystring: z.strictObject({ name: z.string().optional() }) },
+    },
     () => {
       throw Object.assign(
         new Error(message),
