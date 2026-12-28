@@ -1,4 +1,3 @@
-import type { Neighborhood } from '@dubbddb/contracts';
 import { ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 
@@ -6,6 +5,7 @@ import { Card } from '../../../components/ui/card.ts';
 import { Box, Flex } from '../../../components/ui/layout.ts';
 import { Text } from '../../../components/ui/typography.ts';
 import { m } from '../../../lib/paraglide/messages.js';
+import type { ReceivedNeighborhood } from '../api/person.ts';
 import type { NodeKind } from '../utils/graph.ts';
 import { nodeColors } from '../utils/graph.ts';
 
@@ -38,7 +38,7 @@ export function GraphSection({
   /** The person's name, which the graph's label for screen readers gives. */
   readonly name: string;
   /** The part of the graph around the person, as their page has it. */
-  readonly neighborhood: Neighborhood;
+  readonly neighborhood: ReceivedNeighborhood;
   /** The id of the person at the graph's center. */
   readonly personId: string;
 }): React.JSX.Element {

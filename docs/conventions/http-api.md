@@ -306,6 +306,9 @@ working. These changes may ship at any time:
 - New members in a response body, problem details included, and new
   response headers.
 - New values in an enum that the API sends, and new problem codes.
+- New kinds of node and edge in a graph, as long as the others still
+  say what they did: each credit leads to a person, a character, and a
+  production, and each production to its work.
 - Requests that accept more: a new optional parameter or member whose
   absence keeps the old behavior, or a looser limit.
 - New wording in `title` and `detail`, and a new order of an object's
@@ -334,9 +337,15 @@ A client keeps working across compatible changes if it:
   details.
 - Handles an enum value it doesn't know, such as a new kind of alias,
   rather than failing.
+- Leaves out of a graph any node or edge of a kind it doesn't know,
+  with every edge of such a node.
+- Accepts text past the limits that requests have today, such as a
+  longer name, since it can come back in a response.
 - Falls back on the status for a problem code it doesn't know: a `4XX`
   says the request is at fault, and a `5XX` that the API is.
 - Never parses `title` or `detail`.
 
 The web app follows these rules too, since a page loaded before a
-deploy keeps calling the API after it.
+deploy keeps calling the API after it. Its API client reads a value or
+a kind that it doesn't know as `undefined`, so the types ask each page
+what to show instead.

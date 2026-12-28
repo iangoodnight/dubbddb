@@ -13,6 +13,9 @@ import { z } from 'zod';
 import { parseEnvironment } from '../config/environment.ts';
 import { readServerEnvironment } from '../config/server-environment.ts';
 
+import type { Received } from './received.ts';
+import { received } from './received.ts';
+
 /**
  * A problem as the API sends it, which may be newer than this page: `code` and
  * `status` can be ones that the contracts don't list yet.
@@ -96,13 +99,15 @@ const forwardingHeaders = createIsomorphicFn()
 
 /**
  * Reads `path` from the API and parses the body with `schema`, the response's
- * schema from `@dubbddb/contracts` (ADR 0004). Throws an `ApiError` for an
- * error response, and a Zod error for a body that doesn't match its schema.
+ * schema from `@dubbddb/contracts` (ADR 0004). The body may be newer than this
+ * page, so `received()` says what each part that the page doesn't know reads
+ * as. Throws an `ApiError` for an error response, and a Zod error for a body
+ * that doesn't match its schema in any other way.
  */
 export async function getFromApi<Output>(
   path: string,
   schema: z.ZodType<Output>,
-): Promise<Output> {
+): Promise<Received<Output>> {
   const response = await fetch(new URL(path, apiUrl), {
     headers: {
       accept: 'application/json, application/problem+json',
@@ -113,7 +118,7 @@ export async function getFromApi<Output>(
   if (!response.ok) {
     throw new ApiError(receivedProblemSchema.parse(body));
   }
-  return schema.parse(body);
+  return received(schema).parse(body);
 }
 
 /**
