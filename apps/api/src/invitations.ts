@@ -138,7 +138,7 @@ export function invitationRoutes(
             'The browser holds this invitation for an hour, in place of the one it held.',
           ),
           [HttpStatus.UNPROCESSABLE_CONTENT]: problemResponse(
-            'No usable invitation has that token: it was used, revoked, or has expired, or never existed.',
+            'The body fails its schema, or no usable invitation has that token: it was used, revoked, or has expired, or never existed.',
           ),
           ...problemResponses,
         },

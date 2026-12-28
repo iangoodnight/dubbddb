@@ -66,9 +66,9 @@ interface Route {
  * - A PATCH body of another type than JSON Merge Patch gets 415, and so does a
  *   JSON Merge Patch sent with any other method.
  * - A PATCH body is a JSON Merge Patch for its route's object schema: one that
- *   names a member the schema doesn't have, or sets one to `null` that `null`
- *   doesn't clear, gets `422 invalid_patch`. A PATCH route without an object
- *   schema is refused when it's added.
+ *   isn't an object, names a member the schema doesn't have, or sets one to
+ *   `null` that `null` doesn't clear, gets `422 invalid_patch`. A PATCH route
+ *   without an object schema is refused when it's added.
  */
 export function applyConventions(app: App): void {
   const routes = new Map<string, Route>();
@@ -149,8 +149,8 @@ export function applyConventions(app: App): void {
         );
   });
 
-  // Before the body's schema, which would answer a member it doesn't have or
-  // a `null` it refuses with `400 invalid_request`.
+  // Before the body's schema, which would answer a patch that can't apply with
+  // `invalid_body`.
   app.addHook('preValidation', async (request, reply) => {
     // OPTIONS, and what no route matches, end in the handler above.
     if (!routes.has(request.routeOptions.url ?? '')) {
@@ -164,7 +164,11 @@ export function applyConventions(app: App): void {
     if (request.method !== 'PATCH' || !(schema instanceof z.ZodObject)) {
       return undefined;
     }
-    const refusal = patchRefusal(schema, request.body);
+    // A missing body is no patch, and the schema refuses it.
+    const refusal =
+      request.body === undefined
+        ? undefined
+        : patchRefusal(schema, request.body);
     return refusal === undefined
       ? undefined
       : await sendProblem(reply, 'invalid_patch', refusal);
@@ -322,16 +326,16 @@ function mediaTypeRefusal({
 
 /**
  * Why `patch` can't apply to a resource whose members `schema` lists, or
- * `undefined` when it can (RFC 7396): it names a member the resource doesn't
- * have, or sets one to `null` that `null` doesn't clear. A body that isn't an
- * object is left to the schema, which refuses it.
+ * `undefined` when it can: it names a member the resource doesn't have, or sets
+ * one to `null` that `null` doesn't clear. Neither can one that isn't an
+ * object: RFC 7396 would put it in place of the whole resource (section 2).
  */
 function patchRefusal(
   schema: z.ZodObject<Readonly<Record<string, z.ZodType>>>,
   patch: unknown,
 ): string | undefined {
   if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) {
-    return undefined;
+    return "The patch isn't a JSON object.";
   }
   const members = new Map(Object.entries(schema.shape));
   for (const [name, value] of Object.entries(patch)) {

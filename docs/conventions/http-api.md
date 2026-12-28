@@ -92,9 +92,12 @@ later without breaking its clients. `listSchema()` in
   with `415`. In a patch, `null` clears a nullable member, and an
   empty patch changes nothing. `null` for a member that `null` doesn't
   clear, or a member the resource doesn't have, is
-  `422 invalid_patch`. The route's body schema says which members a
-  patch may name, and which `null` clears, so `PATCH` routes check
-  this without code of their own.
+  `422 invalid_patch`, and so is a patch that isn't an object, which
+  RFC 7396 would put in place of the whole resource. A value that
+  fails its member's schema is `422 invalid_body`, as in any other
+  body. The route's body schema says which members a patch may name,
+  and which `null` clears, so `PATCH` routes check this without code
+  of their own.
 - Work that isn't idempotent is a `POST` to a noun, such as
   `/v1/auth/password-reset`. `DELETE` carries no content.
 - A `GET` or `HEAD` never makes or changes anything. Signing in with a
@@ -167,18 +170,24 @@ shows its own message for each `code`. The problem types so far:
 
 | `code`                   | Status | When                                                                                |
 | ------------------------ | ------ | ----------------------------------------------------------------------------------- |
-| `invalid_request`        | 400    | The request fails its schema, or is malformed in another way                        |
+| `invalid_request`        | 400    | A parameter fails its schema, or the request is malformed in another way            |
 | `unauthenticated`        | 401    | The route needs an account, and the request brings no session                       |
 | `forbidden`              | 403    | The account's role doesn't allow it, or a write comes from another site             |
 | `not_found`              | 404    | No route matches the path, or nothing has the id in it                              |
 | `method_not_allowed`     | 405    | The path doesn't answer the method. `Allow` lists the ones it does.                 |
 | `public_name_taken`      | 409    | Another account has the public name, whatever its case                              |
 | `unsupported_media_type` | 415    | The body isn't JSON, or a `PATCH` body isn't a merge patch                          |
-| `invalid_patch`          | 422    | A merge patch names a member the resource doesn't have, or clears one that can't be |
+| `invalid_body`           | 422    | The body parses, but fails its schema                                               |
+| `invalid_patch`          | 422    | A merge patch isn't an object, names an unknown member, or clears one that can't be |
 | `unusable_invitation`    | 422    | The invitation's token was used, revoked, or has expired, or never named one        |
 | `rate_limited`           | 429    | The client has used its rate limit. `Retry-After` says when to retry.               |
 | `internal_error`         | 500    | Something unexpected failed. Its message stays in the logs.                         |
 | `unavailable`            | 503    | The API is shedding load. `Retry-After` says when to retry.                         |
+
+A body that parses but fails its schema gets `422`, and a parameter
+that fails its schema, or a body that is missing or doesn't parse,
+gets `400` (RFC 9110, sections 15.5.21 and 15.5.1). So a client can
+tell a value to correct in a form from a request that it built wrong.
 
 `@dubbddb/contracts` holds the codes, with each one's status and
 title. A new kind of problem adds a code there and a row here.
@@ -207,9 +216,10 @@ so does the pre-commit hook when the document changes.
   `problemResponses` into the rest: problem details for any other
   `4XX` or `5XX`.
 - `describeRoutes()` adds the errors that shared code answers: `401`
-  where a route needs a session, `415` on a `PATCH`, `429` unless the
-  route is exempt from the limit, and `503`. A route lists one of them
-  only when it has more to say, as `GET /health` does of its `503`.
+  where a route needs a session, `415` on a `PATCH`, `422` where a
+  route takes a body, `429` unless the route is exempt from the limit,
+  and `503`. A route lists one of them only when it has more to say,
+  as `GET /health` does of its `503`.
 - Responses name the headers that a client acts on: `ETag` on a read's
   `200`, `Location` on a `POST`'s `201`, `WWW-Authenticate` on a
   `401`, `Accept-Patch` on a `PATCH`'s `415`, and `Retry-After` on

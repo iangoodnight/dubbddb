@@ -205,6 +205,7 @@ export async function describeRoutes(
               isLimited: config?.rateLimit !== false,
               isPatch,
               isSignedIn,
+              takesBody: rest.route.schema?.body !== undefined,
             }),
             ...responsesOf(schema),
           },
@@ -417,10 +418,12 @@ function sharedErrors({
   isLimited,
   isPatch,
   isSignedIn,
+  takesBody,
 }: {
   readonly isLimited: boolean;
   readonly isPatch: boolean;
   readonly isSignedIn: boolean;
+  readonly takesBody: boolean;
 }): Readonly<Record<string, ReturnType<typeof problemResponse>>> {
   return {
     [HttpStatus.SERVICE_UNAVAILABLE]: problemResponse(
@@ -439,6 +442,11 @@ function sharedErrors({
     ...(isSignedIn && {
       [HttpStatus.UNAUTHORIZED]: problemResponse(
         'The route needs an account, and the request brings no session.',
+      ),
+    }),
+    ...(takesBody && {
+      [HttpStatus.UNPROCESSABLE_CONTENT]: problemResponse(
+        'The body fails its schema.',
       ),
     }),
   };

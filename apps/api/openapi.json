@@ -760,6 +760,7 @@
             "enum": [
               "forbidden",
               "internal_error",
+              "invalid_body",
               "invalid_patch",
               "invalid_request",
               "method_not_allowed",
@@ -1143,7 +1144,7 @@
             }
           },
           "422": {
-            "description": "The patch names a member the account doesn’t have, or clears its public name.",
+            "description": "The public name is outside the rules, or the patch can’t apply: it isn’t an object, names a member the account doesn’t have, or clears the public name.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1233,6 +1234,14 @@
             "headers": {
               "WWW-Authenticate": {
                 "$ref": "#/components/headers/WWW-Authenticate"
+              }
+            }
+          },
+          "422": {
+            "description": "The body fails its schema.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
               }
             }
           },
@@ -1591,6 +1600,14 @@
               }
             }
           },
+          "422": {
+            "description": "The body fails its schema.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
           "429": {
             "description": "The client has used its rate limit. `Retry-After` says when to retry.",
             "content": {
@@ -1693,6 +1710,14 @@
           },
           "404": {
             "description": "No account has that id.",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          },
+          "422": {
+            "description": "The body fails its schema.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }
@@ -1853,7 +1878,7 @@
             "description": "The browser holds this invitation for an hour, in place of the one it held."
           },
           "422": {
-            "description": "No usable invitation has that token: it was used, revoked, or has expired, or never existed.",
+            "description": "The body fails its schema, or no usable invitation has that token: it was used, revoked, or has expired, or never existed.",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/Problem" }

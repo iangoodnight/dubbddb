@@ -76,7 +76,7 @@ export function accountRoutes(
           ),
           [HttpStatus.OK]: jsonResponse('The account.', accountSchema),
           [HttpStatus.UNPROCESSABLE_CONTENT]: problemResponse(
-            'The patch names a member the account doesn’t have, or clears its public name.',
+            'The public name is outside the rules, or the patch can’t apply: it isn’t an object, names a member the account doesn’t have, or clears the public name.',
           ),
           ...problemResponses,
         },

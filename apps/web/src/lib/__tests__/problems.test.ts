@@ -19,6 +19,7 @@ function problem(code: ProblemCode): ApiError {
 describe('problemMessage', () => {
   it.each([
     ['internal_error', m.problemUnexpected()],
+    ['invalid_body', m.problemUnexpected()],
     ['invalid_request', m.problemUnexpected()],
     ['method_not_allowed', m.problemUnexpected()],
     ['not_found', m.problemNotFound()],
@@ -38,6 +39,7 @@ describe('problemMessage', () => {
 describe('isUnexpected', () => {
   it.each([
     ['internal_error', true],
+    ['invalid_body', true],
     ['invalid_request', true],
     ['method_not_allowed', true],
     ['not_found', false],
