@@ -46,6 +46,15 @@ follows them without extra work.
   `415 unsupported_media_type`, but at the two routes that finish
   signing in with a provider, which take the form the web app's page
   posts, `application/x-www-form-urlencoded`.
+- A route takes only what its schema defines, so nothing a client
+  sends is dropped without a word. A body with a member that the
+  schema doesn't define gets `422 invalid_body`, and so does any body
+  sent to a route that takes none. A query parameter that the schema
+  doesn't define gets `400 invalid_request`.
+- Two kinds of route take more. Better Auth's, under `/auth`, leave
+  their query and body for Better Auth to check, and the form that
+  finishes signing in takes any field, since a provider may add its
+  own (RFC 6749, section 4.1.2).
 
 ## Lists
 
@@ -177,7 +186,7 @@ shows its own message for each `code`. The problem types so far:
 | `method_not_allowed`     | 405    | The path doesn't answer the method. `Allow` lists the ones it does.                 |
 | `public_name_taken`      | 409    | Another account has the public name, whatever its case                              |
 | `unsupported_media_type` | 415    | The body isn't JSON, or a `PATCH` body isn't a merge patch                          |
-| `invalid_body`           | 422    | The body parses, but fails its schema                                               |
+| `invalid_body`           | 422    | The body parses, but fails its schema, or the route takes none                      |
 | `invalid_patch`          | 422    | A merge patch isn't an object, names an unknown member, or clears one that can't be |
 | `unusable_invitation`    | 422    | The invitation's token was used, revoked, or has expired, or never named one        |
 | `rate_limited`           | 429    | The client has used its rate limit. `Retry-After` says when to retry.               |
@@ -235,8 +244,9 @@ so does the pre-commit hook when the document changes.
 - Response schemas are open to new members. Zod closes every object in
   a response's schema with `additionalProperties: false`, and the
   document leaves that out, so a client generated from it accepts the
-  members that [compatible changes](#compatibility) add. Request
-  schemas stay as strict as their Zod schemas.
+  members that [compatible changes](#compatibility) add. The objects
+  in a request's schema stay closed, however deep, as the API refuses
+  the members they don't define.
 - Each operation states whether it needs the session cookie, the
   document's one security scheme, from the [access](#access) that its
   route declares. A public route needs nothing.

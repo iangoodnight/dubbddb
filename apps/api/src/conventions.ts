@@ -1,3 +1,4 @@
+import type { ProblemCode } from '@dubbddb/contracts';
 import { HttpStatus, isSuccessful } from '@dubbddb/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -46,6 +47,12 @@ const allowedRequestHeaders = 'Content-Type, If-Match, If-None-Match';
 /** How long a browser may reuse a preflight answer, in seconds. */
 const preflightMaxAge = 600;
 
+/** Why a request can't be taken: the problem to answer with, and its detail. */
+interface Refusal {
+  readonly code: ProblemCode;
+  readonly detail: string;
+}
+
 interface Route {
   readonly methods: ReadonlySet<string>;
   readonly pattern: URLPattern;
@@ -69,6 +76,9 @@ interface Route {
  *   isn't an object, names a member the schema doesn't have, or sets one to
  *   `null` that `null` doesn't clear, gets `422 invalid_patch`. A PATCH route
  *   without an object schema is refused when it's added.
+ * - A route takes only what its schema defines. Without one for its query, any
+ *   parameter gets `400 invalid_request`, and without one for its body, any
+ *   body gets `422 invalid_body`.
  */
 export function applyConventions(app: App): void {
   const routes = new Map<string, Route>();
@@ -149,29 +159,20 @@ export function applyConventions(app: App): void {
         );
   });
 
-  // Before the body's schema, which would answer a patch that can't apply with
-  // `invalid_body`.
+  // Before the route's schemas, which would answer a patch that can't apply
+  // with `invalid_body`, and never check a query or a body without one.
   app.addHook('preValidation', async (request, reply) => {
     // OPTIONS, and what no route matches, end in the handler above.
     if (!routes.has(request.routeOptions.url ?? '')) {
       return undefined;
     }
-    const wrongType = mediaTypeRefusal(request);
-    if (wrongType !== undefined) {
-      return await sendProblem(reply, 'unsupported_media_type', wrongType);
-    }
-    const schema = request.routeOptions.schema?.body;
-    if (request.method !== 'PATCH' || !(schema instanceof z.ZodObject)) {
-      return undefined;
-    }
-    // A missing body is no patch, and the schema refuses it.
     const refusal =
-      request.body === undefined
-        ? undefined
-        : patchRefusal(schema, request.body);
+      queryRefusal(request) ??
+      mediaTypeRefusal(request) ??
+      bodyRefusal(request);
     return refusal === undefined
       ? undefined
-      : await sendProblem(reply, 'invalid_patch', refusal);
+      : await sendProblem(reply, refusal.code, refusal.detail);
   });
 
   app.addHook('onSend', async (request, reply, payload) => {
@@ -242,6 +243,30 @@ async function applyEntityTag(
 }
 
 /**
+ * Why a request's body can't be taken, or `undefined` when only its route's
+ * schema can tell, a missing body included: the route takes none, or the body
+ * is a patch that can't apply.
+ */
+function bodyRefusal({
+  body,
+  method,
+  routeOptions,
+}: FastifyRequest): Refusal | undefined {
+  if (body === undefined) {
+    return undefined;
+  }
+  const schema = routeOptions.schema?.body;
+  if (schema === undefined) {
+    return { code: 'invalid_body', detail: 'The route takes no body.' };
+  }
+  const detail =
+    method === 'PATCH' && schema instanceof z.ZodObject
+      ? patchRefusal(schema, body)
+      : undefined;
+  return detail === undefined ? undefined : { code: 'invalid_patch', detail };
+}
+
+/**
  * The Cache-Control of a response whose route set none: the route's own for a
  * successful read, and `no-store` for anything else.
  */
@@ -308,20 +333,21 @@ function mediaTypeRefusal({
   body,
   headers,
   method,
-}: FastifyRequest): string | undefined {
+}: FastifyRequest): Refusal | undefined {
   const mediaType = mediaTypeOf(headers['content-type']);
-  if (body === undefined || mediaType === undefined) {
+  const isPatch = method === 'PATCH';
+  if (
+    body === undefined ||
+    mediaType === undefined ||
+    isPatch === (mediaType === mergePatchMediaType)
+  ) {
     return undefined;
   }
-  const isMergePatch = mediaType === mergePatchMediaType;
-  if (method === 'PATCH') {
-    return isMergePatch
-      ? undefined
-      : `PATCH takes ${mergePatchMediaType}, not ${mediaType}.`;
-  }
-  return isMergePatch
-    ? `${method} takes application/json, not ${mediaType}.`
-    : undefined;
+  const taken = isPatch ? mergePatchMediaType : 'application/json';
+  return {
+    code: 'unsupported_media_type',
+    detail: `${method} takes ${taken}, not ${mediaType}.`,
+  };
 }
 
 /**
@@ -355,6 +381,25 @@ function patchRefusal(
 function pathOf(url: string): string {
   const queryStart = url.indexOf('?');
   return queryStart === -1 ? url : url.slice(0, queryStart);
+}
+
+/**
+ * Why a request's query can't be taken, or `undefined` when it can: it has a
+ * parameter, and the route takes none. A route that takes some has a schema for
+ * them, which refuses any other.
+ */
+function queryRefusal({
+  routeOptions,
+  url,
+}: FastifyRequest): Refusal | undefined {
+  const query = url.slice(pathOf(url).length);
+  const [name] = new URLSearchParams(query).keys();
+  return name === undefined || routeOptions.schema?.querystring !== undefined
+    ? undefined
+    : {
+        code: 'invalid_request',
+        detail: `The route takes no query parameter "${name}".`,
+      };
 }
 
 /**

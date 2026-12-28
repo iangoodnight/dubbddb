@@ -102,7 +102,7 @@ function hashOf(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-const invitationParameters = z.object({
+const invitationParameters = z.strictObject({
   id: z.uuid().meta({
     description: "The invitation's id.",
     examples: ['0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d'],

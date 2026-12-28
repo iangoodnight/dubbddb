@@ -79,6 +79,7 @@
           }
         },
         "required": ["license"],
+        "additionalProperties": false,
         "description": "An agreement to the contribution license."
       },
       "InvitationTokenInput": {
@@ -92,12 +93,14 @@
           }
         },
         "required": ["token"],
+        "additionalProperties": false,
         "description": "An invitation’s token."
       },
       "RoleChangeInput": {
         "type": "object",
         "properties": { "role": { "$ref": "#/components/schemas/RoleInput" } },
         "required": ["role"],
+        "additionalProperties": false,
         "description": "A new role for an account."
       },
       "SuspensionInput": {
@@ -114,6 +117,7 @@
           }
         },
         "required": ["reason"],
+        "additionalProperties": false,
         "description": "A suspension."
       },
       "ListMetadata": {

@@ -25,7 +25,7 @@ import { sendProblem } from './problems.ts';
 /** The Postgres error code for a unique constraint's violation. */
 const uniqueViolation = '23505';
 
-const sessionParameters = z.object({
+const sessionParameters = z.strictObject({
   id: z.uuid().meta({
     description: "The session's id.",
     examples: ['0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d'],
