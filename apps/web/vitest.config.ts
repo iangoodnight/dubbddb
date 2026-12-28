@@ -84,8 +84,8 @@ export default defineConfig({
       thresholds: {
         branches: 97,
         functions: 97,
-        lines: 97,
-        statements: 97,
+        lines: 98,
+        statements: 98,
       },
     },
     // The tests stub fetch, so nothing calls this address.

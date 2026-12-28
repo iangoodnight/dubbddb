@@ -1,11 +1,22 @@
+import { HttpStatus } from '@dubbddb/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { isNotFound } from '@tanstack/react-router';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../../../../lib/api-client.ts';
-import { apiUrl, failWith, requests } from '../../../../testing/api-mock.ts';
-import { ids, wren, wrenNeighborhood } from '../../../../testing/fixtures.ts';
+import {
+  apiUrl,
+  failWith,
+  failWithProblem,
+  requests,
+} from '../../../../testing/api-mock.ts';
+import {
+  ids,
+  newerProblem,
+  wren,
+  wrenNeighborhood,
+} from '../../../../testing/fixtures.ts';
 import { loadPerson, usePersonData } from '../load-person.ts';
 
 // The requests a person's page makes: the person, and their neighborhood.
@@ -51,6 +62,12 @@ describe('loadPerson', () => {
 
   it('is not found for a person the catalog lacks', async () => {
     failWith('not_found');
+    const error = await caught(loadPerson(new QueryClient(), ids.mika));
+    expect(isNotFound(error)).toBe(true);
+  });
+
+  it("is not found for a 404 whose code it doesn't know", async () => {
+    failWithProblem(newerProblem(HttpStatus.NOT_FOUND));
     const error = await caught(loadPerson(new QueryClient(), ids.mika));
     expect(isNotFound(error)).toBe(true);
   });
