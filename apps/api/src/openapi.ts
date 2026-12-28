@@ -445,6 +445,9 @@ function sharedErrors({
       ),
     }),
     ...(takesBody && {
+      [HttpStatus.CONTENT_TOO_LARGE]: problemResponse(
+        'The body is over the size limit, which `detail` names.',
+      ),
       [HttpStatus.UNPROCESSABLE_CONTENT]: problemResponse(
         'The body fails its schema.',
       ),

@@ -32,6 +32,7 @@ export type ReceivedProblem = Readonly<z.infer<typeof receivedProblemSchema>>;
  * `500` stand in for their whole class.
  */
 const generalCodes = [
+  'content_too_large',
   'forbidden',
   'method_not_allowed',
   'not_found',

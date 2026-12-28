@@ -185,6 +185,7 @@ shows its own message for each `code`. The problem types so far:
 | `not_found`              | 404    | No route matches the path, or nothing has the id in it                              |
 | `method_not_allowed`     | 405    | The path doesn't answer the method. `Allow` lists the ones it does.                 |
 | `public_name_taken`      | 409    | Another account has the public name, whatever its case                              |
+| `content_too_large`      | 413    | The body is over the [size limit](#limits). `detail` names the limit.               |
 | `unsupported_media_type` | 415    | The body isn't JSON, or a `PATCH` body isn't a merge patch                          |
 | `invalid_body`           | 422    | The body parses, but fails its schema, or the route takes none                      |
 | `invalid_patch`          | 422    | A merge patch isn't an object, names an unknown member, or clears one that can't be |
@@ -225,10 +226,10 @@ so does the pre-commit hook when the document changes.
   `problemResponses` into the rest: problem details for any other
   `4XX` or `5XX`.
 - `describeRoutes()` adds the errors that shared code answers: `401`
-  where a route needs a session, `415` on a `PATCH`, `422` where a
-  route takes a body, `429` unless the route is exempt from the limit,
-  and `503`. A route lists one of them only when it has more to say,
-  as `GET /health` does of its `503`.
+  where a route needs a session, `413` and `422` where a route takes a
+  body, `415` on a `PATCH`, `429` unless the route is exempt from the
+  limit, and `503`. A route lists one of them only when it has more to
+  say, as `GET /health` does of its `503`.
 - Responses name the headers that a client acts on: `ETag` on a read's
   `200`, `Location` on a `POST`'s `201`, `WWW-Authenticate` on a
   `401`, `Accept-Patch` on a `PATCH`'s `415`, and `Retry-After` on
@@ -274,6 +275,8 @@ no browser, and passes
 
 ## Limits
 
+- A request's body may hold 1 MiB (1,048,576 bytes), whatever the
+  route. A larger one gets `413 content_too_large`.
 - Each client may make 300 requests a minute. `/health` is exempt.
 - Signing in, and asking for a sign-in code, allow 3 requests a minute
   from each address, and Better Auth's other routes 100. Each email

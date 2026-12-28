@@ -40,11 +40,22 @@ const routes = app
 const writes = routes.filter(({ method }) => method !== 'GET');
 
 /**
+ * The most bytes a body may hold, as docs/conventions/http-api.md states it.
+ */
+const bodyLimit = 1_048_576;
+
+/**
  * Whether the route at `pattern` leaves what it's sent for Better Auth to check
  * (ADR 0016). The providers' callbacks are the API's own.
  */
 function isBetterAuths(pattern: string): boolean {
   return pattern.startsWith('/auth/') && !pattern.startsWith('/auth/callback/');
+}
+
+/** JSON of `size` bytes: an object with one member, which no route defines. */
+function jsonOfSize(size: number): string {
+  const { length } = JSON.stringify({ unexpected: '' });
+  return JSON.stringify({ unexpected: 'a'.repeat(size - length) });
 }
 
 /**
@@ -129,6 +140,51 @@ describe('a body that the route doesn’t define', () => {
       expect(answer.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
       expect(problem.code).toBe(code);
       expect(problem.detail).toMatch(/takes no body|unexpected/v);
+    },
+  );
+});
+
+describe('a body over the size limit', () => {
+  it.each([
+    ...writes,
+    // No route answers these, and the API reads their bodies all the same.
+    { method: 'POST', path: '/v1/nowhere', pattern: '/v1/nowhere' },
+    { method: 'POST', path: '/health', pattern: '/health' },
+  ])('is refused by $method $pattern', async ({ method, path }) => {
+    const answer = await send({
+      body: jsonOfSize(bodyLimit + 1),
+      method,
+      url: path,
+    });
+    const problem = problemSchema.parse(answer.json());
+    expect(answer.statusCode).toBe(HttpStatus.CONTENT_TOO_LARGE);
+    expect(problem.code).toBe('content_too_large');
+    expect(problem.detail).toContain(String(bodyLimit));
+  });
+
+  it.each(
+    writes.filter(({ pattern }) => pattern.startsWith('/auth/callback/')),
+  )('is refused by $method $pattern as a form', async ({ method, path }) => {
+    const answer = await send({
+      body: `code=${'a'.repeat(bodyLimit)}`,
+      method,
+      type: 'application/x-www-form-urlencoded',
+      url: path,
+    });
+    expect(answer.statusCode).toBe(HttpStatus.CONTENT_TOO_LARGE);
+    expect(answer.json()).toMatchObject({ code: 'content_too_large' });
+  });
+
+  // Read, and then refused for the member that no route defines.
+  it.each(writes.filter(({ pattern }) => !pattern.startsWith('/auth/')))(
+    'is read by $method $pattern when it’s at the limit',
+    async ({ method, path }) => {
+      const answer = await send({
+        body: jsonOfSize(bodyLimit),
+        method,
+        url: path,
+      });
+      expect(answer.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
     },
   );
 });

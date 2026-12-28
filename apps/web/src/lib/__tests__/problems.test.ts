@@ -20,6 +20,7 @@ function problem(code: ProblemCode): ApiError {
 
 describe('problemMessage', () => {
   it.each([
+    ['content_too_large', m.problemUnexpected()],
     ['internal_error', m.problemUnexpected()],
     ['invalid_body', m.problemUnexpected()],
     ['invalid_request', m.problemUnexpected()],
@@ -54,6 +55,7 @@ describe('problemMessage', () => {
 
 describe('isUnexpected', () => {
   it.each([
+    ['content_too_large', true],
     ['internal_error', true],
     ['invalid_body', true],
     ['invalid_request', true],
