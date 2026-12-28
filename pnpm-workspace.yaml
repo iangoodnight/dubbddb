@@ -51,10 +51,10 @@ catalog:
   '@rolldown/plugin-babel': 0.3.2
   # Storybook builds and tests the web app's components as stories (ADR 0021).
   # Its framework and addons are released with it, and their versions match.
-  '@storybook/addon-a11y': 11.0.6
-  '@storybook/addon-docs': 11.0.6
-  '@storybook/addon-vitest': 11.0.6
-  '@storybook/react-vite': 11.0.6
+  '@storybook/addon-a11y': 11.1.0
+  '@storybook/addon-docs': 11.1.0
+  '@storybook/addon-vitest': 11.1.0
+  '@storybook/react-vite': 11.1.0
   '@tanstack/eslint-plugin-query': 5.108.10
   '@tanstack/eslint-plugin-router': 1.163.1
   # The router's Query integration lists Query's core as a peer dependency. It
