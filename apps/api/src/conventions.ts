@@ -63,7 +63,8 @@ interface Route {
  *   `no-store`. A GET route without one is refused when it's added.
  * - OPTIONS on a path that takes PATCH, and a PATCH of another type, which
  *   gets 415, say in `Accept-Patch` that PATCH takes JSON Merge Patch.
- * - A PATCH body of another type than JSON Merge Patch gets 415.
+ * - A PATCH body of another type than JSON Merge Patch gets 415, and so does a
+ *   JSON Merge Patch sent with any other method.
  * - A PATCH body is a JSON Merge Patch for its route's object schema: one that
  *   names a member the schema doesn't have, or sets one to `null` that `null`
  *   doesn't clear, gets `422 invalid_patch`. A PATCH route without an object
@@ -151,17 +152,17 @@ export function applyConventions(app: App): void {
   // Before the body's schema, which would answer a member it doesn't have or
   // a `null` it refuses with `400 invalid_request`.
   app.addHook('preValidation', async (request, reply) => {
+    // OPTIONS, and what no route matches, end in the handler above.
+    if (!routes.has(request.routeOptions.url ?? '')) {
+      return undefined;
+    }
+    const wrongType = mediaTypeRefusal(request);
+    if (wrongType !== undefined) {
+      return await sendProblem(reply, 'unsupported_media_type', wrongType);
+    }
     const schema = request.routeOptions.schema?.body;
     if (request.method !== 'PATCH' || !(schema instanceof z.ZodObject)) {
       return undefined;
-    }
-    const mediaType = mediaTypeOf(request.headers['content-type']);
-    if (mediaType !== undefined && mediaType !== mergePatchMediaType) {
-      return await sendProblem(
-        reply,
-        'unsupported_media_type',
-        `PATCH takes ${mergePatchMediaType}, not ${mediaType}.`,
-      );
     }
     const refusal = patchRefusal(schema, request.body);
     return refusal === undefined
@@ -292,6 +293,31 @@ function isRead(request: FastifyRequest): boolean {
 /** A Content-Type's media type, in lowercase, without its parameters. */
 function mediaTypeOf(contentType: string | undefined): string | undefined {
   return contentType?.split(';', 1)[0]?.trim().toLowerCase();
+}
+
+/**
+ * Why a request's body is of a type that its method doesn't take, or
+ * `undefined` when there's no body or the method takes it. Fastify has refused
+ * by now any type that no route takes.
+ */
+function mediaTypeRefusal({
+  body,
+  headers,
+  method,
+}: FastifyRequest): string | undefined {
+  const mediaType = mediaTypeOf(headers['content-type']);
+  if (body === undefined || mediaType === undefined) {
+    return undefined;
+  }
+  const isMergePatch = mediaType === mergePatchMediaType;
+  if (method === 'PATCH') {
+    return isMergePatch
+      ? undefined
+      : `PATCH takes ${mergePatchMediaType}, not ${mediaType}.`;
+  }
+  return isMergePatch
+    ? `${method} takes application/json, not ${mediaType}.`
+    : undefined;
 }
 
 /**
