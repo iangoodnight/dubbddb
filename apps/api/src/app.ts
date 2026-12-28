@@ -160,7 +160,10 @@ export async function buildApp(options: AppOptions): Promise<App> {
       : [new URL(options.auth.baseUrl).origin]),
   ]);
   applyAccess(app, options.auth);
-  // A JSON merge patch is JSON, which PATCH routes take (ADR 0016).
+  // Writes take JSON alone (ADR 0016). Fastify also reads text/plain unless it's
+  // told not to, and a page on another site can send that without a preflight.
+  app.removeContentTypeParser('text/plain');
+  // A JSON merge patch is JSON, which PATCH routes take.
   app.addContentTypeParser(
     mergePatchMediaType,
     { parseAs: 'string' },

@@ -109,7 +109,8 @@ describe('the account', () => {
       method: 'PATCH',
       url: '/v1/account',
     });
-    expect(refused.statusCode).toBe(HttpStatus.BAD_REQUEST);
+    expect(refused.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
+    expect(refused.json()).toMatchObject({ code: 'invalid_body' });
   });
 
   it('takes an empty patch, which changes nothing', async () => {

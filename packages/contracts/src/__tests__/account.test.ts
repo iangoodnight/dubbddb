@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountPatchSchema,
   accountSchema,
+  invitationTokenSchema,
   licenseAgreementSchema,
   publicNameSchema,
+  roleChangeSchema,
   roleSchema,
+  suspensionSchema,
 } from '../account.ts';
 
 describe('publicNameSchema', () => {
@@ -50,6 +54,24 @@ describe('licenseAgreementSchema', () => {
       licenseAgreementSchema.safeParse({ license: 'CC-BY-4.0' }).success,
     ).toBe(false);
   });
+});
+
+describe('a request body', () => {
+  it.each([
+    ['accountPatchSchema', accountPatchSchema, { publicName: 'Ada Example' }],
+    ['invitationTokenSchema', invitationTokenSchema, { token: 'a token' }],
+    ['licenseAgreementSchema', licenseAgreementSchema, { license: 'CC0-1.0' }],
+    ['roleChangeSchema', roleChangeSchema, { role: 'trusted' }],
+    ['suspensionSchema', suspensionSchema, { reason: 'Unsourced credits.' }],
+  ] as const)(
+    'of %s has no member that the schema doesn’t define',
+    (_name, schema, body) => {
+      expect(schema.safeParse(body).success).toBe(true);
+      expect(schema.safeParse({ ...body, unexpected: true }).success).toBe(
+        false,
+      );
+    },
+  );
 });
 
 describe('roleSchema', () => {

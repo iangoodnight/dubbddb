@@ -34,7 +34,8 @@ const servedRoutes = [
  * Adds each of `servedRoutes`, which hand their requests to Better Auth. As
  * routes of the API's own, they answer other methods with 405 and `Allow`, and
  * `HEAD` as `GET`. They keep Better Auth's own requests and responses, outside
- * `/v1` and the OpenAPI document (ADR 0016).
+ * `/v1` and the OpenAPI document (ADR 0016), so their schemas take any query
+ * and any body, for Better Auth to check.
  */
 export async function authRoutes(
   app: App,
@@ -52,7 +53,11 @@ export async function authRoutes(
           ),
         }),
       method,
-      schema: { hide: true },
+      schema: {
+        hide: true,
+        querystring: z.looseObject({}),
+        ...(method === 'POST' && { body: z.unknown() }),
+      },
       url,
     });
   }
@@ -183,10 +188,11 @@ async function sendResponse(
 /**
  * The Fetch API's request for a Fastify one, at the API's own origin, which
  * Better Auth reads its paths from. Fastify has parsed a body already, and only
- * JSON reaches here, so a body goes on as JSON at its new length, and a request
- * without one, such as signing out, goes on without one. The client's address
- * goes with it, as the API's rate limit finds it, so the limits on signing in
- * count the reader a page is rendered for, not the web server.
+ * JSON reaches here, so a body goes on as JSON at its new length. A request
+ * without one, such as signing out, goes on without one: the route's schema has
+ * turned its missing body into `null`. The client's address goes with it, as
+ * the API's rate limit finds it, so the limits on signing in count the reader a
+ * page is rendered for, not the web server.
  */
 function webRequestOf(
   request: FastifyRequest,
@@ -201,6 +207,6 @@ function webRequestOf(
     // A HEAD is a GET whose content Fastify leaves out (RFC 9110, 9.3.2).
     method: request.method === 'HEAD' ? 'GET' : request.method,
     ...(request.method === 'POST' &&
-      request.body !== undefined && { body: JSON.stringify(request.body) }),
+      request.body !== null && { body: JSON.stringify(request.body) }),
   });
 }

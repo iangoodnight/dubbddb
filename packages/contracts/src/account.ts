@@ -85,7 +85,7 @@ export const accountPatchSchema = z
 
 /** The body of `PUT /v1/account/license`: the license the account agrees to. */
 export const licenseAgreementSchema = z
-  .object({
+  .strictObject({
     license: z.literal(contributionLicense).meta({
       description: 'The SPDX id of the license in force: CC0-1.0.',
       examples: [contributionLicense],
@@ -224,7 +224,7 @@ export const newInvitationSchema = z
  * brings to its first sign-in.
  */
 export const invitationTokenSchema = z
-  .object({
+  .strictObject({
     token: z
       .string()
       .min(1)
@@ -271,12 +271,12 @@ export type AccountSummary = ReadonlyDeep<z.infer<typeof accountSummarySchema>>;
 
 /** The body of `PUT /v1/accounts/{id}/role`. */
 export const roleChangeSchema = z
-  .object({ role: roleSchema })
+  .strictObject({ role: roleSchema })
   .meta({ description: 'A new role for an account.', id: 'RoleChange' });
 
 /** The body of `PUT /v1/accounts/{id}/suspension`. */
 export const suspensionSchema = z
-  .object({
+  .strictObject({
     reason: z
       .string()
       .min(1)

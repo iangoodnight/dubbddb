@@ -16,15 +16,76 @@ import {
 import { describeRoutes, jsonMediaType, jsonResponse } from '../openapi.ts';
 import { operationKeys } from '../testing/support.ts';
 
-// Redocly lints the committed document (redocly.yaml). This test makes sure
-// that the document it lints is the one the routes describe.
+const operationSchema = z.object({
+  requestBody: z.unknown().optional(),
+  responses: z.unknown(),
+});
+
+const pathItemSchema = z.record(z.string(), operationSchema);
+
+const namedSchemas = z.record(z.string(), z.unknown());
+
+/** The document's parts that say what requests send, and what they get back. */
+const documentSchema = z.object({
+  components: z.object({ schemas: namedSchemas }),
+  paths: z.record(z.string(), pathItemSchema),
+});
+
+/**
+ * What each object schema in `value`, at any depth, says of the members it
+ * doesn't define: `false` when it takes none.
+ */
+function additionalPropertiesIn(value: unknown): readonly unknown[] {
+  if (typeof value !== 'object' || value === null) {
+    return [];
+  }
+  const own =
+    'type' in value && value.type === 'object'
+      ? [
+          'additionalProperties' in value
+            ? value.additionalProperties
+            : undefined,
+        ]
+      : [];
+  return [
+    ...own,
+    ...Object.values(value).flatMap((member) => additionalPropertiesIn(member)),
+  ];
+}
+
 describe('openapi.json', () => {
+  // Redocly lints the committed document (redocly.yaml). This test makes sure
+  // that the document it lints is the one the routes describe.
   it('matches the document generated from the routes', async () => {
     const committed = await readFile(openApiDocumentPath, 'utf8');
     expect(
       committed,
       'The OpenAPI document is out of date. Run `pnpm api:openapi`.',
     ).toBe(await generateOpenApiDocument());
+  });
+
+  it('closes every object that a request sends, and none that a response does', async () => {
+    const { components, paths } = documentSchema.parse(
+      JSON.parse(await readFile(openApiDocumentPath, 'utf8')),
+    );
+    const operations = Object.values(paths).flatMap((path) =>
+      Object.values(path),
+    );
+    // The type provider names the schemas that requests use with this suffix.
+    const named = Object.groupBy(
+      Object.entries(components.schemas),
+      ([name]) => (name.endsWith('Input') ? 'requests' : 'responses'),
+    );
+    const sent = additionalPropertiesIn([
+      named.requests,
+      operations.map(({ requestBody }) => requestBody),
+    ]);
+    const answered = additionalPropertiesIn([
+      named.responses,
+      operations.map(({ responses }) => responses),
+    ]);
+    expect(new Set(sent)).toStrictEqual(new Set([false]));
+    expect(answered).not.toContain(false);
   });
 });
 
@@ -210,10 +271,22 @@ describe('describeRoutes', () => {
     for (const status of [
       HttpStatus.UNAUTHORIZED,
       HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+      HttpStatus.UNPROCESSABLE_CONTENT,
       HttpStatus.TOO_MANY_REQUESTS,
     ]) {
       expect(document).not.toHaveProperty([...responses, String(status)]);
     }
+  });
+
+  it.each([
+    { method: 'PATCH', url: '/notes/:id' },
+    { method: 'POST', url: '/notes' },
+  ])('lists the 422 of $method $url, which takes a body', async (route) => {
+    await expect(describeNoteRoutes()).resolves.toHaveProperty([
+      ...operationKeys(route),
+      'responses',
+      String(HttpStatus.UNPROCESSABLE_CONTENT),
+    ]);
   });
 
   it("keeps a route's own description of a shared error", async () => {

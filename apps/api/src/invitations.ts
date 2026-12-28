@@ -102,7 +102,7 @@ function hashOf(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-const invitationParameters = z.object({
+const invitationParameters = z.strictObject({
   id: z.uuid().meta({
     description: "The invitation's id.",
     examples: ['0194d3a2-6f1b-7c3e-9a5d-2b4c6e8f0a1d'],
@@ -138,7 +138,7 @@ export function invitationRoutes(
             'The browser holds this invitation for an hour, in place of the one it held.',
           ),
           [HttpStatus.UNPROCESSABLE_CONTENT]: problemResponse(
-            'No usable invitation has that token: it was used, revoked, or has expired, or never existed.',
+            'The body fails its schema, or no usable invitation has that token: it was used, revoked, or has expired, or never existed.',
           ),
           ...problemResponses,
         },

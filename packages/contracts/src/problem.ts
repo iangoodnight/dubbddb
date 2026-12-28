@@ -10,6 +10,7 @@ import type { ReadonlyDeep } from './readonly.ts';
 export const problemCodes = [
   'forbidden',
   'internal_error',
+  'invalid_body',
   'invalid_patch',
   'invalid_request',
   'method_not_allowed',
@@ -42,6 +43,10 @@ export const problemTypes = {
   internal_error: {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
     title: 'Internal server error',
+  },
+  invalid_body: {
+    status: HttpStatus.UNPROCESSABLE_CONTENT,
+    title: 'Invalid body',
   },
   invalid_patch: {
     status: HttpStatus.UNPROCESSABLE_CONTENT,
