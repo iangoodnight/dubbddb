@@ -28,13 +28,11 @@ import { sendCodesBy } from './sign-in-mail.ts';
 const closeWithin = 10_000;
 
 /**
- * The API sheds load once its event loop runs a second behind, or has been busy
- * for more than 98% of the time since the API started.
+ * How long the event loop may go without catching up before the API sheds load.
+ * On a machine whose CPU Fly has slowed, one large page alone can take 0.7 s of
+ * it (ADR 0027).
  */
-const loadShedding = {
-  maxEventLoopDelay: 1_000,
-  maxEventLoopUtilization: 0.98,
-};
+const shedLoadAfter = 1_000;
 
 async function start(settings: Settings): Promise<void> {
   const { accounts } = settings;
@@ -81,10 +79,10 @@ async function start(settings: Settings): Promise<void> {
     corsOrigins: settings.corsOrigins,
     database,
     graph,
-    loadShedding,
     logLevel: settings.logLevel,
     noindex: settings.noindex,
     readers: settings.readers,
+    shedLoadAfter,
     version: packageJson.version,
   });
   logs.logger = app.log;

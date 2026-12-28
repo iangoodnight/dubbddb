@@ -1,8 +1,4 @@
-import {
-  healthReportSchema,
-  HttpStatus,
-  problemSchema,
-} from '@dubbddb/contracts';
+import { healthReportSchema, HttpStatus } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 import { afterAll, describe, expect, inject, it } from 'vitest';
@@ -66,6 +62,7 @@ describe('GET /health', () => {
   it('reports 503 when Postgres is down', async () => {
     const response = await checkHealth({ database: unreachableDatabase });
     expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
+    expect(response.headers['retry-after']).toBe('10');
     expect(response.json()).toMatchObject({
       databases: { neo4j: 'up', postgres: 'down' },
       status: 'unavailable',
@@ -81,15 +78,9 @@ describe('GET /health', () => {
     });
   });
 
-  it('answers with problem details while the API sheds load', async () => {
-    const response = await checkHealth({ loadShedding: overload });
-    expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
-    expect(response.headers['content-type']).toMatch(
-      /^application\/problem\+json/v,
-    );
-    expect(response.headers['retry-after']).toBe('10');
-    expect(problemSchema.parse(response.json())).toMatchObject({
-      code: 'unavailable',
-    });
+  it('reports as usual while the API sheds load', async () => {
+    const response = await checkHealth({ shedLoadAfter: overload });
+    expect(response.statusCode).toBe(HttpStatus.OK);
+    expect(response.json()).toMatchObject({ status: 'ok' });
   });
 });
