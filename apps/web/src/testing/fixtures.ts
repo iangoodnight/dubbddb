@@ -1,10 +1,13 @@
 import type {
+  HttpStatus,
   Neighborhood,
   Person,
   Problem,
   ProblemCode,
 } from '@dubbddb/contracts';
 import { problemTypes } from '@dubbddb/contracts';
+
+import type { ReceivedProblem } from '../lib/api-client.ts';
 
 // Fictional people, characters, and works, as in the catalog's own fixtures.
 // Wren voiced Juniper and Kestrel. Ada and Mika voiced Juniper too, in other
@@ -182,6 +185,20 @@ export const wrenNeighborhood: Neighborhood = {
   ],
   options: { allowSelfLoops: false, multi: false, type: 'directed' },
 };
+
+/**
+ * A problem with `status` and a code that the web app doesn't know, as an API
+ * newer than the page may send it.
+ */
+export function newerProblem(status: HttpStatus): ReceivedProblem {
+  return {
+    code: 'newer_than_the_page',
+    detail: 'A problem newer than the page, for the test.',
+    status,
+    title: 'Newer than the page',
+    type: '/problems/newer-than-the-page',
+  };
+}
 
 /**
  * The problem the API sends for `code`, with a detail in English for

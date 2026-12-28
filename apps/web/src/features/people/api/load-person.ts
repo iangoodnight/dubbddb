@@ -38,7 +38,7 @@ export async function loadPerson(
     const [person] = await Promise.all(queries);
     return person;
   } catch (error) {
-    if (error instanceof ApiError && error.problem.code === 'not_found') {
+    if (error instanceof ApiError && error.code === 'not_found') {
       throw notFound();
     }
     throw error;
