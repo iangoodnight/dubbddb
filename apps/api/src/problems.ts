@@ -25,6 +25,13 @@ export function handleError(
   if (error.statusCode === HttpStatus.TOO_MANY_REQUESTS) {
     return sendProblem(reply, 'rate_limited', error.message);
   }
+  if (error.statusCode === HttpStatus.CONTENT_TOO_LARGE) {
+    return sendProblem(
+      reply,
+      'content_too_large',
+      `The body is over the limit of ${String(request.routeOptions.bodyLimit)} bytes.`,
+    );
+  }
   if (error.statusCode === HttpStatus.UNSUPPORTED_MEDIA_TYPE) {
     return sendProblem(
       reply,

@@ -77,6 +77,7 @@ describe('ApiError', () => {
     [HttpStatus.FORBIDDEN, 'forbidden'],
     [HttpStatus.NOT_FOUND, 'not_found'],
     [HttpStatus.METHOD_NOT_ALLOWED, 'method_not_allowed'],
+    [HttpStatus.CONTENT_TOO_LARGE, 'content_too_large'],
     [HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'unsupported_media_type'],
     [HttpStatus.TOO_MANY_REQUESTS, 'rate_limited'],
     [HttpStatus.SERVICE_UNAVAILABLE, 'unavailable'],

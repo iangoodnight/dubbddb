@@ -104,6 +104,13 @@ export interface ZodReadonlyReplies extends FastifyTypeProvider {
     : unknown;
 }
 
+/**
+ * The most bytes a request's body may hold: 1 MiB. Fastify's default is the
+ * same, and it's set here so that an update of Fastify can't change what the
+ * API takes.
+ */
+const bodyLimit = 1_048_576;
+
 const defaultRateLimit = { max: 300, timeWindow: 60_000 };
 
 /**
@@ -122,6 +129,7 @@ const defaultHealthCheckTimeout = 2_000;
  */
 export async function buildApp(options: AppOptions): Promise<App> {
   const app = Fastify({
+    bodyLimit,
     genReqId: () => randomUUID(),
     logger:
       options.logLevel === undefined ? false : { level: options.logLevel },

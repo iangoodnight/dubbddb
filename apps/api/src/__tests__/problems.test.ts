@@ -162,6 +162,31 @@ describe('problem details', () => {
     });
   });
 
+  it('answer a body over the size limit, and name the limit', async () => {
+    await withApp(
+      (app) => {
+        app.post(
+          '/v1/things',
+          {
+            bodyLimit: 16,
+            config: { access: 'public' },
+            schema: { body: z.strictObject({ name: z.string() }) },
+          },
+          () => ({}),
+        );
+      },
+      async (app) => {
+        const response = await sendThing(app, '{"name":"A long name"}');
+        expect(response.statusCode).toBe(HttpStatus.CONTENT_TOO_LARGE);
+        expect(problemSchema.parse(response.json())).toMatchObject({
+          code: 'content_too_large',
+          detail: 'The body is over the limit of 16 bytes.',
+          type: '/problems/content-too-large',
+        });
+      },
+    );
+  });
+
   it('answer a request without the body its route takes', async () => {
     await withApp(addThings, async (app) => {
       const response = await app.inject({ method: 'POST', url: '/v1/things' });
