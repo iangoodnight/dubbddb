@@ -4,8 +4,6 @@ import type { Driver } from '@dubbddb/graph';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
-import type { FastifyUnderPressureOptions } from '@fastify/under-pressure';
-import underPressure from '@fastify/under-pressure';
 import type {
   FastifyBaseLogger,
   FastifyInstance,
@@ -31,9 +29,10 @@ import type { LogLevel } from './environment.ts';
 import { healthRoute } from './health.ts';
 import { invitationRoutes } from './invitations.ts';
 import type { Auth } from './lib/auth/auth.ts';
+import { applyLoadShedding } from './load-shedding.ts';
 import { describeRoutes } from './openapi.ts';
 import { peopleRoutes } from './people.ts';
-import { handleError, handlePressure } from './problems.ts';
+import { handleError } from './problems.ts';
 import type { ReaderOptions } from './readers.ts';
 import { readerAddress } from './readers.ts';
 
@@ -64,20 +63,6 @@ export interface AppOptions {
   readonly graph: Driver;
   /** How long each database has to answer `GET /health`, in milliseconds. */
   readonly healthCheckTimeout?: number;
-  /**
-   * The load past which the API answers `503` until it catches up. It has no
-   * limit when left out, as in tests, so that a busy machine can't fail a test
-   * about something else.
-   */
-  readonly loadShedding?: Readonly<
-    Pick<
-      FastifyUnderPressureOptions,
-      | 'healthCheck'
-      | 'healthCheckInterval'
-      | 'maxEventLoopDelay'
-      | 'maxEventLoopUtilization'
-    >
-  >;
   /** Logs nothing when left out, as in tests. */
   readonly logLevel?: LogLevel;
   /**
@@ -95,6 +80,12 @@ export interface AppOptions {
    * the address each request was connected from.
    */
   readonly readers?: ReaderOptions;
+  /**
+   * How long the event loop may go without catching up before the API sheds
+   * load, in milliseconds (ADR 0027). There's no limit when it's left out, as
+   * in tests, so that a busy machine can't fail a test about something else.
+   */
+  readonly shedLoadAfter?: number;
   readonly version: string;
 }
 
@@ -156,10 +147,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
       return payload;
     });
   }
-  await app.register(underPressure, {
-    ...options.loadShedding,
-    pressureHandler: handlePressure,
-  });
+  applyLoadShedding(app, options.shedLoadAfter);
   const readers = options.readers ?? {};
   await app.register(rateLimit, {
     ...(options.rateLimit ?? defaultRateLimit),

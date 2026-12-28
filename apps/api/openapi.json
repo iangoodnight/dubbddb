@@ -812,7 +812,7 @@
         "operationId": "getHealth",
         "summary": "Report the API's health",
         "tags": ["health"],
-        "description": "Reports the running build, and whether each database answers. Monitors poll it, so it isn't rate limited, and it's never cached.",
+        "description": "Reports the running build, and whether each database answers. Monitors poll it, so it's never cached, and neither the rate limit nor load shedding applies to it.",
         "security": [],
         "responses": {
           "200": {
@@ -825,13 +825,10 @@
             "headers": { "ETag": { "$ref": "#/components/headers/ETag" } }
           },
           "503": {
-            "description": "A database is down, and the report says which. While the API sheds load, problem details instead, with `Retry-After`.",
+            "description": "A database is down, and the report says which.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/HealthReport" }
-              },
-              "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" }
               }
             },
             "headers": {

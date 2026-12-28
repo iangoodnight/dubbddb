@@ -116,7 +116,6 @@ const frameworks = {
     '@fastify/helmet',
     '@fastify/rate-limit',
     '@fastify/swagger',
-    '@fastify/under-pressure',
     'fastify',
     'fastify-type-provider-zod',
     'zod',

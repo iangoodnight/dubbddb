@@ -188,7 +188,7 @@ describe('problem details', () => {
           status: HttpStatus.SERVICE_UNAVAILABLE,
         });
       },
-      { loadShedding: overload },
+      { shedLoadAfter: overload },
     );
   });
 });

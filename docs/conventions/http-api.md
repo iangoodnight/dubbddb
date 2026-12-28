@@ -261,8 +261,12 @@ no browser, and passes
   counts live in Postgres, so every API machine shares them, and each
   is deleted once its window has passed. A `429` from one of them
   carries `Retry-After`, as the API's own does.
-- When the event loop falls behind, the API sheds load with
-  `503 unavailable` until it catches up.
+- Once the event loop has gone a full second without catching up,
+  which means without one moment when nothing was waiting to run, the
+  API sheds load: every request gets `503 unavailable` until the loop
+  catches up
+  ([ADR 0027](../decisions/0027-shed-load-when-the-event-loop-is-behind.md)).
+  `/health` is exempt, so a busy machine can still pass its checks.
 
 ## Request ids
 

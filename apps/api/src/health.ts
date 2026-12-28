@@ -1,9 +1,5 @@
 import type { HealthReport } from '@dubbddb/contracts';
-import {
-  healthReportSchema,
-  HttpStatus,
-  problemSchema,
-} from '@dubbddb/contracts';
+import { healthReportSchema, HttpStatus } from '@dubbddb/contracts';
 import type { Database, Kysely } from '@dubbddb/db';
 import { pingDatabase } from '@dubbddb/db';
 import type { Driver } from '@dubbddb/graph';
@@ -11,8 +7,8 @@ import { pingGraph } from '@dubbddb/graph';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import type { App } from './app.ts';
-import { jsonMediaType, jsonResponse, problemResponses } from './openapi.ts';
-import { problemMediaType } from './problems.ts';
+import { jsonResponse, problemResponses } from './openapi.ts';
+import { retryAfterSeconds } from './problems.ts';
 
 /** What the health check reports on. */
 export interface HealthOptions {
@@ -30,8 +26,8 @@ export interface HealthOptions {
 /**
  * Adds `GET /health`, which reports the build and whether each database
  * answers: 200 when both do, and 503 otherwise. Monitors poll it, so it's
- * exempt from rate limiting, never cached, and logged only when a database is
- * down.
+ * exempt from rate limiting and load shedding, never cached, and logged only
+ * when a database is down.
  */
 export function healthRoute(
   app: App,
@@ -53,25 +49,26 @@ export function healthRoute(
   app.get(
     '/health',
     {
-      config: { access: 'public', cacheControl: 'no-store', rateLimit: false },
+      config: {
+        access: 'public',
+        cacheControl: 'no-store',
+        loadShedding: false,
+        rateLimit: false,
+      },
       logLevel: 'warn',
       schema: {
         description:
-          "Reports the running build, and whether each database answers. Monitors poll it, so it isn't rate limited, and it's never cached.",
+          "Reports the running build, and whether each database answers. Monitors poll it, so it's never cached, and neither the rate limit nor load shedding applies to it.",
         operationId: 'getHealth',
         response: {
           [HttpStatus.OK]: jsonResponse(
             'Both databases answer.',
             healthReportSchema,
           ),
-          [HttpStatus.SERVICE_UNAVAILABLE]: {
-            content: {
-              [jsonMediaType]: { schema: healthReportSchema },
-              [problemMediaType]: { schema: problemSchema },
-            },
-            description:
-              'A database is down, and the report says which. While the API sheds load, problem details instead, with `Retry-After`.',
-          },
+          [HttpStatus.SERVICE_UNAVAILABLE]: jsonResponse(
+            'A database is down, and the report says which.',
+            healthReportSchema,
+          ),
           ...problemResponses,
         },
         summary: "Report the API's health",
@@ -90,6 +87,7 @@ export function healthRoute(
       const isOk = postgres === 'up' && neo4j === 'up';
       if (!isOk) {
         request.log.warn({ neo4j, postgres }, 'A database is down.');
+        reply.header('retry-after', String(retryAfterSeconds));
       }
       const report: HealthReport = {
         ...(commit !== undefined && { commit }),

@@ -5,17 +5,11 @@
  */
 export const healthCheckTimeout = 20_000;
 
-const failed = Promise.resolve(false);
-
 /**
- * Load that `buildApp`'s app sheds from its first request, since a failing
- * external check puts it under pressure at once.
+ * A `shedLoadAfter` that an app is past from its first request, since an event
+ * loop is never behind for less than 0 ms.
  */
-export const overload = {
-  /** An external health check that has already failed. */
-  healthCheck: async (): Promise<boolean> => await failed,
-  healthCheckInterval: 60_000,
-};
+export const overload = -1;
 
 /**
  * The keys that lead to a route's operation in the OpenAPI document, which
