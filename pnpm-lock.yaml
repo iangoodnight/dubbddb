@@ -228,9 +228,6 @@ catalogs:
     '@fastify/swagger':
       specifier: 9.10.0
       version: 9.10.0
-    '@fastify/under-pressure':
-      specifier: 9.2.2
-      version: 9.2.2
     '@goodnight-dev/predicate':
       specifier: 0.8.1
       version: 0.8.1
@@ -645,9 +642,6 @@ importers:
       '@fastify/swagger':
         specifier: 'catalog:'
         version: 9.10.0(supports-color@7.2.0)
-      '@fastify/under-pressure':
-        specifier: 'catalog:'
-        version: 9.2.2
       '@sentry/node':
         specifier: 'catalog:'
         version: 11.28.0
@@ -1851,9 +1845,6 @@ packages:
 
   '@fastify/swagger@9.10.0':
     resolution: {integrity: sha512-29BHpYYAApaxRmdi/yFFmVNihO//RpNl2OkJmkAKsThioo/j4E110DwWDCzje75NlHS/n0YsbnJt7boJfJG4dA==}
-
-  '@fastify/under-pressure@9.2.2':
-    resolution: {integrity: sha512-89/mvl3fWehCzJMs0o5hYl0kKovH222nSaW/w3T5Uutd/996zLvE75LT46sGSJRCucqhQKecgLc6Qwb88R4u2A==}
 
   '@floating-ui/core@1.8.0':
     resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
@@ -8293,11 +8284,6 @@ snapshots:
       yaml: 2.9.1
     transitivePeerDependencies:
       - supports-color
-
-  '@fastify/under-pressure@9.2.2':
-    dependencies:
-      '@fastify/error': 4.3.0
-      fastify-plugin: 6.0.1
 
   '@floating-ui/core@1.8.0':
     dependencies:

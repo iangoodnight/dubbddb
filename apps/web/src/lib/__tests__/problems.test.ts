@@ -1,6 +1,8 @@
 import type { Problem, ProblemCode } from '@dubbddb/contracts';
+import { HttpStatus } from '@dubbddb/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { newerProblem } from '../../testing/fixtures.ts';
 import { ApiError } from '../api-client.ts';
 import { m } from '../paraglide/messages.js';
 import { isUnexpected, problemMessage } from '../problems.ts';
@@ -29,6 +31,20 @@ describe('problemMessage', () => {
     expect(problemMessage(problem(code))).toBe(message);
   });
 
+  it.each([
+    [HttpStatus.NOT_FOUND, m.problemNotFound()],
+    [HttpStatus.PRECONDITION_FAILED, m.problemUnexpected()],
+    [HttpStatus.TOO_MANY_REQUESTS, m.problemRateLimited()],
+    [HttpStatus.BAD_GATEWAY, m.problemUnexpected()],
+    [HttpStatus.SERVICE_UNAVAILABLE, m.problemUnavailable()],
+  ] as const)(
+    "goes by the status %i for a code it doesn't know",
+    (status, message) => {
+      const error = new ApiError(newerProblem(status));
+      expect(problemMessage(error)).toBe(message);
+    },
+  );
+
   it('has a message for an error without a problem', () => {
     expect(problemMessage(new TypeError('Failed to fetch'))).toBe(
       m.problemUnexpected(),
@@ -48,6 +64,20 @@ describe('isUnexpected', () => {
   ] as const)('says whether %s is a fault', (code, unexpected) => {
     expect(isUnexpected(problem(code))).toBe(unexpected);
   });
+
+  it.each([
+    [HttpStatus.NOT_FOUND, false],
+    [HttpStatus.PRECONDITION_FAILED, true],
+    [HttpStatus.TOO_MANY_REQUESTS, false],
+    [HttpStatus.BAD_GATEWAY, true],
+    [HttpStatus.SERVICE_UNAVAILABLE, true],
+  ] as const)(
+    "goes by the status %i for a code it doesn't know",
+    (status, unexpected) => {
+      const error = new ApiError(newerProblem(status));
+      expect(isUnexpected(error)).toBe(unexpected);
+    },
+  );
 
   it('counts any other error as a fault', () => {
     expect(isUnexpected(new Error('Broken.'))).toBe(true);
