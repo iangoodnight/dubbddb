@@ -162,8 +162,8 @@ every route's access.
 
 ## Errors
 
-Every error is `application/problem+json` (RFC 9457), with these
-members:
+Every error but a [few](#errors-in-other-formats) is
+`application/problem+json` (RFC 9457), with these members:
 
 | Member     | Holds                                                          |
 | ---------- | -------------------------------------------------------------- |
@@ -184,6 +184,7 @@ shows its own message for each `code`. The problem types so far:
 | `forbidden`              | 403    | The account's role doesn't allow it, or a write comes from another site             |
 | `not_found`              | 404    | No route matches the path, or nothing has the id in it                              |
 | `method_not_allowed`     | 405    | The path doesn't answer the method. `Allow` lists the ones it does.                 |
+| `request_timeout`        | 408    | The request took too long to arrive. The client may send it again.                  |
 | `public_name_taken`      | 409    | Another account has the public name, whatever its case                              |
 | `content_too_large`      | 413    | The body is over the [size limit](#limits). `detail` names the limit.               |
 | `unsupported_media_type` | 415    | The body isn't JSON, or a `PATCH` body isn't a merge patch                          |
@@ -191,6 +192,7 @@ shows its own message for each `code`. The problem types so far:
 | `invalid_patch`          | 422    | A merge patch isn't an object, names an unknown member, or clears one that can't be |
 | `unusable_invitation`    | 422    | The invitation's token was used, revoked, or has expired, or never named one        |
 | `rate_limited`           | 429    | The client has used its rate limit. `Retry-After` says when to retry.               |
+| `headers_too_large`      | 431    | The URL and headers reach their [size limit](#limits). `detail` names the limit.    |
 | `internal_error`         | 500    | Something unexpected failed. Its message stays in the logs.                         |
 | `unavailable`            | 503    | The API is shedding load. `Retry-After` says when to retry.                         |
 
@@ -201,6 +203,31 @@ tell a value to correct in a form from a request that it built wrong.
 
 `@dubbddb/contracts` holds the codes, with each one's status and
 title. A new kind of problem adds a code there and a row here.
+
+### Errors before a route
+
+Some requests are refused before the API looks for their route.
+`apps/api/src/early-errors.ts` answers them with problem details too,
+and closes their connection:
+
+- A path that doesn't decode, such as `/v1/people/%zz`, gets
+  `400 invalid_request`. No hook runs for it, so a page from another
+  origin can't read the answer.
+- A request that Node's HTTP parser refuses, or stops waiting for,
+  gets `400 invalid_request`, `431 headers_too_large`, or
+  `408 request_timeout`. Node reports a method it doesn't know as it
+  does a line that isn't HTTP, so that gets the `400`, where RFC 9110
+  has `501` (section 9.1). It doesn't say whether a URL or a header
+  was too large either, so a long URL gets the `431`, where RFC 9112
+  has `414` (section 3).
+
+### Errors in other formats
+
+- Node itself answers a request without `Host` with `400`, and one
+  that expects anything but `100-continue` with `417`. Both have an
+  empty body.
+- `GET /health` answers `503` with the report that its `200` has,
+  which says which database is down.
 
 ## The OpenAPI document
 
@@ -277,6 +304,8 @@ no browser, and passes
 
 - A request's body may hold 1 MiB (1,048,576 bytes), whatever the
   route. A larger one gets `413 content_too_large`.
+- A request's URL and headers have to stay under 16 KiB (16,384 bytes)
+  together. Larger ones get `431 headers_too_large`.
 - Each client may make 300 requests a minute. `/health` is exempt.
 - Signing in, and asking for a sign-in code, allow 3 requests a minute
   from each address, and Better Auth's other routes 100. Each email

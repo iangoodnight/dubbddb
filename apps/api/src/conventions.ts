@@ -1,9 +1,9 @@
-import type { ProblemCode } from '@dubbddb/contracts';
 import { HttpStatus, isSuccessful } from '@dubbddb/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import type { App } from './app.ts';
+import type { Refusal } from './problems.ts';
 import { sendProblem } from './problems.ts';
 
 declare module 'fastify' {
@@ -46,12 +46,6 @@ const allowedRequestHeaders = 'Content-Type, If-Match, If-None-Match';
 
 /** How long a browser may reuse a preflight answer, in seconds. */
 const preflightMaxAge = 600;
-
-/** Why a request can't be taken: the problem to answer with, and its detail. */
-interface Refusal {
-  readonly code: ProblemCode;
-  readonly detail: string;
-}
 
 interface Route {
   readonly methods: ReadonlySet<string>;
@@ -195,6 +189,12 @@ export function applyConventions(app: App): void {
     }
     return payload;
   });
+}
+
+/** The path of a request URL, without its query. */
+export function pathOf(url: string): string {
+  const queryStart = url.indexOf('?');
+  return queryStart === -1 ? url : url.slice(0, queryStart);
 }
 
 /**
@@ -375,12 +375,6 @@ function patchRefusal(
     }
   }
   return undefined;
-}
-
-/** The path of a request URL, without its query. */
-function pathOf(url: string): string {
-  const queryStart = url.indexOf('?');
-  return queryStart === -1 ? url : url.slice(0, queryStart);
 }
 
 /**

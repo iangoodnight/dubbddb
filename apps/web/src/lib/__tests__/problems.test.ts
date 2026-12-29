@@ -21,12 +21,14 @@ function problem(code: ProblemCode): ApiError {
 describe('problemMessage', () => {
   it.each([
     ['content_too_large', m.problemUnexpected()],
+    ['headers_too_large', m.problemUnexpected()],
     ['internal_error', m.problemUnexpected()],
     ['invalid_body', m.problemUnexpected()],
     ['invalid_request', m.problemUnexpected()],
     ['method_not_allowed', m.problemUnexpected()],
     ['not_found', m.problemNotFound()],
     ['rate_limited', m.problemRateLimited()],
+    ['request_timeout', m.problemUnexpected()],
     ['unavailable', m.problemUnavailable()],
   ] as const)('has a message for %s', (code, message) => {
     expect(problemMessage(problem(code))).toBe(message);
@@ -56,12 +58,14 @@ describe('problemMessage', () => {
 describe('isUnexpected', () => {
   it.each([
     ['content_too_large', true],
+    ['headers_too_large', true],
     ['internal_error', true],
     ['invalid_body', true],
     ['invalid_request', true],
     ['method_not_allowed', true],
     ['not_found', false],
     ['rate_limited', false],
+    ['request_timeout', true],
     ['unavailable', true],
   ] as const)('says whether %s is a fault', (code, unexpected) => {
     expect(isUnexpected(problem(code))).toBe(unexpected);

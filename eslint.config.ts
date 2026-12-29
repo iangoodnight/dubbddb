@@ -218,10 +218,17 @@ const readonlyLibraryTypes = [
  * package that declares it.
  */
 const readonlyParameterTypes = [
-  // Fastify's request, reply, and error, as hooks and handlers receive them.
+  // Fastify's request, reply, errors, and logger, as hooks and handlers
+  // receive them.
   {
     from: 'package',
-    name: ['FastifyError', 'FastifyReply', 'FastifyRequest'],
+    name: [
+      'ConnectionError',
+      'FastifyBaseLogger',
+      'FastifyError',
+      'FastifyReply',
+      'FastifyRequest',
+    ],
     package: 'fastify',
   },
   // graphile-worker's logger, which the graph worker passes on to it.
@@ -271,12 +278,20 @@ const readonlyParameterTypes = [
       'Uint8Array',
     ],
   },
-  // Requests, responses, abort signals, URLs, URL patterns, and buffers, as
-  // Node's types declare them for both apps. A URL counts as a value, whose
-  // parts the code never sets.
+  // Requests, responses, abort signals, sockets, URLs, URL patterns, and
+  // buffers, as Node's types declare them for both apps. A URL counts as a
+  // value, whose parts the code never sets.
   {
     from: 'package',
-    name: ['AbortSignal', 'Buffer', 'Request', 'Response', 'URL', 'URLPattern'],
+    name: [
+      'AbortSignal',
+      'Buffer',
+      'Request',
+      'Response',
+      'Socket',
+      'URL',
+      'URLPattern',
+    ],
     package: '@types/node',
   },
 ] as const;

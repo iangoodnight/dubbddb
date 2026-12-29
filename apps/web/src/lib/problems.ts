@@ -10,6 +10,7 @@ import { m } from './paraglide/messages.js';
 const problemMessages = {
   content_too_large: m.problemUnexpected,
   forbidden: m.problemUnexpected,
+  headers_too_large: m.problemUnexpected,
   internal_error: m.problemUnexpected,
   invalid_body: m.problemUnexpected,
   invalid_patch: m.problemUnexpected,
@@ -18,6 +19,7 @@ const problemMessages = {
   not_found: m.problemNotFound,
   public_name_taken: m.problemUnexpected,
   rate_limited: m.problemRateLimited,
+  request_timeout: m.problemUnexpected,
   unauthenticated: m.problemUnexpected,
   unavailable: m.problemUnavailable,
   unsupported_media_type: m.problemUnexpected,

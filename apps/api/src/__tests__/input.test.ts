@@ -31,7 +31,8 @@ const { cookie } = await accounts.signIn({ role: 'admin' });
 const routes = app
   .accessTable()
   .filter(({ method }) => method !== 'HEAD' && method !== 'OPTIONS')
-  .map(({ method, url }) => ({
+  .map(({ access, method, url }) => ({
+    access,
     method,
     path: url.replaceAll(':id', '00000000-0000-0000-0000-000000000000'),
     pattern: url,
@@ -39,10 +40,23 @@ const routes = app
 
 const writes = routes.filter(({ method }) => method !== 'GET');
 
+/** The routes that take an id, whose paths have one place for it. */
+const routesWithIds = routes.filter(({ pattern }) => pattern.includes(':id'));
+
 /**
  * The most bytes a body may hold, as docs/conventions/http-api.md states it.
  */
 const bodyLimit = 1_048_576;
+
+/**
+ * What a request's URL and headers have to stay under together, in bytes, as
+ * docs/conventions/http-api.md states it.
+ */
+const headLimit = 16_384;
+
+/** Ids that aren't UUIDs: a short one, and one longer than any that arrives. */
+const shortId = 'not-a-uuid';
+const longId = 'a'.repeat(headLimit);
 
 /**
  * Whether the route at `pattern` leaves what it's sent for Better Auth to check
@@ -84,6 +98,35 @@ async function send({
     ...(body !== undefined && { body }),
   });
 }
+
+describe('an id that isn’t a UUID', () => {
+  it.each(routesWithIds)(
+    'is refused by $method $pattern alike, however long it is',
+    async ({ method, pattern }) => {
+      const [short, long] = await Promise.all([
+        send({ method, url: pattern.replace(':id', () => shortId) }),
+        send({ method, url: pattern.replace(':id', () => longId) }),
+      ]);
+      const { code, detail } = problemSchema.parse(short.json());
+      expect(short.statusCode).toBe(HttpStatus.BAD_REQUEST);
+      expect(code).toBe('invalid_request');
+      expect(long.statusCode).toBe(HttpStatus.BAD_REQUEST);
+      expect(long.json()).toMatchObject({ code, detail });
+    },
+  );
+
+  it.each(routesWithIds.filter(({ access }) => access !== 'public'))(
+    'is refused by $method $pattern only once there’s a session',
+    async ({ method, pattern }) => {
+      const answer = await app.inject({
+        headers: { origin: webOrigin },
+        method,
+        url: pattern.replace(':id', () => longId),
+      });
+      expect(answer.statusCode).toBe(HttpStatus.UNAUTHORIZED);
+    },
+  );
+});
 
 describe('a query parameter that the route doesn’t define', () => {
   it.each(routes.filter(({ pattern }) => !isBetterAuths(pattern)))(
