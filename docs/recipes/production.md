@@ -458,6 +458,9 @@ Once, for staging and production together.
    | dubbddb     | `https://dubbddb.com/`           | `dubbddb`       |
    | dubbddb API | `https://api.dubbddb.com/health` | `"status":"ok"` |
 
+   The page that readers get when the web server can't render anything
+   leaves the site's name out, so the first check fails on it too.
+
    UptimeRobot's sign-up asks for a first monitor: give it
    `https://dubbddb.com/`, paused until production serves, and make it
    the first of the two.
@@ -637,11 +640,12 @@ curl -i https://staging.dubbddb.com/_serverFn/
 ```
 
 In production, the same at `https://dubbddb.com/_serverFn/`. It
-answers `500` with a page that says "Server Error". An answer in JSON
-means that Start caught the error itself, and that nothing was
-reported. Sentry's SDK leaves out an error that is the same as the one
-before it, so a second request to the same machine reports nothing
-unless another error came in between or the machine restarted.
+answers `500` with the web app's own page, which says "Something went
+wrong". An answer in JSON means that Start caught the error itself,
+and that nothing was reported. Sentry's SDK leaves out an error that
+is the same as the one before it, so a second request to the same
+machine reports nothing unless another error came in between or the
+machine restarted.
 
 For the browser, open a page, and in its console throw an error that
 nothing catches:
