@@ -16,6 +16,7 @@ import type { App } from './app.ts';
 import { hasPermission, rankOf } from './lib/auth/access.ts';
 import { pagedList } from './lists.ts';
 import { jsonResponse, problemResponse, problemResponses } from './openapi.ts';
+import { checkPreconditions } from './preconditions.ts';
 import { ProblemError } from './problems.ts';
 
 /**
@@ -128,6 +129,7 @@ export function accountsRoutes(
             'Only an admin grants or takes away moderator and admin.',
           );
         }
+        await checkPreconditions(request, { exists: true });
         await transaction
           .updateTable('user')
           .set({ role, updatedAt: new Date() })
@@ -172,6 +174,7 @@ export function accountsRoutes(
             request,
             request.params.id,
           );
+          await checkPreconditions(request, { exists: account.isSuspended });
           await transaction
             .updateTable('user')
             .set({
@@ -220,6 +223,7 @@ export function accountsRoutes(
         if (!target.isSuspended) {
           throw new ProblemError('not_found', 'The account isn’t suspended.');
         }
+        await checkPreconditions(request, { exists: true });
         await transaction
           .updateTable('user')
           .set({ banned: false, updatedAt: new Date() })

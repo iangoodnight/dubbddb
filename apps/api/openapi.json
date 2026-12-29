@@ -770,6 +770,7 @@
               "invalid_request",
               "method_not_allowed",
               "not_found",
+              "precondition_failed",
               "public_name_taken",
               "rate_limited",
               "unauthenticated",
@@ -793,7 +794,7 @@
           "status": {
             "type": "number",
             "enum": [
-              400, 401, 403, 404, 405, 409, 413, 415, 422, 429, 500, 503
+              400, 401, 403, 404, 405, 409, 412, 413, 415, 422, 429, 500, 503
             ],
             "description": "The HTTP status code.",
             "examples": [404]

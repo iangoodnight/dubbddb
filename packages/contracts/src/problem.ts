@@ -16,6 +16,7 @@ export const problemCodes = [
   'invalid_request',
   'method_not_allowed',
   'not_found',
+  'precondition_failed',
   'public_name_taken',
   'rate_limited',
   'unauthenticated',
@@ -63,6 +64,10 @@ export const problemTypes = {
     title: 'Method not allowed',
   },
   not_found: { status: HttpStatus.NOT_FOUND, title: 'Not found' },
+  precondition_failed: {
+    status: HttpStatus.PRECONDITION_FAILED,
+    title: 'Precondition failed',
+  },
   public_name_taken: {
     status: HttpStatus.CONFLICT,
     title: 'Public name taken',

@@ -36,6 +36,7 @@ const generalCodes = [
   'forbidden',
   'method_not_allowed',
   'not_found',
+  'precondition_failed',
   'rate_limited',
   'unauthenticated',
   'unavailable',

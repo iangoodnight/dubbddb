@@ -1,4 +1,4 @@
-import type { Invitation } from '@dubbddb/contracts';
+import type { Invitation, List, PageQuery } from '@dubbddb/contracts';
 import {
   HttpStatus,
   invitationListSchema,
@@ -8,6 +8,7 @@ import {
   pageQuerySchema,
 } from '@dubbddb/contracts';
 import type { Database, Kysely } from '@dubbddb/db';
+import { lockTable } from '@dubbddb/db';
 import type { FastifyRequest } from 'fastify';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
@@ -24,7 +25,11 @@ import {
   problemResponses,
   sendNoContent,
 } from './openapi.ts';
+import { checkPreconditions, tagOfRead } from './preconditions.ts';
 import { ProblemError, sendProblem } from './problems.ts';
+
+/** The page of a list that a `GET` without a query answers. */
+const firstPage = pageQuerySchema.parse({});
 
 /** How long an invitation works, in milliseconds: 14 days (ADR 0016). */
 const invitationLifetime = 1_209_600_000;
@@ -155,14 +160,15 @@ export function invitationRoutes(
           'No usable invitation has that token: it was used, revoked, or has expired, or never existed.',
         );
       }
-      // The target, the invitation this browser holds, is made if it held
-      // none, and replaced if it did (RFC 9110, 9.3.4).
-      const status = hasCookie(request, auth.invitationCookieName)
-        ? HttpStatus.NO_CONTENT
-        : HttpStatus.CREATED;
+      // The target is the invitation this browser holds, which the request
+      // brings as a cookie, so nothing else can change it meanwhile.
+      const hasInvitation = hasCookie(request, auth.invitationCookieName);
+      await checkPreconditions(request, { exists: hasInvitation });
+      // It's made if the browser held none, and replaced if it did (RFC 9110,
+      // 9.3.4).
       return await sendNoContent(
         reply.header('set-cookie', auth.invitationCookie(token)),
-        status,
+        hasInvitation ? HttpStatus.NO_CONTENT : HttpStatus.CREATED,
       );
     },
   );
@@ -189,31 +195,7 @@ export function invitationRoutes(
         tags: ['accounts'],
       },
     },
-    async (request) => {
-      const { limit, offset } = request.query;
-      const [rows, { count }] = await Promise.all([
-        invitationRows(database)
-          .orderBy('invitation.createdAt', 'desc')
-          // Invitations made at the same moment keep one order across pages.
-          .orderBy('invitation.id', 'desc')
-          .limit(limit)
-          .offset(offset)
-          .execute(),
-        database
-          .selectFrom('invitation')
-          .select(({ fn }) => fn.countAll().as('count'))
-          .executeTakeFirstOrThrow(),
-      ]);
-      return pagedList(
-        rows.map((row) => invitationOf(row)),
-        {
-          count: Number(count),
-          limit,
-          offset,
-          path: '/v1/invitations',
-        },
-      );
-    },
+    async (request) => await readInvitations(database, request.query),
   );
 
   app.get(
@@ -267,11 +249,28 @@ export function invitationRoutes(
       },
     },
     async (request, reply) => {
-      const { expiresAt, id, token } = await createInvitation(database, {
-        createdBy: accountOf(request).accountId,
-        lifetime: invitationLifetime,
-        role: 'contributor',
-      });
+      const { expiresAt, id, token } = await database
+        .transaction()
+        .execute(async (transaction) => {
+          await checkPreconditions(request, {
+            exists: true,
+            readTag: async () => {
+              // The list's tag stays true only while no other invitation is
+              // made or changed.
+              await lockTable(transaction, 'invitation');
+              return await tagOfRead(
+                request,
+                invitationListSchema,
+                await readInvitations(transaction, firstPage),
+              );
+            },
+          });
+          return await createInvitation(transaction, {
+            createdBy: accountOf(request).accountId,
+            lifetime: invitationLifetime,
+            role: 'contributor',
+          });
+        });
       // Location names the invitation made (RFC 9110, 9.3.3).
       return await reply
         .code(HttpStatus.CREATED)
@@ -317,6 +316,19 @@ export function invitationRoutes(
             'No usable invitation has that id.',
           );
         }
+        await checkPreconditions(request, {
+          exists: true,
+          readTag: async () => {
+            const row = await invitationRows(transaction)
+              .where('invitation.id', '=', id)
+              .executeTakeFirstOrThrow();
+            return await tagOfRead(
+              request,
+              invitationSchema,
+              invitationOf(row),
+            );
+          },
+        });
         await transaction
           .updateTable('invitation')
           .set({ revokedAt: new Date() })
@@ -368,4 +380,29 @@ function invitationRows(database: Kysely<Database>) {
       'invitation.usedAt',
       'user.publicName as inviter',
     ]);
+}
+
+/**
+ * A page of the invitations, newest first, as `GET /v1/invitations` answers.
+ * The queries run one after the other, as a transaction needs.
+ */
+async function readInvitations(
+  database: Kysely<Database>,
+  { limit, offset }: PageQuery,
+): Promise<List<Invitation>> {
+  const rows = await invitationRows(database)
+    .orderBy('invitation.createdAt', 'desc')
+    // Invitations made at the same moment keep one order across pages.
+    .orderBy('invitation.id', 'desc')
+    .limit(limit)
+    .offset(offset)
+    .execute();
+  const { count } = await database
+    .selectFrom('invitation')
+    .select(({ fn }) => fn.countAll().as('count'))
+    .executeTakeFirstOrThrow();
+  return pagedList(
+    rows.map((row) => invitationOf(row)),
+    { count: Number(count), limit, offset, path: '/v1/invitations' },
+  );
 }

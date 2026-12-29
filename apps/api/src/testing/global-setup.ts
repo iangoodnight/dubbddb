@@ -16,7 +16,8 @@ declare module 'vitest' {
     readonly mailpit: Pick<StartedMailpit, 'smtp' | 'url'>;
     /**
      * A second migrated database, for writes.test.ts alone. It watches the
-     * database's locks, so no other file may write there meanwhile.
+     * database's locks, and compares every row before and after a request, so no
+     * other file may write there meanwhile.
      */
     readonly quietDatabaseUrl: string;
   }
