@@ -27,6 +27,11 @@ import { authRoutes } from './auth.ts';
 import { applyClosing } from './closing.ts';
 import { applyConventions, mergePatchMediaType } from './conventions.ts';
 import { applyCsrfCheck, csrfTokenHeader } from './csrf.ts';
+import {
+  handleConnectionError,
+  handleRoutingError,
+  headLimit,
+} from './early-errors.ts';
 import type { LogLevel } from './environment.ts';
 import { healthRoute } from './health.ts';
 import { invitationRoutes } from './invitations.ts';
@@ -136,11 +141,23 @@ const defaultHealthCheckTimeout = 2_000;
  * whose version is `options.version`.
  */
 export async function buildApp(options: AppOptions): Promise<App> {
-  const app = Fastify({
+  const app: App = Fastify({
     bodyLimit,
+    clientErrorHandler: (error, socket) => {
+      handleConnectionError(error, socket, app.log);
+    },
+    frameworkErrors: handleRoutingError,
     genReqId: () => randomUUID(),
+    http: { maxHeaderSize: headLimit },
     logger:
       options.logLevel === undefined ? false : { level: options.logLevel },
+    // A request that comes on an open connection while the API shuts down gets
+    // its usual answer, and then the connection closes (closing.ts). server.ts
+    // closes the databases only after the app.
+    return503OnClosing: false,
+    // Any id that Node lets in, so that its route's schema refuses a long one
+    // as it does any other that isn't a UUID, not the router with a 414.
+    routerOptions: { maxParamLength: headLimit },
   }).withTypeProvider<ZodReadonlyReplies>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

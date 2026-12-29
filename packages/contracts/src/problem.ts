@@ -10,6 +10,7 @@ import type { ReadonlyDeep } from './readonly.ts';
 export const problemCodes = [
   'content_too_large',
   'forbidden',
+  'headers_too_large',
   'internal_error',
   'invalid_body',
   'invalid_patch',
@@ -19,6 +20,7 @@ export const problemCodes = [
   'precondition_failed',
   'public_name_taken',
   'rate_limited',
+  'request_timeout',
   'unauthenticated',
   'unavailable',
   'unsupported_media_type',
@@ -46,6 +48,10 @@ export const problemTypes = {
     title: 'Content too large',
   },
   forbidden: { status: HttpStatus.FORBIDDEN, title: 'Forbidden' },
+  headers_too_large: {
+    status: HttpStatus.REQUEST_HEADER_FIELDS_TOO_LARGE,
+    title: 'Headers too large',
+  },
   internal_error: {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
     title: 'Internal server error',
@@ -75,6 +81,10 @@ export const problemTypes = {
   rate_limited: {
     status: HttpStatus.TOO_MANY_REQUESTS,
     title: 'Too many requests',
+  },
+  request_timeout: {
+    status: HttpStatus.REQUEST_TIMEOUT,
+    title: 'Request timeout',
   },
   unauthenticated: {
     status: HttpStatus.UNAUTHORIZED,

@@ -83,10 +83,12 @@ describe('ApiError', () => {
     [HttpStatus.FORBIDDEN, 'forbidden'],
     [HttpStatus.NOT_FOUND, 'not_found'],
     [HttpStatus.METHOD_NOT_ALLOWED, 'method_not_allowed'],
+    [HttpStatus.REQUEST_TIMEOUT, 'request_timeout'],
     [HttpStatus.PRECONDITION_FAILED, 'precondition_failed'],
     [HttpStatus.CONTENT_TOO_LARGE, 'content_too_large'],
     [HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'unsupported_media_type'],
     [HttpStatus.TOO_MANY_REQUESTS, 'rate_limited'],
+    [HttpStatus.REQUEST_HEADER_FIELDS_TOO_LARGE, 'headers_too_large'],
     [HttpStatus.SERVICE_UNAVAILABLE, 'unavailable'],
   ] as const)(
     "acts on the status %i of a code it doesn't know, as %s",
