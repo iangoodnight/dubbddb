@@ -71,8 +71,7 @@ async function send(
     method === 'PATCH' ? 'application/merge-patch+json' : 'application/json';
   return await app.inject({
     headers: {
-      cookie,
-      origin: webOrigin,
+      ...accounts.headersFor(cookie),
       ...(body !== undefined && { 'content-type': contentType }),
     },
     method,
@@ -135,9 +134,8 @@ describe('the account', () => {
     const cleared = await app.inject({
       body: '{"publicName":null}',
       headers: {
+        ...accounts.headersFor(cookie),
         'content-type': 'application/merge-patch+json',
-        cookie,
-        origin: webOrigin,
       },
       method: 'PATCH',
       url: '/v1/account',

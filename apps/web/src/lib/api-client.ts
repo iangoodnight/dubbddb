@@ -37,10 +37,12 @@ export type ReceivedProblem = Readonly<z.infer<typeof receivedProblemSchema>>;
 const generalCodes = [
   'content_too_large',
   'forbidden',
+  'headers_too_large',
   'method_not_allowed',
   'not_found',
   'precondition_failed',
   'rate_limited',
+  'request_timeout',
   'unauthenticated',
   'unavailable',
   'unsupported_media_type',

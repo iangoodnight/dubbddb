@@ -137,8 +137,11 @@ every route's access.
   and one that is still there counts as none.
 - A signed-in account whose role lacks the route's permission gets
   `403 forbidden`.
-- The access check runs before the body is read, so a request that may
-  not use a route learns that first, whatever it sent.
+- The API checks where a write comes from, then its session's CSRF
+  token, as [Cross-origin requests](#cross-origin-requests) says, and
+  then the route's access. All three run before the body is read, so a
+  request that may not use a route learns that first, whatever it
+  sent.
 - Better Auth's routes are public, and refuse a request themselves. A
   `401` from one carries the same challenge.
 
@@ -194,8 +197,8 @@ nothing.
 
 ## Errors
 
-Every error is `application/problem+json` (RFC 9457), with these
-members:
+Every error but a [few](#errors-in-other-formats) is
+`application/problem+json` (RFC 9457), with these members:
 
 | Member     | Holds                                                          |
 | ---------- | -------------------------------------------------------------- |
@@ -213,9 +216,10 @@ shows its own message for each `code`. The problem types so far:
 | ------------------------ | ------ | ----------------------------------------------------------------------------------- |
 | `invalid_request`        | 400    | A parameter fails its schema, or the request is malformed in another way            |
 | `unauthenticated`        | 401    | The route needs an account, and the request brings no session                       |
-| `forbidden`              | 403    | The account's role doesn't allow it, or a write comes from another site             |
+| `forbidden`              | 403    | The role doesn't allow it, a write is from another site, or it lacks its CSRF token |
 | `not_found`              | 404    | No route matches the path, or nothing has the id in it                              |
 | `method_not_allowed`     | 405    | The path doesn't answer the method. `Allow` lists the ones it does.                 |
+| `request_timeout`        | 408    | The request took too long to arrive. The client may send it again.                  |
 | `public_name_taken`      | 409    | Another account has the public name, whatever its case                              |
 | `precondition_failed`    | 412    | A write's `If-Match` or `If-None-Match` is false, so nothing changed                |
 | `content_too_large`      | 413    | The body is over the [size limit](#limits). `detail` names the limit.               |
@@ -224,6 +228,7 @@ shows its own message for each `code`. The problem types so far:
 | `invalid_patch`          | 422    | A merge patch isn't an object, names an unknown member, or clears one that can't be |
 | `unusable_invitation`    | 422    | The invitation's token was used, revoked, or has expired, or never named one        |
 | `rate_limited`           | 429    | The client has used its rate limit. `Retry-After` says when to retry.               |
+| `headers_too_large`      | 431    | The URL and headers reach their [size limit](#limits). `detail` names the limit.    |
 | `internal_error`         | 500    | Something unexpected failed. Its message stays in the logs.                         |
 | `unavailable`            | 503    | The API is shedding load. `Retry-After` says when to retry.                         |
 
@@ -234,6 +239,31 @@ tell a value to correct in a form from a request that it built wrong.
 
 `@dubbddb/contracts` holds the codes, with each one's status and
 title. A new kind of problem adds a code there and a row here.
+
+### Errors before a route
+
+Some requests are refused before the API looks for their route.
+`apps/api/src/early-errors.ts` answers them with problem details too,
+and closes their connection:
+
+- A path that doesn't decode, such as `/v1/people/%zz`, gets
+  `400 invalid_request`. No hook runs for it, so a page from another
+  origin can't read the answer.
+- A request that Node's HTTP parser refuses, or stops waiting for,
+  gets `400 invalid_request`, `431 headers_too_large`, or
+  `408 request_timeout`. Node reports a method it doesn't know as it
+  does a line that isn't HTTP, so that gets the `400`, where RFC 9110
+  has `501` (section 9.1). It doesn't say whether a URL or a header
+  was too large either, so a long URL gets the `431`, where RFC 9112
+  has `414` (section 3).
+
+### Errors in other formats
+
+- Node itself answers a request without `Host` with `400`, and one
+  that expects anything but `100-continue` with `417`. Both have an
+  empty body.
+- `GET /health` answers `503` with the report that its `200` has,
+  which says which database is down.
 
 ## The OpenAPI document
 
@@ -284,9 +314,12 @@ so does the pre-commit hook when the document changes.
   members that [compatible changes](#compatibility) add. The objects
   in a request's schema stay closed, however deep, as the API refuses
   the members they don't define.
-- Each operation states whether it needs the session cookie, the
-  document's one security scheme, from the [access](#access) that its
-  route declares. A public route needs nothing.
+- Each operation states what it needs of the document's two security
+  schemes: the session cookie, from the [access](#access) that its
+  route declares, and on a write the
+  [CSRF token](#cross-origin-requests) along with it. A public read
+  needs neither, and a public write takes a request with neither or
+  with both.
 - The document's servers are production and staging, which both name
   the session cookie `__Host-dubbddb.session`.
 - The document's version is the API's, the version `GET /health`
@@ -297,22 +330,44 @@ so does the pre-commit hook when the document changes.
 Pages from the origins in `CORS_ORIGINS` may call the API, with
 credentials, so the session cookie goes with their requests. A
 preflight learns the path's methods and the request headers
-`Content-Type`, `If-Match`, and `If-None-Match`, and the browser may
-reuse it for ten minutes. Responses expose `ETag`, `Retry-After`, and
-`X-Retry-After`, which Better Auth's limits send, to those pages.
+`Content-Type`, `If-Match`, `If-None-Match`, and `X-CSRF-Token`, and
+the browser may reuse it for ten minutes. Responses expose `ETag`,
+`Retry-After`, `X-CSRF-Token`, and `X-Retry-After`, which Better
+Auth's limits send, to those pages.
 
-A write, any method but `GET`, `HEAD`, and `OPTIONS`, from a page on
-another site gets `403 forbidden`, as Go's
-`http.CrossOriginProtection` decides: its `Origin` isn't one of
-`CORS_ORIGINS`, or it sends no `Origin` and a `Sec-Fetch-Site` of
-`same-site` or `cross-site`. A request with neither header comes from
-no browser, and passes
-([ADR 0016](../decisions/0016-accounts-and-sign-in.md)).
+Two checks keep a page on another site from writing with someone's
+session. A write is any method but `GET`, `HEAD`, and `OPTIONS`, and
+one that fails either check gets `403 forbidden`:
+
+- **Where it comes from,** as Go's `http.CrossOriginProtection`
+  decides. A write is refused if its `Origin` isn't one of
+  `CORS_ORIGINS`, or if it sends no `Origin` and a `Sec-Fetch-Site` of
+  `same-site` or `cross-site`. One with neither header comes from no
+  current browser, and passes this check
+  ([ADR 0016](../decisions/0016-accounts-and-sign-in.md)).
+- **Its session's CSRF token.** A write that brings the session cookie
+  sends that session's token in `X-CSRF-Token`
+  ([ADR 0028](../decisions/0028-a-csrf-token-computed-from-the-session.md)).
+  One without the cookie needs none.
+
+`GET /auth/get-session` sends the token, in a response header of the
+same name, to any request that brings the session cookie. It stays the
+same for as long as the session lasts. So a page reads it before its
+first write, and after each sign-in. After a `403` it reads the token
+again, since someone may have signed in from another tab, and repeats
+the write once if the token has changed.
+
+The providers' callbacks take no token, as `config.csrfToken: false`
+says on their routes. A page posts them as a form, which can't send
+the header, and OAuth's `state` protects them instead. A test holds
+the exemptions to those two routes.
 
 ## Limits
 
 - A request's body may hold 1 MiB (1,048,576 bytes), whatever the
   route. A larger one gets `413 content_too_large`.
+- A request's URL and headers have to stay under 16 KiB (16,384 bytes)
+  together. Larger ones get `431 headers_too_large`.
 - Each client may make 300 requests a minute. `/health` is exempt.
 - Signing in, and asking for a sign-in code, allow 3 requests a minute
   from each address, and Better Auth's other routes 100. Each email

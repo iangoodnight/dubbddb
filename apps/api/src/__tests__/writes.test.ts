@@ -12,8 +12,9 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it, vi } from 'vitest';
 
 import { mergePatchMediaType } from '../conventions.ts';
+import { csrfTokenHeader } from '../csrf.ts';
 import { jsonMediaType } from '../openapi.ts';
-import { buildAppWithAccounts, webOrigin } from '../testing/accounts.ts';
+import { buildAppWithAccounts } from '../testing/accounts.ts';
 
 // No other file writes to this database, so a test can tell which requests wait
 // for a lock, and whether one changed anything.
@@ -275,8 +276,7 @@ async function send(
   const contentType = method === 'PATCH' ? mergePatchMediaType : jsonMediaType;
   return await app.inject({
     headers: {
-      cookie,
-      origin: webOrigin,
+      ...accounts.headersFor(cookie),
       ...(body !== undefined && { 'content-type': contentType }),
       ...headers,
     },
@@ -542,6 +542,12 @@ describe('a false condition', () => {
       because: 'it comes from another site',
       changes: {},
       headers: { origin: 'https://elsewhere.example' },
+      status: HttpStatus.FORBIDDEN,
+    },
+    {
+      because: 'it lacks its session’s CSRF token',
+      changes: {},
+      headers: { [csrfTokenHeader]: '' },
       status: HttpStatus.FORBIDDEN,
     },
     {
