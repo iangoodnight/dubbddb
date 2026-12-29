@@ -2,7 +2,9 @@
 
 - Status: accepted, its email provider, its rule that an account adds
   sign-in by email on purpose, and its emailed invitations superseded
-  by [0024](0024-mail-codes-and-invitation-links.md)
+  by [0024](0024-mail-codes-and-invitation-links.md), and its decision
+  against anti-forgery tokens by
+  [0028](0028-a-csrf-token-computed-from-the-session.md)
 - Date: 2026-12-12
 
 ## Context

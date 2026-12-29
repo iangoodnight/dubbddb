@@ -4,7 +4,7 @@ import { createGraph } from '@dubbddb/graph';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
-import { accountOf } from '../access.ts';
+import { accountOf, isWrite } from '../access.ts';
 import { buildApp } from '../app.ts';
 import type { Role } from '../lib/auth/access.ts';
 import { hasPermission, roles } from '../lib/auth/access.ts';
@@ -77,10 +77,10 @@ const permissionChecks = routes.flatMap(({ access, method, url }) =>
  */
 async function statusOf(
   { method, url }: { readonly method: string; readonly url: string },
-  cookie?: string,
+  cookie = '',
 ): Promise<number> {
   const answer = await app.inject({
-    headers: { origin: webOrigin, ...(cookie !== undefined && { cookie }) },
+    headers: accounts.headersFor(cookie),
     method,
     url,
   });
@@ -197,37 +197,42 @@ describe('the OpenAPI document', () => {
     'WWW-Authenticate',
   ];
 
-  it('names the session cookie', async () => {
+  /** What the document says a write brings along with a session. */
+  const sessionWithToken = { csrfToken: [], session: [] };
+
+  it.each([
+    { in: 'cookie', name: accounts.auth.cookieName, scheme: 'session' },
+    { in: 'header', name: 'X-CSRF-Token', scheme: 'csrfToken' },
+  ])('names $name, in a $in', async ({ scheme, ...key }) => {
     await app.ready();
     expect(app.swagger()).toHaveProperty(
-      ['components', 'securitySchemes', 'session'],
-      expect.objectContaining({
-        in: 'cookie',
-        name: accounts.auth.cookieName,
-        type: 'apiKey',
-      }),
+      ['components', 'securitySchemes', scheme],
+      expect.objectContaining({ ...key, type: 'apiKey' }),
     );
   });
 
   it.each(describedRoutes.filter(({ access }) => access !== 'public'))(
-    'says that $method $url needs the session cookie',
+    'says that $method $url needs a session, and a write its token',
     async (route) => {
       await app.ready();
       const operation = operationKeys(route);
       expect(app.swagger()).toHaveProperty(
         [...operation, 'security'],
-        [{ session: [] }],
+        [isWrite(route.method) ? sessionWithToken : { session: [] }],
       );
       expect(app.swagger()).toHaveProperty([...operation, ...challenge]);
     },
   );
 
   it.each(describedRoutes.filter(({ access }) => access === 'public'))(
-    'says that $method $url needs no credentials',
+    'says that $method $url needs no session, and no token without one',
     async (route) => {
       await app.ready();
       const operation = operationKeys(route);
-      expect(app.swagger()).toHaveProperty([...operation, 'security'], []);
+      expect(app.swagger()).toHaveProperty(
+        [...operation, 'security'],
+        isWrite(route.method) ? [{}, sessionWithToken] : [],
+      );
       expect(app.swagger()).not.toHaveProperty([...operation, ...challenge]);
     },
   );

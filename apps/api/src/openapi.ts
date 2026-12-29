@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { cookieChallenge, isWrite, requiresSession } from './access.ts';
 import type { App } from './app.ts';
 import { mergePatchMediaType } from './conventions.ts';
+import { csrfTokenHeader } from './csrf.ts';
 import { problemMediaType, retryAfterSeconds } from './problems.ts';
 
 /** The media type of every body except problem details. */
@@ -29,8 +30,11 @@ const tags = [
   { description: 'People who voice characters.', name: 'people' },
 ];
 
-/** What the document calls the session cookie, its one security scheme. */
+/** What the document calls the session cookie, as a security scheme. */
 const sessionScheme = 'session';
+
+/** What it calls the CSRF token that a write sends beside the cookie. */
+const csrfScheme = 'csrfToken';
 
 /** An `ETag`, for the examples of the headers that carry one. */
 const exampleTag = '"47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"';
@@ -151,13 +155,13 @@ export const problemResponses = {
  * Registers `@fastify/swagger`, which describes every route added after it in
  * an OpenAPI 3.1 document built from the routes' Zod schemas. What the API
  * decides for a route outside its schema comes from the route's own options:
- * the type of a PATCH's body, whether the route needs the session cookie, the
- * errors that shared code answers, the headers that a client acts on, and those
- * that set a write's conditions. An app without accounts has no `cookieName`,
- * and no route that needs one. The document keeps only the component schemas
- * that operations use, and leaves the schemas of responses open to new members.
- * `app.swagger()` returns the document, and `pnpm api:openapi` writes it to
- * `openapi.json`.
+ * the type of a PATCH's body, whether the route needs the session cookie and a
+ * CSRF token, the errors that shared code answers, the headers that a client
+ * acts on, and those that set a write's conditions. An app without accounts has
+ * no `cookieName`, and no route that needs one. The document keeps only the
+ * component schemas that operations use, and leaves the schemas of responses
+ * open to new members. `app.swagger()` returns the document, and
+ * `pnpm api:openapi` writes it to `openapi.json`.
  */
 export async function describeRoutes(
   app: App,
@@ -184,6 +188,13 @@ export async function describeRoutes(
         ),
         ...(cookieName !== undefined && {
           securitySchemes: {
+            [csrfScheme]: {
+              description:
+                'The CSRF token of the session, which a write sends along with the session’s cookie. `GET /auth/get-session`, outside this document, sends it in a response header of the same name.',
+              in: 'header',
+              name: csrfTokenHeader,
+              type: 'apiKey',
+            },
             [sessionScheme]: {
               description:
                 'The session of a signed-in account, as an `HttpOnly` cookie. Signing in, under /auth, sets it.',
@@ -225,6 +236,7 @@ export async function describeRoutes(
       const { config, method } = rest.route;
       const isPatch = method === 'PATCH';
       const isSignedIn = requiresSession(config?.access);
+      const canWrite = [method].flat().some((each) => isWrite(each));
       return jsonSchemaTransform({
         ...rest,
         schema: {
@@ -234,15 +246,18 @@ export async function describeRoutes(
           ...(isPatch && { consumes: [mergePatchMediaType] }),
           response: {
             ...sharedErrors({
+              canWrite,
               isLimited: config?.rateLimit !== false,
               isPatch,
               isSignedIn,
-              mayWrite: [method].flat().some((each) => isWrite(each)),
               takesBody: rest.route.schema?.body !== undefined,
             }),
             ...responsesOf(schema),
           },
-          security: isSignedIn ? [{ [sessionScheme]: [] }] : [],
+          security:
+            cookieName === undefined
+              ? []
+              : credentialsOf({ canWrite, isSignedIn }),
         },
       });
     },
@@ -308,6 +323,29 @@ function clientHeaders(
           } as const,
         ]),
   ];
+}
+
+/**
+ * What a request to a route has to bring, any one entry of the list being
+ * enough: the session cookie where the route needs an account, and with it, for
+ * a write, the CSRF token (ADR 0028). A public write takes a request with
+ * neither, or with both.
+ */
+function credentialsOf({
+  canWrite,
+  isSignedIn,
+}: {
+  readonly canWrite: boolean;
+  readonly isSignedIn: boolean;
+}): Record<string, string[]>[] {
+  const session = {
+    ...(canWrite && { [csrfScheme]: [] }),
+    [sessionScheme]: [],
+  };
+  if (isSignedIn) {
+    return [session];
+  }
+  return canWrite ? [{}, session] : [];
 }
 
 /** Whether `value` is an object other than an array. */
@@ -472,16 +510,16 @@ function* schemaReferences(value: unknown): Generator<string> {
  * instead.
  */
 function sharedErrors({
+  canWrite,
   isLimited,
   isPatch,
   isSignedIn,
-  mayWrite,
   takesBody,
 }: {
+  readonly canWrite: boolean;
   readonly isLimited: boolean;
   readonly isPatch: boolean;
   readonly isSignedIn: boolean;
-  readonly mayWrite: boolean;
   readonly takesBody: boolean;
 }): Readonly<Record<string, ReturnType<typeof problemResponse>>> {
   return {
@@ -503,7 +541,7 @@ function sharedErrors({
         'The route needs an account, and the request brings no session.',
       ),
     }),
-    ...(mayWrite && {
+    ...(canWrite && {
       [HttpStatus.PRECONDITION_FAILED]: problemResponse(
         '`If-Match` or `If-None-Match` is false for the resource as it is now, so nothing changed.',
       ),

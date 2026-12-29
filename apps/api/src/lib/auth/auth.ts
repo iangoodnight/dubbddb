@@ -55,6 +55,12 @@ export interface Auth {
   readonly baseUrl: string;
   /** The session cookie's name, which a `401`'s challenge names (ADR 0016). */
   readonly cookieName: string;
+  /**
+   * The CSRF token of the session whose cookie holds `sessionCookie`, as a
+   * browser sends it. It's a keyed hash, so nothing stores it, and it gives
+   * nothing of the cookie away (ADR 0028).
+   */
+  readonly csrfToken: (sessionCookie: string) => string;
   /** Answers a request to one of Better Auth's routes, under `/auth`. */
   readonly handle: (request: Request) => Promise<Response>;
   /**
@@ -107,8 +113,9 @@ export interface AuthOptions {
     readonly github?: ProviderKeys | undefined;
   };
   /**
-   * The secret that signs the session cookie and keys the hashes of codes and
-   * addresses: at least 32 random bytes.
+   * The secret that signs the session cookie, and that the keys for CSRF
+   * tokens and for the hashes of codes and addresses come from: at least 32
+   * random bytes.
    */
   readonly secret: string;
   /**
@@ -176,10 +183,12 @@ export function createAuth(options: AuthOptions): Auth {
   const { config, cookieName, invitationCookieName, isSecure } =
     settingsFor(options);
   const auth = betterAuth(config);
+  const csrfKey = keyFor('CSRF tokens', options.secret);
 
   return {
     baseUrl: options.baseUrl,
     cookieName,
+    csrfToken: (sessionCookie) => keyedHash(csrfKey, sessionCookie),
     handle: async (request) => await auth.handler(request),
     invitationCookie: (token) =>
       [
@@ -244,10 +253,19 @@ function callbackPage(
 
 /**
  * A keyed SHA-256, in base64url: what a code or an address is stored as, so the
- * rows alone can't reverse it.
+ * rows alone can't reverse it, and what a session's CSRF token is.
  */
 function keyedHash(key: Buffer, value: string): string {
   return createHmac('sha256', key).update(value).digest('base64url');
+}
+
+/**
+ * The key for one purpose alone, made from `secret`. Better Auth signs its
+ * cookies by the same hash, with the secret itself as the key, so a hash that
+ * the API gave out under that key would sign a cookie.
+ */
+function keyFor(purpose: string, secret: string): Buffer {
+  return createHmac('sha256', secret).update(`dubbddb: ${purpose}`).digest();
 }
 
 /**
@@ -284,9 +302,7 @@ function settingsFor(options: AuthOptions) {
   const prefix = isSecure ? '__Host-' : '';
   const cookieName = `${prefix}dubbddb.session`;
   const invitationCookieName = `${prefix}dubbddb.invitation`;
-  const hashKey = createHmac('sha256', options.secret)
-    .update('dubbddb: codes and addresses')
-    .digest();
+  const hashKey = keyFor('codes and addresses', options.secret);
   const { discord, github } = options.providers ?? {};
 
   /** The invitation that the request in `context` brings, if any. */

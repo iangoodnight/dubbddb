@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 
 import type { App, AppOptions } from '../app.ts';
 import { buildApp } from '../app.ts';
+import { csrfTokenHeader } from '../csrf.ts';
 import { createInvitation, invitationStore } from '../invitations.ts';
 import type { Role } from '../lib/auth/access.ts';
 import type { Auth, AuthOptions, CodeMessage } from '../lib/auth/auth.ts';
@@ -28,6 +29,12 @@ export interface AppWithAccounts extends Readonly<AsyncDisposable> {
   readonly auth: Auth;
   /** Every code the app sent, newest last, in place of email. */
   readonly codes: readonly CodeMessage[];
+  /**
+   * The headers that the web app sends with `cookie`, a `Cookie` header such as
+   * `signIn` returns: its own origin, and the CSRF token of the session in it,
+   * if there is one, which every write needs (ADR 0028).
+   */
+  readonly headersFor: (cookie: string) => Readonly<Record<string, string>>;
   /**
    * Signs a new account in, through an invitation and an emailed code, and
    * returns the `Cookie` header that carries its session.
@@ -128,10 +135,18 @@ export async function buildAppWithAccounts({
       .executeTakeFirstOrThrow();
     return { accountId: id, cookie };
   };
+  const sessionStart = `${auth.cookieName}=`;
   return {
     app,
     auth,
     codes,
+    headersFor: (cookie) => ({
+      cookie,
+      origin: webOrigin,
+      ...(cookie.startsWith(sessionStart) && {
+        [csrfTokenHeader]: auth.csrfToken(cookie.slice(sessionStart.length)),
+      }),
+    }),
     signIn,
     [Symbol.asyncDispose]: async () => {
       await app.close();

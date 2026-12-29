@@ -89,8 +89,7 @@ async function send({
 }) {
   return await app.inject({
     headers: {
-      cookie,
-      origin: webOrigin,
+      ...accounts.headersFor(cookie),
       ...(body !== undefined && { 'content-type': type }),
     },
     method,

@@ -57,6 +57,12 @@
       }
     },
     "securitySchemes": {
+      "csrfToken": {
+        "description": "The CSRF token of the session, which a write sends along with the session’s cookie. `GET /auth/get-session`, outside this document, sends it in a response header of the same name.",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "type": "apiKey"
+      },
       "session": {
         "description": "The session of a signed-in account, as an `HttpOnly` cookie. Signing in, under /auth, sets it.",
         "in": "cookie",
@@ -1127,7 +1133,7 @@
             }
           }
         },
-        "security": [{ "session": [] }],
+        "security": [{ "csrfToken": [], "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
@@ -1252,7 +1258,7 @@
             }
           }
         },
-        "security": [{ "session": [] }],
+        "security": [{ "csrfToken": [], "session": [] }],
         "responses": {
           "200": {
             "description": "The account, which had agreed before: to this license, whose date stays, or to an earlier one, which this replaces.",
@@ -1445,7 +1451,7 @@
           { "$ref": "#/components/parameters/If-Match" },
           { "$ref": "#/components/parameters/If-None-Match" }
         ],
-        "security": [{ "session": [] }],
+        "security": [{ "csrfToken": [], "session": [] }],
         "responses": {
           "204": { "description": "The session has ended." },
           "401": {
@@ -1647,7 +1653,7 @@
           { "$ref": "#/components/parameters/If-Match" },
           { "$ref": "#/components/parameters/If-None-Match" }
         ],
-        "security": [{ "session": [] }],
+        "security": [{ "csrfToken": [], "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
@@ -1773,7 +1779,7 @@
           { "$ref": "#/components/parameters/If-Match" },
           { "$ref": "#/components/parameters/If-None-Match" }
         ],
-        "security": [{ "session": [] }],
+        "security": [{ "csrfToken": [], "session": [] }],
         "responses": {
           "200": {
             "description": "The account, which was suspended already, and keeps this reason.",
@@ -1897,7 +1903,7 @@
           { "$ref": "#/components/parameters/If-Match" },
           { "$ref": "#/components/parameters/If-None-Match" }
         ],
-        "security": [{ "session": [] }],
+        "security": [{ "csrfToken": [], "session": [] }],
         "responses": {
           "200": {
             "description": "The account.",
@@ -1991,7 +1997,7 @@
             }
           }
         },
-        "security": [],
+        "security": [{}, { "csrfToken": [], "session": [] }],
         "responses": {
           "201": {
             "description": "The browser, which held no invitation, holds this one for an hour."
@@ -2171,7 +2177,7 @@
         "summary": "Make an invitation",
         "tags": ["accounts"],
         "description": "Makes an invitation for one contributor, which works once, for 14 days. Its token is in this answer only.",
-        "security": [{ "session": [] }],
+        "security": [{ "csrfToken": [], "session": [] }],
         "responses": {
           "201": {
             "description": "The invitation, with its token.",
@@ -2363,7 +2369,7 @@
           { "$ref": "#/components/parameters/If-Match" },
           { "$ref": "#/components/parameters/If-None-Match" }
         ],
-        "security": [{ "session": [] }],
+        "security": [{ "csrfToken": [], "session": [] }],
         "responses": {
           "204": { "description": "The invitation no longer works." },
           "401": {

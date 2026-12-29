@@ -26,6 +26,7 @@ import { accountsRoutes } from './accounts.ts';
 import { authRoutes } from './auth.ts';
 import { applyClosing } from './closing.ts';
 import { applyConventions, mergePatchMediaType } from './conventions.ts';
+import { applyCsrfCheck, csrfTokenHeader } from './csrf.ts';
 import {
   handleConnectionError,
   handleRoutingError,
@@ -164,11 +165,11 @@ export async function buildApp(options: AppOptions): Promise<App> {
   // CORS headers go on first, so a browser can read even a rejection. The
   // conventions answer OPTIONS, preflights included, from the route table.
   // Pages from those origins send the session cookie on the requests that
-  // need it, so CORS lets them (ADR 0016). Better Auth's limits answer with
-  // X-Retry-After.
+  // need it, so CORS lets them (ADR 0016), and read the CSRF token that goes
+  // with it (ADR 0028). Better Auth's limits answer with X-Retry-After.
   await app.register(cors, {
     credentials: true,
-    exposedHeaders: ['ETag', 'Retry-After', 'X-Retry-After'],
+    exposedHeaders: ['ETag', 'Retry-After', csrfTokenHeader, 'X-Retry-After'],
     origin: [...options.corsOrigins],
     preflight: false,
   });
@@ -192,6 +193,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
       ? []
       : [new URL(options.auth.baseUrl).origin]),
   ]);
+  applyCsrfCheck(app, options.auth);
   applyAccess(app, options.auth);
   // Writes take JSON alone (ADR 0016). Fastify also reads text/plain unless it's
   // told not to, and a page on another site can send that without a preflight.
