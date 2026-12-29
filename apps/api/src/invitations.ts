@@ -24,7 +24,7 @@ import {
   problemResponses,
   sendNoContent,
 } from './openapi.ts';
-import { sendProblem } from './problems.ts';
+import { ProblemError, sendProblem } from './problems.ts';
 
 /** How long an invitation works, in milliseconds: 14 days (ADR 0016). */
 const invitationLifetime = 1_209_600_000;
@@ -302,26 +302,28 @@ export function invitationRoutes(
       },
     },
     async (request, reply) => {
-      const revoked = await database
-        .updateTable('invitation')
-        .set({ revokedAt: new Date() })
-        .where(
-          'id',
-          'in',
-          database
-            .selectFrom('usableInvitation')
-            .select('id')
-            .where('id', '=', request.params.id),
-        )
-        .returning('id')
-        .executeTakeFirst();
-      return revoked === undefined
-        ? await sendProblem(
-            reply,
+      const { id } = request.params;
+      await database.transaction().execute(async (transaction) => {
+        // Locks the invitation behind the view.
+        const usable = await transaction
+          .selectFrom('usableInvitation')
+          .select('id')
+          .where('id', '=', id)
+          .forUpdate()
+          .executeTakeFirst();
+        if (usable === undefined) {
+          throw new ProblemError(
             'not_found',
             'No usable invitation has that id.',
-          )
-        : await sendNoContent(reply);
+          );
+        }
+        await transaction
+          .updateTable('invitation')
+          .set({ revokedAt: new Date() })
+          .where('id', '=', id)
+          .execute();
+      });
+      return await sendNoContent(reply);
     },
   );
 }

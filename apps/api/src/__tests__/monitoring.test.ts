@@ -1,3 +1,4 @@
+import type { ProblemCode } from '@dubbddb/contracts';
 import { HttpStatus } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
@@ -18,6 +19,7 @@ import {
   hasIntegration,
   keepReports,
 } from '../lib/monitoring/testing.ts';
+import { ProblemError } from '../problems.ts';
 import { buildAppWithAccounts } from '../testing/accounts.ts';
 
 const database = createDatabase(inject('databaseUrl'));
@@ -29,6 +31,8 @@ const kept = keepReports();
  * own, so a test finds its own reports.
  */
 const failures: readonly {
+  /** The problem to throw, rather than an error of no particular kind. */
+  readonly code?: ProblemCode;
   readonly message: string;
   readonly path: string;
   readonly status?: number;
@@ -39,6 +43,11 @@ const failures: readonly {
     message: 'Refused on purpose.',
     path: '/v1/refused',
     status: HttpStatus.BAD_REQUEST,
+  },
+  {
+    code: 'not_found',
+    message: 'Refused as a problem.',
+    path: '/v1/refused-as-a-problem',
   },
   { message: 'Broken after a refusal.', path: '/v1/broken-after-a-refusal' },
   { message: 'Broken after a request.', path: '/v1/broken-after-a-request' },
@@ -52,11 +61,11 @@ afterAll(async () => {
 
 /**
  * Adds a route at `path`, which takes a `name`, that fails with `message`,
- * answering with `status`.
+ * answering with `code`'s problem or with `status`.
  */
 function addFailingRoute(
   server: App,
-  { message, path, status }: (typeof failures)[number],
+  { code, message, path, status }: (typeof failures)[number],
 ): void {
   server.get(
     path,
@@ -65,6 +74,9 @@ function addFailingRoute(
       schema: { querystring: z.strictObject({ name: z.string().optional() }) },
     },
     () => {
+      if (code !== undefined) {
+        throw new ProblemError(code, message);
+      }
       throw Object.assign(
         new Error(message),
         status === undefined ? {} : { statusCode: status },
@@ -156,13 +168,16 @@ describe('error reports', () => {
   });
 
   it('leave out an error the API answers with a 4xx', async () => {
-    const response = await fetch(`${url}/v1/refused`);
-    expect(response.status).toBe(HttpStatus.BAD_REQUEST);
+    const refused = await fetch(`${url}/v1/refused`);
+    expect(refused.status).toBe(HttpStatus.BAD_REQUEST);
+    const problem = await fetch(`${url}/v1/refused-as-a-problem`);
+    expect(problem.status).toBe(HttpStatus.NOT_FOUND);
     // Errors are reported in the order they happen, so once a later error's
-    // report arrives, the refusal's would have too.
+    // report arrives, the refusals' would have too.
     await fetch(`${url}/v1/broken-after-a-refusal`);
     await arrivedReportsOf('Broken after a refusal.');
     await expect(reportsOf('Refused on purpose.')).resolves.toStrictEqual([]);
+    await expect(reportsOf('Refused as a problem.')).resolves.toStrictEqual([]);
   });
 
   it('report an error sent on purpose', async () => {

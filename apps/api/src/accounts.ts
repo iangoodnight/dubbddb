@@ -8,7 +8,7 @@ import {
   suspensionSchema,
 } from '@dubbddb/contracts';
 import type { Database, Kysely } from '@dubbddb/db';
-import type { FastifyReply } from 'fastify';
+import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import { accountOf } from './access.ts';
@@ -16,7 +16,7 @@ import type { App } from './app.ts';
 import { hasPermission, rankOf } from './lib/auth/access.ts';
 import { pagedList } from './lists.ts';
 import { jsonResponse, problemResponse, problemResponses } from './openapi.ts';
-import { sendProblem } from './problems.ts';
+import { ProblemError } from './problems.ts';
 
 /**
  * The roles a moderator may grant and take away: whether an account's edits
@@ -113,31 +113,28 @@ export function accountsRoutes(
         tags: ['accounts'],
       },
     },
-    async (request, reply) => {
-      const target = await targetOf(database, reply, request.params.id);
-      if (target === undefined) {
-        return await reply;
-      }
-      const { role } = request.body;
-      const isModerated =
-        moderatedRoles.has(role) && moderatedRoles.has(target.role);
-      if (
-        !isModerated &&
-        !hasPermission(accountOf(request).role, { account: ['grant-any'] })
-      ) {
-        return await sendProblem(
-          reply,
-          'forbidden',
-          'Only an admin grants or takes away moderator and admin.',
-        );
-      }
-      await database
-        .updateTable('user')
-        .set({ role, updatedAt: new Date() })
-        .where('id', '=', target.id)
-        .execute();
-      return { ...target, role };
-    },
+    async (request) =>
+      await database.transaction().execute(async (transaction) => {
+        const target = await targetOf(transaction, request, request.params.id);
+        const { role } = request.body;
+        const isModerated =
+          moderatedRoles.has(role) && moderatedRoles.has(target.role);
+        if (
+          !isModerated &&
+          !hasPermission(accountOf(request).role, { account: ['grant-any'] })
+        ) {
+          throw new ProblemError(
+            'forbidden',
+            'Only an admin grants or takes away moderator and admin.',
+          );
+        }
+        await transaction
+          .updateTable('user')
+          .set({ role, updatedAt: new Date() })
+          .where('id', '=', target.id)
+          .execute();
+        return { ...target, role };
+      }),
   );
 
   app.put(
@@ -167,25 +164,29 @@ export function accountsRoutes(
       },
     },
     async (request, reply) => {
-      const target = await targetOf(database, reply, request.params.id);
-      if (target === undefined) {
-        return await reply;
-      }
-      await database.transaction().execute(async (transaction) => {
-        await transaction
-          .updateTable('user')
-          .set({
-            banned: true,
-            banReason: request.body.reason,
-            updatedAt: new Date(),
-          })
-          .where('id', '=', target.id)
-          .execute();
-        await transaction
-          .deleteFrom('session')
-          .where('userId', '=', target.id)
-          .execute();
-      });
+      const target = await database
+        .transaction()
+        .execute(async (transaction) => {
+          const account = await targetOf(
+            transaction,
+            request,
+            request.params.id,
+          );
+          await transaction
+            .updateTable('user')
+            .set({
+              banned: true,
+              banReason: request.body.reason,
+              updatedAt: new Date(),
+            })
+            .where('id', '=', account.id)
+            .execute();
+          await transaction
+            .deleteFrom('session')
+            .where('userId', '=', account.id)
+            .execute();
+          return account;
+        });
       // A suspension is made, or its reason replaced (RFC 9110, 9.3.4).
       return await reply
         .code(target.isSuspended ? HttpStatus.OK : HttpStatus.CREATED)
@@ -213,45 +214,23 @@ export function accountsRoutes(
         tags: ['accounts'],
       },
     },
-    async (request, reply) => {
-      const target = await targetOf(database, reply, request.params.id);
-      if (target === undefined) {
-        return await reply;
-      }
-      if (!target.isSuspended) {
-        return await sendProblem(
-          reply,
-          'not_found',
-          'The account isn’t suspended.',
-        );
-      }
-      await database
-        .updateTable('user')
-        .set({ banned: false, updatedAt: new Date() })
-        .where('id', '=', target.id)
-        .execute();
-      return { ...target, isSuspended: false };
-    },
+    async (request) =>
+      await database.transaction().execute(async (transaction) => {
+        const target = await targetOf(transaction, request, request.params.id);
+        if (!target.isSuspended) {
+          throw new ProblemError('not_found', 'The account isn’t suspended.');
+        }
+        await transaction
+          .updateTable('user')
+          .set({ banned: false, updatedAt: new Date() })
+          .where('id', '=', target.id)
+          .execute();
+        return { ...target, isSuspended: false };
+      }),
   );
 }
 
-/**
- * An account as moderators see it, or `undefined` when there's none with `id`.
- */
-async function readSummary(
-  database: Kysely<Database>,
-  id: string,
-): Promise<AccountSummary | undefined> {
-  const row = await database
-    .selectFrom('user')
-    .select(['banned', 'createdAt', 'id', 'publicName', 'role'])
-    .where('id', '=', id)
-    .executeTakeFirst();
-  return row === undefined
-    ? undefined
-    : summaryOf({ ...row, publicName: row.publicName ?? undefined });
-}
-
+/** An account as moderators see it, from its row. */
 function summaryOf(row: {
   readonly banned: boolean;
   readonly createdAt: Date;
@@ -271,29 +250,29 @@ function summaryOf(row: {
 /**
  * The account a moderator's request acts on, once the request may act on it: it
  * exists, it isn't the moderator's own, and its role is below the moderator's.
- * Otherwise sends the problem and returns `undefined`.
+ * Otherwise throws the problem. The account stays locked until `transaction`
+ * ends, so all of this is still true when the request acts.
  */
 async function targetOf(
-  database: Kysely<Database>,
-  reply: FastifyReply,
+  transaction: Kysely<Database>,
+  request: FastifyRequest,
   id: string,
-): Promise<AccountSummary | undefined> {
-  const actor = accountOf(reply.request);
-  const target = await readSummary(database, id);
-  if (target === undefined) {
-    await sendProblem(reply, 'not_found', 'No account has that id.');
-    return undefined;
+): Promise<AccountSummary> {
+  const actor = accountOf(request);
+  const row = await transaction
+    .selectFrom('user')
+    .select(['banned', 'createdAt', 'id', 'publicName', 'role'])
+    .where('id', '=', id)
+    .forUpdate()
+    .executeTakeFirst();
+  if (row === undefined) {
+    throw new ProblemError('not_found', 'No account has that id.');
   }
-  if (
-    target.id === actor.accountId ||
-    rankOf(target.role) >= rankOf(actor.role)
-  ) {
-    await sendProblem(
-      reply,
+  if (row.id === actor.accountId || rankOf(row.role) >= rankOf(actor.role)) {
+    throw new ProblemError(
       'forbidden',
       'An account acts only on accounts whose role is below its own.',
     );
-    return undefined;
   }
-  return target;
+  return summaryOf({ ...row, publicName: row.publicName ?? undefined });
 }

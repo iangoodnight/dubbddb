@@ -14,13 +14,21 @@ declare module 'vitest' {
     readonly graphConnection: GraphConnection;
     /** Where the tests' Mailpit takes mail, and where its API reads it. */
     readonly mailpit: Pick<StartedMailpit, 'smtp' | 'url'>;
+    /**
+     * A second migrated database, for writes.test.ts alone. It watches the
+     * database's locks, so no other file may write there meanwhile.
+     */
+    readonly quietDatabaseUrl: string;
   }
 }
 
+/** The name of the database that one test file has to itself. */
+const quietDatabaseName = 'quiet';
+
 /**
  * Starts one Postgres, one Neo4j, and one Mailpit container for the whole test
- * run, migrates Postgres, warms Neo4j up with a first query, and stops them all
- * afterward.
+ * run, migrates Postgres's two databases, warms Neo4j up with a first query,
+ * and stops them all afterward.
  */
 export default async function setup(
   project: TestProject,
@@ -31,7 +39,14 @@ export default async function setup(
     startMailpit(),
   ]);
   const databaseUrl = postgres.getConnectionUri();
-  await migrate(databaseUrl);
+  const quietDatabaseUrl = new URL(databaseUrl);
+  quietDatabaseUrl.pathname = `/${quietDatabaseName}`;
+  await postgres.exec([
+    'createdb',
+    `--username=${postgres.getUsername()}`,
+    quietDatabaseName,
+  ]);
+  await Promise.all([migrate(databaseUrl), migrate(quietDatabaseUrl.href)]);
   const graphConnection = {
     password: neo4j.getPassword(),
     url: neo4j.getBoltUri(),
@@ -42,6 +57,7 @@ export default async function setup(
   project.provide('databaseUrl', databaseUrl);
   project.provide('graphConnection', graphConnection);
   project.provide('mailpit', { smtp: mailpit.smtp, url: mailpit.url });
+  project.provide('quietDatabaseUrl', quietDatabaseUrl.href);
   return async () => {
     await Promise.all([postgres.stop(), neo4j.stop(), mailpit.stop()]);
   };
