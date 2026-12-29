@@ -2,7 +2,7 @@ import type { Database, Kysely } from '@dubbddb/db';
 import type { Driver } from '@dubbddb/graph';
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import type { App } from '../app.ts';
+import type { App, AppOptions } from '../app.ts';
 import { buildApp } from '../app.ts';
 import { createInvitation, invitationStore } from '../invitations.ts';
 import type { Role } from '../lib/auth/access.ts';
@@ -47,14 +47,16 @@ export async function buildAppWithAccounts({
   database,
   graph,
   healthCheckTimeout,
+  rateLimit,
   readers,
   ...options
-}: Partial<Omit<AuthOptions, 'database' | 'sendCode'>> & {
-  readonly database: Kysely<Database>;
-  readonly graph: Driver;
-  readonly healthCheckTimeout?: number;
-  readonly readers?: ReaderOptions;
-}): Promise<AppWithAccounts> {
+}: Partial<Omit<AuthOptions, 'database' | 'sendCode'>> &
+  Pick<AppOptions, 'rateLimit'> & {
+    readonly database: Kysely<Database>;
+    readonly graph: Driver;
+    readonly healthCheckTimeout?: number;
+    readonly readers?: ReaderOptions;
+  }): Promise<AppWithAccounts> {
   const codes: CodeMessage[] = [];
   const auth = createAuth({
     baseUrl: 'http://localhost:3000',
@@ -76,6 +78,7 @@ export async function buildAppWithAccounts({
     database,
     graph,
     ...(healthCheckTimeout !== undefined && { healthCheckTimeout }),
+    ...(rateLimit !== undefined && { rateLimit }),
     ...(readers !== undefined && { readers }),
     version: '0.0.0',
   });

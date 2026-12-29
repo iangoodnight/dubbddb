@@ -50,19 +50,26 @@ export async function checkAccessibility(page: Page): Promise<void> {
 
 /**
  * Playwright's test, with the web app's messages in the test's locale, and a
- * page that fails the test if it throws or logs an error, or if axe finds an
- * accessibility violation on it when the test ends.
+ * page that fails the test if it throws or logs an error that the test doesn't
+ * expect, or if axe finds an accessibility violation on it when the test ends.
  */
-export const test = base.extend<{ messages: typeof english }>({
+export const test = base.extend<{
+  expectedErrors: readonly string[];
+  messages: typeof english;
+}>({
+  // Text from each error that the test expects its page to throw or log, in
+  // order: none, unless the test sets it with `test.use`.
+  expectedErrors: [[], { option: true }],
   // The messages in the test's locale, to find text by.
   messages: async ({ locale }, use) => {
     await use(locale === 'en-XA' ? pseudo : english);
   },
-  // Fails a test whose page throws or logs an error, as a hydration mismatch
-  // or a graph that can't draw would. A page's own error status, such as a
-  // 404 that the test expects, is checked by the test instead. Then checks the
-  // page as the test left it for accessibility.
-  page: async ({ page }, use) => {
+  // Fails a test whose page throws or logs an error that it doesn't expect, as
+  // a hydration mismatch or a graph that can't draw would, or doesn't log one
+  // that it does. A page's own error status, such as a 404 that the test
+  // expects, is checked by the test instead. Then checks the page as the test
+  // left it for accessibility.
+  page: async ({ expectedErrors, page }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => {
       errors.push(error.message);
@@ -76,7 +83,9 @@ export const test = base.extend<{ messages: typeof english }>({
       }
     });
     await use(page);
-    expect(errors).toStrictEqual([]);
+    expect(errors).toStrictEqual(
+      expectedErrors.map((text) => expect.stringContaining(text)),
+    );
     await checkAccessibility(page);
   },
 });

@@ -98,7 +98,7 @@ export function applyAccess(app: App, auth: Auth | undefined): void {
 export function applyOriginCheck(app: App, origins: readonly string[]): void {
   const allowed: ReadonlySet<string> = new Set(origins);
   app.addHook('onRequest', async (request, reply) => {
-    if (safeMethods.has(request.method)) {
+    if (!isWrite(request.method)) {
       return undefined;
     }
     const { origin } = request.headers;
@@ -134,6 +134,11 @@ export function headersOf(request: FastifyRequest): Headers {
     }
   }
   return headers;
+}
+
+/** Whether requests with `method`, in either case, may change something. */
+export function isWrite(method: string): boolean {
+  return !safeMethods.has(method.toUpperCase());
 }
 
 /** Whether a route that declares `access` needs a signed-in account. */
