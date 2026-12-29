@@ -7,7 +7,7 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import { cookieChallenge, requiresSession } from './access.ts';
+import { cookieChallenge, isWrite, requiresSession } from './access.ts';
 import type { App } from './app.ts';
 import { mergePatchMediaType } from './conventions.ts';
 import { problemMediaType, retryAfterSeconds } from './problems.ts';
@@ -31,6 +31,34 @@ const tags = [
 
 /** What the document calls the session cookie, its one security scheme. */
 const sessionScheme = 'session';
+
+/** An `ETag`, for the examples of the headers that carry one. */
+const exampleTag = '"47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"';
+
+/**
+ * The headers that set a write's conditions, which the document defines once
+ * each (RFC 9110, section 13.1).
+ */
+const conditions = [
+  {
+    description:
+      'Makes the write go ahead only if the resource still has one of these tags, each an `ETag` that a `GET` of this path sent, or, for `*`, only if the resource exists. Otherwise the answer is `412`, and nothing changes. No tag matches on a path without a `GET`.',
+    example: exampleTag,
+    in: 'header',
+    name: 'If-Match',
+    required: false,
+    schema: { type: 'string' },
+  },
+  {
+    description:
+      'Makes the write go ahead only if the resource has none of these tags, or, for `*`, only if it doesn’t exist yet. Otherwise the answer is `412`, and nothing changes.',
+    example: '*',
+    in: 'header',
+    name: 'If-None-Match',
+    required: false,
+    schema: { type: 'string' },
+  },
+] as const;
 
 /** A header that a client acts on, and the responses that carry it. */
 interface ClientHeader {
@@ -124,11 +152,12 @@ export const problemResponses = {
  * an OpenAPI 3.1 document built from the routes' Zod schemas. What the API
  * decides for a route outside its schema comes from the route's own options:
  * the type of a PATCH's body, whether the route needs the session cookie, the
- * errors that shared code answers, and the headers that a client acts on. An
- * app without accounts has no `cookieName`, and no route that needs one. The
- * document keeps only the component schemas that operations use, and leaves the
- * schemas of responses open to new members. `app.swagger()` returns the
- * document, and `pnpm api:openapi` writes it to `openapi.json`.
+ * errors that shared code answers, the headers that a client acts on, and those
+ * that set a write's conditions. An app without accounts has no `cookieName`,
+ * and no route that needs one. The document keeps only the component schemas
+ * that operations use, and leaves the schemas of responses open to new members.
+ * `app.swagger()` returns the document, and `pnpm api:openapi` writes it to
+ * `openapi.json`.
  */
 export async function describeRoutes(
   app: App,
@@ -149,6 +178,9 @@ export async function describeRoutes(
             name,
             { description, example, schema },
           ]),
+        ),
+        parameters: Object.fromEntries(
+          conditions.map((condition) => [condition.name, condition]),
         ),
         ...(cookieName !== undefined && {
           securitySchemes: {
@@ -205,6 +237,7 @@ export async function describeRoutes(
               isLimited: config?.rateLimit !== false,
               isPatch,
               isSignedIn,
+              mayWrite: [method].flat().some((each) => isWrite(each)),
               takesBody: rest.route.schema?.body !== undefined,
             }),
             ...responsesOf(schema),
@@ -215,7 +248,9 @@ export async function describeRoutes(
     },
     transformObject: (document) => {
       const used = withoutUnusedSchemas(jsonSchemaTransformObject(document));
-      return withOpenResponses(withClientHeaders(used, headers));
+      return withOpenResponses(
+        withConditions(withClientHeaders(used, headers)),
+      );
     },
   });
 }
@@ -238,8 +273,8 @@ function clientHeaders(
     },
     {
       description:
-        'A strong tag for this body. A request that sends it back in `If-None-Match` gets `304`, without a body, for as long as the body would be the same.',
-      example: '"47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"',
+        'A strong tag for this body. For as long as the body would be the same, a `GET` that sends the tag in `If-None-Match` gets `304`, without a body, and a write to this path that sends it in `If-Match` goes ahead.',
+      example: exampleTag,
       method: 'get',
       name: 'ETag',
       schema: { type: 'string' },
@@ -321,6 +356,28 @@ function openObjectSchemas(value: unknown): unknown {
       .filter(([key]) => !isClosed || key !== 'additionalProperties')
       .map(([key, member]) => [key, openObjectSchemas(member)]),
   );
+}
+
+/**
+ * `operation` with references to the headers that set a write's conditions, after
+ * its own parameters, or `operation` as it is when it isn't an operation.
+ */
+function operationWithConditions(operation: unknown): unknown {
+  if (!isObject(operation)) {
+    return operation;
+  }
+  const parameters: readonly unknown[] = Array.isArray(operation['parameters'])
+    ? operation['parameters']
+    : [];
+  return {
+    ...operation,
+    parameters: [
+      ...parameters,
+      ...conditions.map(({ name }) => ({
+        $ref: `#/components/parameters/${name}`,
+      })),
+    ],
+  };
 }
 
 /**
@@ -418,11 +475,13 @@ function sharedErrors({
   isLimited,
   isPatch,
   isSignedIn,
+  mayWrite,
   takesBody,
 }: {
   readonly isLimited: boolean;
   readonly isPatch: boolean;
   readonly isSignedIn: boolean;
+  readonly mayWrite: boolean;
   readonly takesBody: boolean;
 }): Readonly<Record<string, ReturnType<typeof problemResponse>>> {
   return {
@@ -442,6 +501,11 @@ function sharedErrors({
     ...(isSignedIn && {
       [HttpStatus.UNAUTHORIZED]: problemResponse(
         'The route needs an account, and the request brings no session.',
+      ),
+    }),
+    ...(mayWrite && {
+      [HttpStatus.PRECONDITION_FAILED]: problemResponse(
+        '`If-Match` or `If-None-Match` is false for the resource as it is now, so nothing changed.',
       ),
     }),
     ...(takesBody && {
@@ -490,6 +554,20 @@ function withClientHeaders<Document extends DocumentWithSchemas>(
           operation,
           headers.filter((each) => (each.method ?? method) === method),
         ),
+      ),
+    ),
+  };
+}
+
+/** `document` with the headers that set a write's conditions on each write. */
+function withConditions<Document extends DocumentWithSchemas>(
+  document: Document,
+): Document {
+  return {
+    ...document,
+    paths: mapMembers(document.paths, (pathItem) =>
+      mapMembers(pathItem, (operation, method) =>
+        isWrite(method) ? operationWithConditions(operation) : operation,
       ),
     ),
   };
