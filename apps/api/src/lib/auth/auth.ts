@@ -43,6 +43,9 @@ const invitationCookieLifetime = 3_600;
 const signInLimit = { max: 3, window: requestWindow };
 const authLimit = { max: 100, window: requestWindow };
 
+/** What a sign-in to a suspended account is told. */
+const suspendedMessage = 'This account is suspended.';
+
 /** Better Auth, behind the API's own interface (ADR 0018). */
 export interface Auth {
   /**
@@ -63,7 +66,8 @@ export interface Auth {
   readonly invitationCookieName: string;
   /**
    * The account signed in on a request with `headers`, if any. It doesn't move
-   * the session's end, which Better Auth's own routes do.
+   * the session's end, which Better Auth's own routes do. A suspended account's
+   * session counts as none.
    */
   readonly signedIn: (headers: Headers) => Promise<SignedIn | undefined>;
 }
@@ -192,7 +196,7 @@ export function createAuth(options: AuthOptions): Auth {
         headers,
         query: { disableRefresh: true },
       });
-      if (signedIn === null) {
+      if (signedIn === null || (signedIn.user.banned ?? false)) {
         return undefined;
       }
       const { session, user } = signedIn;
@@ -244,6 +248,34 @@ function callbackPage(
  */
 function keyedHash(key: Buffer, value: string): string {
   return createHmac('sha256', key).update(value).digest('base64url');
+}
+
+/**
+ * Refuses the sign-in that has just made `session` if its account is suspended,
+ * and ends the session. Better Auth checks for a suspension before it writes
+ * the session, so one that commits between the two ends the account's other
+ * sessions and misses this one. Reading the account with a lock waits for a
+ * suspension that hasn't committed yet.
+ */
+async function refuseIfSuspended(
+  database: Kysely<Database>,
+  session: { readonly id: string; readonly userId: string },
+): Promise<void> {
+  const { banned } = await database
+    .selectFrom('user')
+    .select('banned')
+    .where('id', '=', session.userId)
+    .forShare()
+    .executeTakeFirstOrThrow();
+  if (!banned) {
+    return;
+  }
+  await database.deleteFrom('session').where('id', '=', session.id).execute();
+  // As the admin plugin refuses an account that was suspended before.
+  throw new APIError('FORBIDDEN', {
+    code: 'BANNED_USER',
+    message: suspendedMessage,
+  });
 }
 
 /** Better Auth's settings for `options`, with the cookie names they set. */
@@ -303,6 +335,13 @@ function settingsFor(options: AuthOptions) {
         create: {
           // eslint-disable-next-line @typescript-eslint/require-await -- Better Auth's database hooks return a promise, and this one has nothing to wait for.
           before: async (account) => ({ data: withoutTokens(account) }),
+        },
+      },
+      session: {
+        create: {
+          after: async (session) => {
+            await refuseIfSuspended(options.database, session);
+          },
         },
       },
       user: {
@@ -383,6 +422,7 @@ function settingsFor(options: AuthOptions) {
       admin({
         ac: accessControl,
         adminRoles: ['admin'],
+        bannedUserMessage: suspendedMessage,
         defaultRole: 'contributor',
         roles: rolePermissions,
       }),
