@@ -32,7 +32,7 @@ const srvx = path.join(
 const readyTimeout = 60_000;
 const readyInterval = 250;
 
-// How many random bytes the API's secret holds for a run.
+// How many random bytes each of the apps' secrets holds for a run.
 const secretBytes = 32;
 
 /**
@@ -40,8 +40,9 @@ const secretBytes = 32;
  * Testcontainers, with the migrations, the fixtures, and the graph built from
  * them, and Mailpit, where the API's email goes; the API; and the web app's
  * production build, served by srvx as in production. Each step runs the same
- * script that a developer runs. The tests read the web app's address,
- * Mailpit's, and a person's id from the environment. Returns the teardown.
+ * script that a developer runs. The tests read the web app's address, the
+ * API's, Mailpit's, and a person's id from the environment. Returns the
+ * teardown.
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const [postgres, neo4j, mailpit] = await Promise.all([
@@ -80,11 +81,20 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const [apiPort, webPort] = await freePorts(['api', 'web'].length);
     const apiUrl = `http://127.0.0.1:${String(apiPort)}`;
     const webUrl = `http://127.0.0.1:${String(webPort)}`;
+    // As in production, both apps take a reader's address from the header where
+    // Fly.io's proxy puts it, and the web server passes it along to the API with
+    // the secret (ADR 0019). A test that sends the header is a reader of its
+    // own to the rate limit, and the tests that don't are all one reader.
+    const readers = {
+      CLIENT_ADDRESS_HEADER: 'fly-client-ip',
+      READER_FORWARDING_SECRET: randomBytes(secretBytes).toString('base64'),
+    };
     processes.push(
       start('src/server.ts', {
         cwd: apiDirectory,
         env: {
           ...environment,
+          ...readers,
           API_URL: apiUrl,
           AUTH_SECRET: randomBytes(secretBytes).toString('base64'),
           CORS_ORIGINS: webUrl,
@@ -103,7 +113,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     // serves it as the web app's `start` script does in production. It logs
     // every request on standard output, which the API here doesn't, so that
     // output is dropped.
-    const webEnvironment = { ...process.env, VITE_API_URL: apiUrl };
+    const webEnvironment = {
+      ...process.env,
+      ...readers,
+      VITE_API_URL: apiUrl,
+    };
     await run(vite, { cwd: webDirectory, env: webEnvironment }, 'build');
     processes.push(
       start(
@@ -129,6 +143,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       .select('id')
       .where('name', '=', 'Wren Calloway')
       .executeTakeFirstOrThrow();
+    process.env['E2E_API_URL'] = apiUrl;
     process.env['E2E_MAILPIT_URL'] = mailpit.url;
     process.env['E2E_PERSON_ID'] = id;
     process.env['E2E_WEB_URL'] = webUrl;

@@ -27,6 +27,7 @@ describe('problemMessage', () => {
     ['invalid_request', m.problemUnexpected()],
     ['method_not_allowed', m.problemUnexpected()],
     ['not_found', m.problemNotFound()],
+    ['precondition_failed', m.problemUnexpected()],
     ['rate_limited', m.problemRateLimited()],
     ['request_timeout', m.problemUnexpected()],
     ['unavailable', m.problemUnavailable()],
@@ -36,7 +37,7 @@ describe('problemMessage', () => {
 
   it.each([
     [HttpStatus.NOT_FOUND, m.problemNotFound()],
-    [HttpStatus.PRECONDITION_FAILED, m.problemUnexpected()],
+    [HttpStatus.CONFLICT, m.problemUnexpected()],
     [HttpStatus.TOO_MANY_REQUESTS, m.problemRateLimited()],
     [HttpStatus.BAD_GATEWAY, m.problemUnexpected()],
     [HttpStatus.SERVICE_UNAVAILABLE, m.problemUnavailable()],
@@ -64,6 +65,7 @@ describe('isUnexpected', () => {
     ['invalid_request', true],
     ['method_not_allowed', true],
     ['not_found', false],
+    ['precondition_failed', true],
     ['rate_limited', false],
     ['request_timeout', true],
     ['unavailable', true],
@@ -73,7 +75,7 @@ describe('isUnexpected', () => {
 
   it.each([
     [HttpStatus.NOT_FOUND, false],
-    [HttpStatus.PRECONDITION_FAILED, true],
+    [HttpStatus.CONFLICT, true],
     [HttpStatus.TOO_MANY_REQUESTS, false],
     [HttpStatus.BAD_GATEWAY, true],
     [HttpStatus.SERVICE_UNAVAILABLE, true],

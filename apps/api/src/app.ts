@@ -24,6 +24,7 @@ import { applyAccess, applyOriginCheck } from './access.ts';
 import { accountRoutes } from './account.ts';
 import { accountsRoutes } from './accounts.ts';
 import { authRoutes } from './auth.ts';
+import { applyClosing } from './closing.ts';
 import { applyConventions, mergePatchMediaType } from './conventions.ts';
 import {
   handleConnectionError,
@@ -65,6 +66,12 @@ export interface AppOptions {
   /** Origins whose pages may call the API. */
   readonly corsOrigins: readonly string[];
   readonly database: Kysely<Database>;
+  /**
+   * How long requests in flight have to finish once the app starts to close, in
+   * milliseconds, before their connections are closed. There's no limit when
+   * it's left out, as in tests.
+   */
+  readonly finishWithin?: number;
   readonly graph: Driver;
   /** How long each database has to answer `GET /health`, in milliseconds. */
   readonly healthCheckTimeout?: number;
@@ -144,8 +151,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
     logger:
       options.logLevel === undefined ? false : { level: options.logLevel },
     // A request that comes on an open connection while the API shuts down gets
-    // its usual answer, and then the connection closes. server.ts closes the
-    // databases only once the last answer is out.
+    // its usual answer, and then the connection closes (closing.ts). server.ts
+    // closes the databases only after the app.
     return503OnClosing: false,
     // Any id that Node lets in, so that its route's schema refuses a long one
     // as it does any other that isn't a UUID, not the router with a 414.
@@ -172,6 +179,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
       return payload;
     });
   }
+  applyClosing(app, options.finishWithin);
   applyLoadShedding(app, options.shedLoadAfter);
   const readers = options.readers ?? {};
   await app.register(rateLimit, {
