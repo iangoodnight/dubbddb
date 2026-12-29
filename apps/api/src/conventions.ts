@@ -4,6 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import type { App } from './app.ts';
+import { entityTagOf, isNotModified } from './preconditions.ts';
 import { sendProblem } from './problems.ts';
 
 declare module 'fastify' {
@@ -232,8 +233,8 @@ async function applyEntityTag(
   reply: FastifyReply,
   payload: Buffer | string,
 ): Promise<void> {
-  const tag = await hashOf(payload);
-  reply.header('etag', `"${tag}"`);
+  const tag = await entityTagOf(payload);
+  reply.header('etag', tag);
   if (isNotModified(request.headers['if-none-match'], tag)) {
     // A 304 keeps the 200's validators and caching headers. Node sends no body
     // with it, and the Content-Length Fastify sets is the 200's, as RFC 9110
@@ -276,39 +277,6 @@ function cacheControlOf(request: FastifyRequest, reply: FastifyReply): string {
       ? request.routeOptions.config.cacheControl
       : undefined;
   return routePolicy ?? 'no-store';
-}
-
-/**
- * The SHA-256 of a body, in base64url. WebCrypto hashes off the event loop, so
- * a large body doesn't hold up other requests.
- */
-async function hashOf(payload: Buffer | string): Promise<string> {
-  const bytes =
-    typeof payload === 'string'
-      ? new TextEncoder().encode(payload)
-      : new Uint8Array(payload);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Buffer.from(digest).toString('base64url');
-}
-
-/**
- * Whether an If-None-Match header names the opaque tag `tag`, so the client's
- * copy is current. RFC 9110 compares weakly here, so `W/"x"` matches `"x"`, and
- * `*` matches any current representation.
- */
-function isNotModified(header: string | undefined, tag: string): boolean {
-  if (header === undefined) {
-    return false;
-  }
-  if (header.trim() === '*') {
-    return true;
-  }
-  for (const { groups } of header.matchAll(/(?:W\/)?"(?<candidate>[^"]*)"/gv)) {
-    if (groups?.['candidate'] === tag) {
-      return true;
-    }
-  }
-  return false;
 }
 
 /**

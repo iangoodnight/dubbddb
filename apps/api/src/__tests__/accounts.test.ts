@@ -282,6 +282,21 @@ describe('invitations', () => {
     expect(held.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
   });
 
+  it('are listed newest first', async () => {
+    const { cookie } = await accounts.signIn({ role: 'moderator' });
+    const request = { method: 'POST', url: '/v1/invitations' };
+    const older = await send(cookie, request);
+    const newer = await send(cookie, request);
+    const made = [newer, older].map(
+      (response) => response.json<{ id: string }>().id,
+    );
+    const listed = await readPages<{ id: string }>(cookie, '/v1/invitations');
+    // Other tests make invitations meanwhile, which can repeat one across two
+    // pages.
+    const ids = new Set(listed.map(({ id }) => id));
+    expect([...ids].filter((id) => made.includes(id))).toStrictEqual(made);
+  });
+
   it('are held by a browser once, then replaced', async () => {
     const moderator = await accounts.signIn({ role: 'moderator' });
     const makeOne = async (): Promise<string> => {
@@ -430,6 +445,22 @@ describe('suspensions', () => {
     expect(restored.json()).toMatchObject({ isSuspended: false });
     const again = await send(moderator.cookie, { method: 'DELETE', url });
     expect(again.statusCode).toBe(HttpStatus.NOT_FOUND);
+  });
+
+  it('let in no session that the account still has', async () => {
+    const { accountId, cookie } = await accounts.signIn();
+    // Suspended by hand, since the route would end the session.
+    await database
+      .updateTable('user')
+      .set({ banned: true })
+      .where('id', '=', accountId)
+      .execute();
+    const refused = await send(cookie, { method: 'GET', url: '/v1/account' });
+    expect(refused.statusCode).toBe(HttpStatus.UNAUTHORIZED);
+    expect(refused.json<Problem>().code).toBe('unauthenticated');
+    expect(refused.headers['www-authenticate']).toContain(
+      accounts.auth.cookieName,
+    );
   });
 
   it('reach only accounts below the moderator’s role', async () => {

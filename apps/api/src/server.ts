@@ -24,8 +24,15 @@ import {
 import { closeOnExit } from './lib/shutdown/shutdown.ts';
 import { sendCodesBy } from './sign-in-mail.ts';
 
-/** How long the API waits for requests in flight before it exits anyway. */
+/** How long the API may take to close before it exits anyway. */
 const closeWithin = 10_000;
+
+/**
+ * How long requests in flight have to finish once the API starts to close. The
+ * rest of `closeWithin` is for the databases, and for Sentry, which may take
+ * two seconds to send its last reports.
+ */
+const finishWithin = 7_000;
 
 /**
  * How long the event loop may go without catching up before the API sheds load.
@@ -78,6 +85,7 @@ async function start(settings: Settings): Promise<void> {
     commit: settings.commit,
     corsOrigins: settings.corsOrigins,
     database,
+    finishWithin,
     graph,
     logLevel: settings.logLevel,
     noindex: settings.noindex,

@@ -8,6 +8,7 @@ import { m } from './paraglide/messages.js';
  * the web app could cause share the message for an unexpected error.
  */
 const problemMessages = {
+  content_too_large: m.problemUnexpected,
   forbidden: m.problemUnexpected,
   internal_error: m.problemUnexpected,
   invalid_body: m.problemUnexpected,
@@ -15,6 +16,7 @@ const problemMessages = {
   invalid_request: m.problemUnexpected,
   method_not_allowed: m.problemUnexpected,
   not_found: m.problemNotFound,
+  precondition_failed: m.problemUnexpected,
   public_name_taken: m.problemUnexpected,
   rate_limited: m.problemRateLimited,
   unauthenticated: m.problemUnexpected,

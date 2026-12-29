@@ -16,7 +16,13 @@ import {
   failWithProblem,
   requests,
 } from '../../testing/api-mock.ts';
-import { ids, newerProblem, problemFor, wren } from '../../testing/fixtures.ts';
+import {
+  ids,
+  newerProblem,
+  newerValue,
+  problemFor,
+  wren,
+} from '../../testing/fixtures.ts';
 import { ApiError, getFromApi } from '../api-client.ts';
 
 // Outside Start, the server's request isn't there to read, so each test says
@@ -77,6 +83,8 @@ describe('ApiError', () => {
     [HttpStatus.FORBIDDEN, 'forbidden'],
     [HttpStatus.NOT_FOUND, 'not_found'],
     [HttpStatus.METHOD_NOT_ALLOWED, 'method_not_allowed'],
+    [HttpStatus.PRECONDITION_FAILED, 'precondition_failed'],
+    [HttpStatus.CONTENT_TOO_LARGE, 'content_too_large'],
     [HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'unsupported_media_type'],
     [HttpStatus.TOO_MANY_REQUESTS, 'rate_limited'],
     [HttpStatus.SERVICE_UNAVAILABLE, 'unavailable'],
@@ -87,12 +95,10 @@ describe('ApiError', () => {
     },
   );
 
-  // The codes for 409 and 422 each name one problem, and none is for 412 or
-  // 502.
+  // The codes for 409 and 422 each name one problem, and none is for 502.
   it.each([
     [HttpStatus.BAD_REQUEST, 'invalid_request'],
     [HttpStatus.CONFLICT, 'invalid_request'],
-    [HttpStatus.PRECONDITION_FAILED, 'invalid_request'],
     [HttpStatus.UNPROCESSABLE_CONTENT, 'invalid_request'],
     [HttpStatus.INTERNAL_SERVER_ERROR, 'internal_error'],
     [HttpStatus.BAD_GATEWAY, 'internal_error'],
@@ -129,7 +135,7 @@ describe('getFromApi', () => {
   });
 
   it("throws a problem as the API sent it, for a code and a status it doesn't know", async () => {
-    const problem = newerProblem(HttpStatus.PRECONDITION_FAILED);
+    const problem = newerProblem(HttpStatus.BAD_GATEWAY);
     failWithProblem(problem);
     const error = await caught(
       getFromApi(`/v1/people/${ids.mika}`, personSchema),
@@ -138,11 +144,22 @@ describe('getFromApi', () => {
     expect(error).toHaveProperty('problem', problem);
   });
 
-  it("rejects a body that doesn't match its schema", async () => {
-    answerWith({ ...wren, name: '' });
+  it("reads an enum's value that it doesn't know as undefined", async () => {
+    const alias = { language: 'en', name: 'Birdie' };
+    answerWith({ ...wren, aliases: [{ ...alias, kind: newerValue }] });
     await expect(
       getFromApi(`/v1/people/${ids.wren}`, personSchema),
-    ).rejects.toThrow('Too small');
+    ).resolves.toStrictEqual({
+      ...wren,
+      aliases: [{ ...alias, kind: undefined }],
+    });
+  });
+
+  it("rejects a body that doesn't match its schema", async () => {
+    answerWith({ ...wren, id: 'wren' });
+    await expect(
+      getFromApi(`/v1/people/${ids.wren}`, personSchema),
+    ).rejects.toThrow('Invalid UUID');
   });
 
   it('passes along the reader a page renders for, with the secret', async () => {

@@ -1,14 +1,13 @@
-import type { Neighborhood } from '@dubbddb/contracts';
-
 import type {
   DrawingEdge,
   DrawingNode,
 } from '../../../lib/graph-drawing/graph.ts';
+import type { KnownNode, ReceivedNeighborhood } from '../api/person.ts';
 
 /** What a node of the neighborhood is. */
 export type NodeKind = NodeAttributes['kind'];
 
-type NodeAttributes = Neighborhood['nodes'][number]['attributes'];
+type NodeAttributes = KnownNode['attributes'];
 
 /**
  * The color of each kind of node: step 9 of a Radix color scale, which reads
@@ -39,7 +38,7 @@ const nodeSizes = {
  * every person but the one in the center can be clicked, to open their page.
  */
 export function drawNeighborhood(
-  neighborhood: Neighborhood,
+  neighborhood: ReceivedNeighborhood,
   personId: string,
 ): {
   readonly edges: readonly DrawingEdge[];

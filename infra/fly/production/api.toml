@@ -5,9 +5,9 @@
 # covers setting it up (ADR 0019).
 app = 'dubbddb-production-api'
 primary_region = 'iad'
-# On SIGINT, the API finishes the requests in flight within 10 seconds
-# (apps/api/src/server.ts), and the worker finishes its job. Fly kills a
-# process 5 seconds after the signal unless told to wait longer.
+# On SIGINT, the API finishes the requests in flight and closes, all within
+# 10 seconds (apps/api/src/server.ts), and the worker finishes its job. Fly
+# kills a process 5 seconds after the signal unless told to wait longer.
 kill_timeout = '15s'
 
 [deploy]
