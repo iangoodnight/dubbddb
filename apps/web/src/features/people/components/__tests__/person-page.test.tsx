@@ -79,6 +79,35 @@ describe('the person page', () => {
     expect(within(table).getByText('Original')).toHaveAttribute('lang', 'ja');
   });
 
+  it("shows Other for a role that it doesn't know", async () => {
+    const credit = {
+      attributes: { kind: 'credit', role: undefined },
+      key: ids.adaAsJuniper,
+    } as const;
+    const newer = {
+      ...wrenNeighborhood,
+      nodes: wrenNeighborhood.nodes.map((node) =>
+        node.key === credit.key ? credit : node,
+      ),
+    };
+    renderPage(<PersonPage neighborhood={newer} person={wren} />);
+    const row = await screen.findByRole('row', { name: /^Ada Lindqvist/v });
+    expect(
+      within(row).getByRole('cell', { name: m.roleOther() }),
+    ).toBeInTheDocument();
+  });
+
+  it("lists a name of a kind that it doesn't know", async () => {
+    const alias = { kind: undefined, language: 'en', name: 'Birdie' };
+    renderPage(
+      <PersonPage
+        neighborhood={wrenNeighborhood}
+        person={{ ...wren, aliases: [alias] }}
+      />,
+    );
+    await expect(screen.findByText('Birdie')).resolves.toBeInTheDocument();
+  });
+
   it('says when a production credits the person under another name', async () => {
     renderPage(<PersonPage neighborhood={wrenNeighborhood} person={wren} />);
     await expect(

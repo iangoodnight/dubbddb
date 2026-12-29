@@ -4,6 +4,8 @@ import type { JsonBodyType } from 'msw';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
+import type { ReceivedProblem } from '../lib/api-client.ts';
+
 import { ids, problemFor, wren, wrenNeighborhood } from './fixtures.ts';
 
 /** The address that vitest.config.ts gives the web app for the API. */
@@ -32,11 +34,12 @@ export const api = setupServer(
 );
 
 /**
- * Makes every request to the mock API answer with `body` and the status `OK`.
+ * Makes every request to the mock API, or each one for `path`, answer with
+ * `body` and the status `OK`.
  */
-export function answerWith(body: JsonBodyType): void {
+export function answerWith(body: JsonBodyType, path = '/*'): void {
   api.use(
-    http.get(`${apiUrl}/*`, ({ request }) => {
+    http.get(`${apiUrl}${path}`, ({ request }) => {
       requests.push(request.url);
       return HttpResponse.json(body, { status: HttpStatus.OK });
     }),
@@ -49,6 +52,12 @@ export function answerWith(body: JsonBodyType): void {
  */
 export function failWith(code: ProblemCode): Problem {
   const problem = problemFor(code);
+  failWithProblem(problem);
+  return problem;
+}
+
+/** Makes every request to the mock API fail with `problem`. */
+export function failWithProblem(problem: ReceivedProblem): void {
   api.use(
     http.get(`${apiUrl}/*`, ({ request }) => {
       requests.push(request.url);
@@ -58,5 +67,4 @@ export function failWith(code: ProblemCode): Problem {
       });
     }),
   );
-  return problem;
 }

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { App, AppOptions } from '../app.ts';
 import { buildApp } from '../app.ts';
 import { problemResponses } from '../openapi.ts';
+import { ProblemError } from '../problems.ts';
 import { overload } from '../testing/support.ts';
 
 const database = createDatabase(inject('databaseUrl'));
@@ -162,6 +163,31 @@ describe('problem details', () => {
     });
   });
 
+  it('answer a body over the size limit, and name the limit', async () => {
+    await withApp(
+      (app) => {
+        app.post(
+          '/v1/things',
+          {
+            bodyLimit: 16,
+            config: { access: 'public' },
+            schema: { body: z.strictObject({ name: z.string() }) },
+          },
+          () => ({}),
+        );
+      },
+      async (app) => {
+        const response = await sendThing(app, '{"name":"A long name"}');
+        expect(response.statusCode).toBe(HttpStatus.CONTENT_TOO_LARGE);
+        expect(problemSchema.parse(response.json())).toMatchObject({
+          code: 'content_too_large',
+          detail: 'The body is over the limit of 16 bytes.',
+          type: '/problems/content-too-large',
+        });
+      },
+    );
+  });
+
   it('answer a request without the body its route takes', async () => {
     await withApp(addThings, async (app) => {
       const response = await app.inject({ method: 'POST', url: '/v1/things' });
@@ -205,6 +231,31 @@ describe('problem details', () => {
         );
         expect(failed.statusCode).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
         expect(problemSchema.parse(failed.json()).code).toBe('internal_error');
+      },
+    );
+  });
+
+  it('answer a request with the problem that its route throws', async () => {
+    await withApp(
+      (app) => {
+        app.get(
+          '/v1/things/:id',
+          { config: { access: 'public', cacheControl: 'no-store' } },
+          () => {
+            throw new ProblemError('not_found', 'No thing has that id.');
+          },
+        );
+      },
+      async (app) => {
+        const response = await app.inject({
+          method: 'GET',
+          url: `/v1/things/${randomUUID()}`,
+        });
+        expect(response.statusCode).toBe(HttpStatus.NOT_FOUND);
+        expect(problemSchema.parse(response.json())).toMatchObject({
+          code: 'not_found',
+          detail: 'No thing has that id.',
+        });
       },
     );
   });
@@ -272,7 +323,7 @@ describe('problem details', () => {
           status: HttpStatus.SERVICE_UNAVAILABLE,
         });
       },
-      { loadShedding: overload },
+      { shedLoadAfter: overload },
     );
   });
 });

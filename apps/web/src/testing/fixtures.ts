@@ -1,10 +1,13 @@
 import type {
+  HttpStatus,
   Neighborhood,
   Person,
   Problem,
   ProblemCode,
 } from '@dubbddb/contracts';
 import { problemTypes } from '@dubbddb/contracts';
+
+import type { ReceivedProblem } from '../lib/api-client.ts';
 
 // Fictional people, characters, and works, as in the catalog's own fixtures.
 // Wren voiced Juniper and Kestrel. Ada and Mika voiced Juniper too, in other
@@ -39,6 +42,15 @@ export const wren: Person = {
 
 type Edge = Neighborhood['edges'][number];
 
+/** An edge of the kind `kind`, from `source` to `target`. */
+export function edge(
+  source: string,
+  kind: Edge['attributes']['kind'],
+  target: string,
+): Edge {
+  return { attributes: { kind }, key: `${source}:${kind}`, source, target };
+}
+
 function credit(
   id: string,
   {
@@ -52,14 +64,6 @@ function credit(
     edge(id, 'by', person),
     edge(id, 'in', production),
   ];
-}
-
-function edge(
-  source: string,
-  kind: Edge['attributes']['kind'],
-  target: string,
-): Edge {
-  return { attributes: { kind }, key: `${source}:${kind}`, source, target };
 }
 
 export const wrenNeighborhood: Neighborhood = {
@@ -182,6 +186,37 @@ export const wrenNeighborhood: Neighborhood = {
   ],
   options: { allowSelfLoops: false, multi: false, type: 'directed' },
 };
+
+/** A kind, a code, or another value that no page knows. */
+export const newerValue = 'newer_than_the_page';
+
+/** An edge of a kind that the web app doesn't know, between nodes it knows. */
+export const newerEdge = {
+  attributes: { kind: newerValue },
+  key: `${ids.lanternsDub}:${newerValue}`,
+  source: ids.lanternsDub,
+  target: ids.lanternsOriginal,
+} as const;
+
+/** A node of a kind that the web app doesn't know. */
+export const newerNode = {
+  attributes: { kind: newerValue, name: 'Brightline Studios' },
+  key: '01938a2c-0000-7000-8000-000000000051',
+} as const;
+
+/**
+ * A problem with `status` and a code that the web app doesn't know, as an API
+ * newer than the page may send it.
+ */
+export function newerProblem(status: HttpStatus): ReceivedProblem {
+  return {
+    code: newerValue,
+    detail: 'A problem newer than the page, for the test.',
+    status,
+    title: 'Newer than the page',
+    type: '/problems/newer-than-the-page',
+  };
+}
 
 /**
  * The problem the API sends for `code`, with a detail in English for

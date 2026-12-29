@@ -116,7 +116,6 @@ const frameworks = {
     '@fastify/helmet',
     '@fastify/rate-limit',
     '@fastify/swagger',
-    '@fastify/under-pressure',
     'fastify',
     'fastify-type-provider-zod',
     'zod',
@@ -228,7 +227,11 @@ const readonlyParameterTypes = [
   // graphile-worker's logger, which the graph worker passes on to it.
   { from: 'package', name: ['Logger'], package: 'graphile-worker' },
   // Zod's schemas.
-  { from: 'package', name: ['ZodObject', 'ZodType'], package: 'zod' },
+  {
+    from: 'package',
+    name: ['$ZodType', 'ZodDiscriminatedUnion', 'ZodObject', 'ZodType'],
+    package: 'zod',
+  },
   // Sentry's integrations, and the options that its SDKs start with.
   {
     from: 'package',

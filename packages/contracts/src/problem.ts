@@ -8,6 +8,7 @@ import type { ReadonlyDeep } from './readonly.ts';
  * meaning, so the web app can show a message for each (ADR 0006).
  */
 export const problemCodes = [
+  'content_too_large',
   'forbidden',
   'internal_error',
   'invalid_body',
@@ -15,6 +16,7 @@ export const problemCodes = [
   'invalid_request',
   'method_not_allowed',
   'not_found',
+  'precondition_failed',
   'public_name_taken',
   'rate_limited',
   'unauthenticated',
@@ -39,6 +41,10 @@ interface ProblemType {
 
 /** The problem type behind each code. */
 export const problemTypes = {
+  content_too_large: {
+    status: HttpStatus.CONTENT_TOO_LARGE,
+    title: 'Content too large',
+  },
   forbidden: { status: HttpStatus.FORBIDDEN, title: 'Forbidden' },
   internal_error: {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
@@ -58,6 +64,10 @@ export const problemTypes = {
     title: 'Method not allowed',
   },
   not_found: { status: HttpStatus.NOT_FOUND, title: 'Not found' },
+  precondition_failed: {
+    status: HttpStatus.PRECONDITION_FAILED,
+    title: 'Precondition failed',
+  },
   public_name_taken: {
     status: HttpStatus.CONFLICT,
     title: 'Public name taken',

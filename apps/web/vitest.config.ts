@@ -82,10 +82,10 @@ export default defineConfig({
       // whole page, and the guard in NameList for a list that Intl formats
       // with more names than it was given.
       thresholds: {
-        branches: 97,
+        branches: 98,
         functions: 97,
-        lines: 97,
-        statements: 97,
+        lines: 98,
+        statements: 98,
       },
     },
     // The tests stub fetch, so nothing calls this address.

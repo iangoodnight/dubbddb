@@ -63,7 +63,7 @@ export default defineConfig({
     paraglideVitePlugin({ project: './project.inlang' }),
     tanstackStart({
       client: { entry: 'app/client' },
-      // The router, its routes, and the server entry belong to the app layer
+      // The router, its routes, and Start's entries belong to the app layer
       // (ADR 0011).
       router: {
         // The generated route tree names each route's file in its imports, as
@@ -78,6 +78,7 @@ export default defineConfig({
         routesDirectory: 'app/routes',
       },
       server: { entry: 'app/server' },
+      start: { entry: 'app/start' },
     }),
     react(),
     // The React Compiler memoizes components and hooks as it builds them.

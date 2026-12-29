@@ -1,4 +1,9 @@
-import { personSchema, readerHeaders } from '@dubbddb/contracts';
+import {
+  HttpStatus,
+  personSchema,
+  problemCodes,
+  readerHeaders,
+} from '@dubbddb/contracts';
 import { getRequestHeader } from '@tanstack/react-start/server';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,9 +13,16 @@ import {
   api,
   apiUrl,
   failWith,
+  failWithProblem,
   requests,
 } from '../../testing/api-mock.ts';
-import { ids, wren } from '../../testing/fixtures.ts';
+import {
+  ids,
+  newerProblem,
+  newerValue,
+  problemFor,
+  wren,
+} from '../../testing/fixtures.ts';
 import { ApiError, getFromApi } from '../api-client.ts';
 
 // Outside Start, the server's request isn't there to read, so each test says
@@ -57,6 +69,47 @@ async function headersSentFor(
   return headers;
 }
 
+describe('ApiError', () => {
+  it.each(problemCodes)(
+    'acts on the code %s, which it knows, whatever the status',
+    (code) => {
+      const problem = { ...problemFor(code), status: HttpStatus.NOT_FOUND };
+      expect(new ApiError(problem).code).toBe(code);
+    },
+  );
+
+  it.each([
+    [HttpStatus.UNAUTHORIZED, 'unauthenticated'],
+    [HttpStatus.FORBIDDEN, 'forbidden'],
+    [HttpStatus.NOT_FOUND, 'not_found'],
+    [HttpStatus.METHOD_NOT_ALLOWED, 'method_not_allowed'],
+    [HttpStatus.PRECONDITION_FAILED, 'precondition_failed'],
+    [HttpStatus.CONTENT_TOO_LARGE, 'content_too_large'],
+    [HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'unsupported_media_type'],
+    [HttpStatus.TOO_MANY_REQUESTS, 'rate_limited'],
+    [HttpStatus.SERVICE_UNAVAILABLE, 'unavailable'],
+  ] as const)(
+    "acts on the status %i of a code it doesn't know, as %s",
+    (status, code) => {
+      expect(new ApiError(newerProblem(status)).code).toBe(code);
+    },
+  );
+
+  // The codes for 409 and 422 each name one problem, and none is for 502.
+  it.each([
+    [HttpStatus.BAD_REQUEST, 'invalid_request'],
+    [HttpStatus.CONFLICT, 'invalid_request'],
+    [HttpStatus.UNPROCESSABLE_CONTENT, 'invalid_request'],
+    [HttpStatus.INTERNAL_SERVER_ERROR, 'internal_error'],
+    [HttpStatus.BAD_GATEWAY, 'internal_error'],
+  ] as const)(
+    "acts on the class of the status %i of a code it doesn't know, as %s",
+    (status, code) => {
+      expect(new ApiError(newerProblem(status)).code).toBe(code);
+    },
+  );
+});
+
 describe('getFromApi', () => {
   it('reads a path from the API and parses the body', async () => {
     await expect(
@@ -81,11 +134,32 @@ describe('getFromApi', () => {
     expect(error).toHaveProperty('problem', problem);
   });
 
-  it("rejects a body that doesn't match its schema", async () => {
-    answerWith({ ...wren, name: '' });
+  it("throws a problem as the API sent it, for a code and a status it doesn't know", async () => {
+    const problem = newerProblem(HttpStatus.BAD_GATEWAY);
+    failWithProblem(problem);
+    const error = await caught(
+      getFromApi(`/v1/people/${ids.mika}`, personSchema),
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toHaveProperty('problem', problem);
+  });
+
+  it("reads an enum's value that it doesn't know as undefined", async () => {
+    const alias = { language: 'en', name: 'Birdie' };
+    answerWith({ ...wren, aliases: [{ ...alias, kind: newerValue }] });
     await expect(
       getFromApi(`/v1/people/${ids.wren}`, personSchema),
-    ).rejects.toThrow('Too small');
+    ).resolves.toStrictEqual({
+      ...wren,
+      aliases: [{ ...alias, kind: undefined }],
+    });
+  });
+
+  it("rejects a body that doesn't match its schema", async () => {
+    answerWith({ ...wren, id: 'wren' });
+    await expect(
+      getFromApi(`/v1/people/${ids.wren}`, personSchema),
+    ).rejects.toThrow('Invalid UUID');
   });
 
   it('passes along the reader a page renders for, with the secret', async () => {

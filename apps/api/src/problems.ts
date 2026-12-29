@@ -6,24 +6,57 @@ import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 /** The media type of every error response (RFC 9457). */
 export const problemMediaType = 'application/problem+json';
 
-/** How long a client should wait before retrying while the API sheds load. */
+/** How long a client should wait before it retries after a `503`. */
 export const retryAfterSeconds = 10;
 
 /**
- * Turns an error that reached Fastify into problem details. A client error
- * keeps its message. Any other error is logged and answered without its
- * message, which could expose the API's internals.
+ * A problem to answer a request with, thrown where the code can't send it, such
+ * as inside a transaction, which it rolls back.
+ */
+export class ProblemError extends Error {
+  readonly code: ProblemCode;
+
+  /**
+   * The problem's status, by which Sentry tells a request at fault from an
+   * error to report.
+   */
+  readonly statusCode: HttpStatus;
+
+  /** The problem `code`, with `detail` for what went wrong this time. */
+  constructor(code: ProblemCode, detail: string, options?: ErrorOptions) {
+    super(detail, options);
+    this.code = code;
+    this.name = 'ProblemError';
+    this.statusCode = problemTypes[code].status;
+  }
+}
+
+/**
+ * Turns an error that reached Fastify into problem details. A `ProblemError`
+ * says which, and another client error keeps its message. Any other error is
+ * logged and answered without its message, which could expose the API's
+ * internals.
  */
 export function handleError(
   error: FastifyError,
   request: FastifyRequest,
   reply: FastifyReply,
 ): FastifyReply {
+  if (error instanceof ProblemError) {
+    return sendProblem(reply, error.code, error.message);
+  }
   if (hasZodFastifySchemaValidationErrors(error)) {
     return sendSchemaProblem(error, request, reply);
   }
   if (error.statusCode === HttpStatus.TOO_MANY_REQUESTS) {
     return sendProblem(reply, 'rate_limited', error.message);
+  }
+  if (error.statusCode === HttpStatus.CONTENT_TOO_LARGE) {
+    return sendProblem(
+      reply,
+      'content_too_large',
+      `The body is over the limit of ${String(request.routeOptions.bodyLimit)} bytes.`,
+    );
   }
   if (error.statusCode === HttpStatus.UNSUPPORTED_MEDIA_TYPE) {
     return sendProblem(
@@ -44,44 +77,16 @@ export function handleError(
 }
 
 /**
- * The problem to answer with while `@fastify/under-pressure` sheds load. The
- * plugin sends whatever this returns. Sending the reply here too would send it
- * twice, and the client would get a 500.
+ * Sends the problem details for `code`. The instance names the reply's request,
+ * so a reported error leads to its log lines.
  */
-export function handlePressure(
-  _request: FastifyRequest,
-  reply: FastifyReply,
-): Problem {
-  reply.header('retry-after', String(retryAfterSeconds));
-  return problemFor(
-    reply,
-    'unavailable',
-    'The API is overloaded. Retry after the time in Retry-After.',
-  );
-}
-
-/** Sends the problem details for `code`. */
 export function sendProblem(
   reply: FastifyReply,
   code: ProblemCode,
   detail: string,
 ): FastifyReply {
-  return reply.send(problemFor(reply, code, detail));
-}
-
-/**
- * The problem details for `code`, with `reply` given their status and type. The
- * instance names the reply's request, so a reported error leads to its log
- * lines.
- */
-function problemFor(
-  reply: FastifyReply,
-  code: ProblemCode,
-  detail: string,
-): Problem {
   const { status, title } = problemTypes[code];
-  reply.code(status).type(problemMediaType);
-  return {
+  const problem: Problem = {
     code,
     detail,
     instance: `urn:uuid:${reply.request.id}`,
@@ -89,6 +94,7 @@ function problemFor(
     title,
     type: problemType(code),
   };
+  return reply.code(status).type(problemMediaType).send(problem);
 }
 
 /**

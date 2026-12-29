@@ -262,6 +262,45 @@ describe('describeRoutes', () => {
     },
   );
 
+  it.each([
+    { method: 'PATCH', url: '/notes/:id' },
+    { method: 'POST', url: '/notes' },
+  ])(
+    'names the conditions of $method $url, and the 412 for a false one',
+    async (route) => {
+      const document = await describeNoteRoutes();
+      expect(document).toHaveProperty(
+        [...operationKeys(route), 'parameters'],
+        expect.arrayContaining([
+          { $ref: '#/components/parameters/If-Match' },
+          { $ref: '#/components/parameters/If-None-Match' },
+        ]),
+      );
+      expect(document).toHaveProperty([
+        ...operationKeys(route),
+        'responses',
+        String(HttpStatus.PRECONDITION_FAILED),
+      ]);
+    },
+  );
+
+  it.each(['If-Match', 'If-None-Match'])(
+    'defines %s once, as a header that a request may leave out',
+    async (name) => {
+      await expect(describeNoteRoutes()).resolves.toHaveProperty(
+        ['components', 'parameters', name],
+        expect.objectContaining({ in: 'header', name, required: false }),
+      );
+    },
+  );
+
+  it('gives a read no conditions', async () => {
+    await expect(describeNoteRoutes()).resolves.not.toHaveProperty([
+      ...operationKeys({ method: 'GET', url: '/notes/count' }),
+      'parameters',
+    ]);
+  });
+
   it('lists only the shared errors that a route can answer', async () => {
     const document = await describeNoteRoutes();
     const responses = [
@@ -270,6 +309,8 @@ describe('describeRoutes', () => {
     ];
     for (const status of [
       HttpStatus.UNAUTHORIZED,
+      HttpStatus.PRECONDITION_FAILED,
+      HttpStatus.CONTENT_TOO_LARGE,
       HttpStatus.UNSUPPORTED_MEDIA_TYPE,
       HttpStatus.UNPROCESSABLE_CONTENT,
       HttpStatus.TOO_MANY_REQUESTS,
@@ -279,15 +320,32 @@ describe('describeRoutes', () => {
   });
 
   it.each([
-    { method: 'PATCH', url: '/notes/:id' },
-    { method: 'POST', url: '/notes' },
-  ])('lists the 422 of $method $url, which takes a body', async (route) => {
-    await expect(describeNoteRoutes()).resolves.toHaveProperty([
-      ...operationKeys(route),
-      'responses',
-      String(HttpStatus.UNPROCESSABLE_CONTENT),
-    ]);
-  });
+    {
+      route: { method: 'PATCH', url: '/notes/:id' },
+      status: HttpStatus.CONTENT_TOO_LARGE,
+    },
+    {
+      route: { method: 'PATCH', url: '/notes/:id' },
+      status: HttpStatus.UNPROCESSABLE_CONTENT,
+    },
+    {
+      route: { method: 'POST', url: '/notes' },
+      status: HttpStatus.CONTENT_TOO_LARGE,
+    },
+    {
+      route: { method: 'POST', url: '/notes' },
+      status: HttpStatus.UNPROCESSABLE_CONTENT,
+    },
+  ])(
+    'lists the $status of $route.method $route.url, which takes a body',
+    async ({ route, status }) => {
+      await expect(describeNoteRoutes()).resolves.toHaveProperty([
+        ...operationKeys(route),
+        'responses',
+        String(status),
+      ]);
+    },
+  );
 
   it("keeps a route's own description of a shared error", async () => {
     await expect(describeNoteRoutes()).resolves.toHaveProperty(

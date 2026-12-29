@@ -4,10 +4,11 @@ import { ApiError } from './api-client.ts';
 import { m } from './paraglide/messages.js';
 
 /**
- * The message for each problem code the API sends. Codes that only a bug in the
- * web app could cause share the message for an unexpected error.
+ * The message for each problem code this page knows. Codes that only a bug in
+ * the web app could cause share the message for an unexpected error.
  */
 const problemMessages = {
+  content_too_large: m.problemUnexpected,
   forbidden: m.problemUnexpected,
   internal_error: m.problemUnexpected,
   invalid_body: m.problemUnexpected,
@@ -15,6 +16,7 @@ const problemMessages = {
   invalid_request: m.problemUnexpected,
   method_not_allowed: m.problemUnexpected,
   not_found: m.problemNotFound,
+  precondition_failed: m.problemUnexpected,
   public_name_taken: m.problemUnexpected,
   rate_limited: m.problemRateLimited,
   unauthenticated: m.problemUnexpected,
@@ -24,12 +26,12 @@ const problemMessages = {
 } as const satisfies Record<ProblemCode, () => string>;
 
 /**
- * What to tell the reader about `error`: the message for its problem code when
- * the API sent one, and the message for an unexpected error otherwise.
+ * What to tell the reader about `error`: the message for its code when it's a
+ * problem from the API, and the message for an unexpected error otherwise.
  */
 export function problemMessage(error: unknown): string {
   return error instanceof ApiError
-    ? problemMessages[error.problem.code]()
+    ? problemMessages[error.code]()
     : m.problemUnexpected();
 }
 
@@ -47,7 +49,5 @@ const expectedProblems: ReadonlySet<ProblemCode> = new Set([
  * problem the reader's own request explains.
  */
 export function isUnexpected(error: unknown): boolean {
-  return !(
-    error instanceof ApiError && expectedProblems.has(error.problem.code)
-  );
+  return !(error instanceof ApiError && expectedProblems.has(error.code));
 }

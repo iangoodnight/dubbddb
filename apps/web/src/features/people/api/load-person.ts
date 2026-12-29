@@ -1,4 +1,3 @@
-import type { Neighborhood, Person } from '@dubbddb/contracts';
 import { personSchema } from '@dubbddb/contracts';
 import type { QueryClient } from '@tanstack/react-query';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
@@ -6,12 +5,13 @@ import { notFound } from '@tanstack/react-router';
 
 import { ApiError } from '../../../lib/api-client.ts';
 
+import type { ReceivedNeighborhood, ReceivedPerson } from './person.ts';
 import { fetchNeighborhood, fetchPerson } from './person.ts';
 
 /** A person and the part of the graph around them: what their page shows. */
 export interface PersonData {
-  readonly neighborhood: Neighborhood;
-  readonly person: Person;
+  readonly neighborhood: ReceivedNeighborhood;
+  readonly person: ReceivedPerson;
 }
 
 /**
@@ -23,7 +23,7 @@ export interface PersonData {
 export async function loadPerson(
   queryClient: QueryClient,
   id: string,
-): Promise<Person> {
+): Promise<ReceivedPerson> {
   if (!personSchema.shape.id.safeParse(id).success) {
     throw notFound();
   }
@@ -38,7 +38,7 @@ export async function loadPerson(
     const [person] = await Promise.all(queries);
     return person;
   } catch (error) {
-    if (error instanceof ApiError && error.problem.code === 'not_found') {
+    if (error instanceof ApiError && error.code === 'not_found') {
       throw notFound();
     }
     throw error;

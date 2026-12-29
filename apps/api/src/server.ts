@@ -24,17 +24,22 @@ import {
 import { closeOnExit } from './lib/shutdown/shutdown.ts';
 import { sendCodesBy } from './sign-in-mail.ts';
 
-/** How long the API waits for requests in flight before it exits anyway. */
+/** How long the API may take to close before it exits anyway. */
 const closeWithin = 10_000;
 
 /**
- * The API sheds load once its event loop runs a second behind, or has been busy
- * for more than 98% of the time since the API started.
+ * How long requests in flight have to finish once the API starts to close. The
+ * rest of `closeWithin` is for the databases, and for Sentry, which may take
+ * two seconds to send its last reports.
  */
-const loadShedding = {
-  maxEventLoopDelay: 1_000,
-  maxEventLoopUtilization: 0.98,
-};
+const finishWithin = 7_000;
+
+/**
+ * How long the event loop may go without catching up before the API sheds load.
+ * On a machine whose CPU Fly has slowed, one large page alone can take 0.7 s of
+ * it (ADR 0027).
+ */
+const shedLoadAfter = 1_000;
 
 async function start(settings: Settings): Promise<void> {
   const { accounts } = settings;
@@ -80,11 +85,12 @@ async function start(settings: Settings): Promise<void> {
     commit: settings.commit,
     corsOrigins: settings.corsOrigins,
     database,
+    finishWithin,
     graph,
-    loadShedding,
     logLevel: settings.logLevel,
     noindex: settings.noindex,
     readers: settings.readers,
+    shedLoadAfter,
     version: packageJson.version,
   });
   logs.logger = app.log;

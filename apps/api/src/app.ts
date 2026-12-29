@@ -4,8 +4,6 @@ import type { Driver } from '@dubbddb/graph';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
-import type { FastifyUnderPressureOptions } from '@fastify/under-pressure';
-import underPressure from '@fastify/under-pressure';
 import type {
   FastifyBaseLogger,
   FastifyInstance,
@@ -26,14 +24,16 @@ import { applyAccess, applyOriginCheck } from './access.ts';
 import { accountRoutes } from './account.ts';
 import { accountsRoutes } from './accounts.ts';
 import { authRoutes } from './auth.ts';
+import { applyClosing } from './closing.ts';
 import { applyConventions, mergePatchMediaType } from './conventions.ts';
 import type { LogLevel } from './environment.ts';
 import { healthRoute } from './health.ts';
 import { invitationRoutes } from './invitations.ts';
 import type { Auth } from './lib/auth/auth.ts';
+import { applyLoadShedding } from './load-shedding.ts';
 import { describeRoutes } from './openapi.ts';
 import { peopleRoutes } from './people.ts';
-import { handleError, handlePressure } from './problems.ts';
+import { handleError } from './problems.ts';
 import type { ReaderOptions } from './readers.ts';
 import { readerAddress } from './readers.ts';
 
@@ -61,23 +61,15 @@ export interface AppOptions {
   /** Origins whose pages may call the API. */
   readonly corsOrigins: readonly string[];
   readonly database: Kysely<Database>;
+  /**
+   * How long requests in flight have to finish once the app starts to close, in
+   * milliseconds, before their connections are closed. There's no limit when
+   * it's left out, as in tests.
+   */
+  readonly finishWithin?: number;
   readonly graph: Driver;
   /** How long each database has to answer `GET /health`, in milliseconds. */
   readonly healthCheckTimeout?: number;
-  /**
-   * The load past which the API answers `503` until it catches up. It has no
-   * limit when left out, as in tests, so that a busy machine can't fail a test
-   * about something else.
-   */
-  readonly loadShedding?: Readonly<
-    Pick<
-      FastifyUnderPressureOptions,
-      | 'healthCheck'
-      | 'healthCheckInterval'
-      | 'maxEventLoopDelay'
-      | 'maxEventLoopUtilization'
-    >
-  >;
   /** Logs nothing when left out, as in tests. */
   readonly logLevel?: LogLevel;
   /**
@@ -95,6 +87,12 @@ export interface AppOptions {
    * the address each request was connected from.
    */
   readonly readers?: ReaderOptions;
+  /**
+   * How long the event loop may go without catching up before the API sheds
+   * load, in milliseconds (ADR 0027). There's no limit when it's left out, as
+   * in tests, so that a busy machine can't fail a test about something else.
+   */
+  readonly shedLoadAfter?: number;
   readonly version: string;
 }
 
@@ -112,6 +110,13 @@ export interface ZodReadonlyReplies extends FastifyTypeProvider {
     ? z.output<this['schema']>
     : unknown;
 }
+
+/**
+ * The most bytes a request's body may hold: 1 MiB. Fastify's default is the
+ * same, and it's set here so that an update of Fastify can't change what the
+ * API takes.
+ */
+const bodyLimit = 1_048_576;
 
 const defaultRateLimit = { max: 300, timeWindow: 60_000 };
 
@@ -131,6 +136,7 @@ const defaultHealthCheckTimeout = 2_000;
  */
 export async function buildApp(options: AppOptions): Promise<App> {
   const app = Fastify({
+    bodyLimit,
     genReqId: () => randomUUID(),
     logger:
       options.logLevel === undefined ? false : { level: options.logLevel },
@@ -156,10 +162,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
       return payload;
     });
   }
-  await app.register(underPressure, {
-    ...options.loadShedding,
-    pressureHandler: handlePressure,
-  });
+  applyClosing(app, options.finishWithin);
+  applyLoadShedding(app, options.shedLoadAfter);
   const readers = options.readers ?? {};
   await app.register(rateLimit, {
     ...(options.rateLimit ?? defaultRateLimit),
