@@ -24,6 +24,7 @@ import { applyAccess, applyOriginCheck } from './access.ts';
 import { accountRoutes } from './account.ts';
 import { accountsRoutes } from './accounts.ts';
 import { authRoutes } from './auth.ts';
+import { applyClosing } from './closing.ts';
 import { applyConventions, mergePatchMediaType } from './conventions.ts';
 import type { LogLevel } from './environment.ts';
 import { healthRoute } from './health.ts';
@@ -60,6 +61,12 @@ export interface AppOptions {
   /** Origins whose pages may call the API. */
   readonly corsOrigins: readonly string[];
   readonly database: Kysely<Database>;
+  /**
+   * How long requests in flight have to finish once the app starts to close, in
+   * milliseconds, before their connections are closed. There's no limit when
+   * it's left out, as in tests.
+   */
+  readonly finishWithin?: number;
   readonly graph: Driver;
   /** How long each database has to answer `GET /health`, in milliseconds. */
   readonly healthCheckTimeout?: number;
@@ -104,6 +111,13 @@ export interface ZodReadonlyReplies extends FastifyTypeProvider {
     : unknown;
 }
 
+/**
+ * The most bytes a request's body may hold: 1 MiB. Fastify's default is the
+ * same, and it's set here so that an update of Fastify can't change what the
+ * API takes.
+ */
+const bodyLimit = 1_048_576;
+
 const defaultRateLimit = { max: 300, timeWindow: 60_000 };
 
 /**
@@ -122,6 +136,7 @@ const defaultHealthCheckTimeout = 2_000;
  */
 export async function buildApp(options: AppOptions): Promise<App> {
   const app = Fastify({
+    bodyLimit,
     genReqId: () => randomUUID(),
     logger:
       options.logLevel === undefined ? false : { level: options.logLevel },
@@ -147,6 +162,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
       return payload;
     });
   }
+  applyClosing(app, options.finishWithin);
   applyLoadShedding(app, options.shedLoadAfter);
   const readers = options.readers ?? {};
   await app.register(rateLimit, {

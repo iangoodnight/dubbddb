@@ -18,8 +18,8 @@ export default defineConfig({
       // slip. Raise them as the tests cover more.
       thresholds: {
         branches: 60,
-        functions: 87,
-        lines: 87,
+        functions: 88,
+        lines: 88,
         statements: 88,
       },
     },

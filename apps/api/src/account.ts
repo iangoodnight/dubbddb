@@ -20,7 +20,8 @@ import {
   problemResponses,
   sendNoContent,
 } from './openapi.ts';
-import { sendProblem } from './problems.ts';
+import { checkPreconditions, tagOfRead } from './preconditions.ts';
+import { ProblemError, sendProblem } from './problems.ts';
 
 /** The Postgres error code for a unique constraint's violation. */
 const uniqueViolation = '23505';
@@ -87,16 +88,28 @@ export function accountRoutes(
     async (request, reply) => {
       const { accountId } = accountOf(request);
       const { publicName } = request.body;
-      // An empty patch changes nothing.
-      if (publicName === undefined) {
-        return await readAccount(database, accountId);
-      }
       try {
-        await database
-          .updateTable('user')
-          .set({ publicName, updatedAt: new Date() })
-          .where('id', '=', accountId)
-          .execute();
+        return await database.transaction().execute(async (transaction) => {
+          await lockAccount(transaction, accountId);
+          await checkPreconditions(request, {
+            exists: true,
+            readTag: async () =>
+              await tagOfRead(
+                request,
+                accountSchema,
+                await readAccount(transaction, accountId),
+              ),
+          });
+          // An empty patch changes nothing.
+          if (publicName !== undefined) {
+            await transaction
+              .updateTable('user')
+              .set({ publicName, updatedAt: new Date() })
+              .where('id', '=', accountId)
+              .execute();
+          }
+          return await readAccount(transaction, accountId);
+        });
       } catch (error) {
         if (isUniqueViolation(error)) {
           return await sendProblem(
@@ -107,7 +120,6 @@ export function accountRoutes(
         }
         throw error;
       }
-      return await readAccount(database, accountId);
     },
   );
 
@@ -140,12 +152,8 @@ export function accountRoutes(
       const isFirst = await database
         .transaction()
         .execute(async (transaction) => {
-          const { license } = await transaction
-            .selectFrom('user')
-            .select('license')
-            .where('id', '=', accountId)
-            .forUpdate()
-            .executeTakeFirstOrThrow();
+          const { license } = await lockAccount(transaction, accountId);
+          await checkPreconditions(request, { exists: license !== null });
           if (license !== contributionLicense) {
             const now = new Date();
             await transaction
@@ -227,19 +235,27 @@ export function accountRoutes(
       },
     },
     async (request, reply) => {
-      const ended = await database
-        .deleteFrom('session')
-        .where('id', '=', request.params.id)
-        .where('userId', '=', accountOf(request).accountId)
-        .returning('id')
-        .executeTakeFirst();
-      return ended === undefined
-        ? await sendProblem(
-            reply,
+      await database.transaction().execute(async (transaction) => {
+        const session = await transaction
+          .selectFrom('session')
+          .select('id')
+          .where('id', '=', request.params.id)
+          .where('userId', '=', accountOf(request).accountId)
+          .forUpdate()
+          .executeTakeFirst();
+        if (session === undefined) {
+          throw new ProblemError(
             'not_found',
             'The account has no session with that id.',
-          )
-        : await sendNoContent(reply);
+          );
+        }
+        await checkPreconditions(request, { exists: true });
+        await transaction
+          .deleteFrom('session')
+          .where('id', '=', session.id)
+          .execute();
+      });
+      return await sendNoContent(reply);
     },
   );
 }
@@ -252,6 +268,20 @@ function isUniqueViolation(error: unknown): boolean {
   return (
     error instanceof Error && 'code' in error && error.code === uniqueViolation
   );
+}
+
+/**
+ * Locks an account until `transaction` ends, so that what a write reads of it
+ * stays true while the write acts. Returns the license that it agreed to, if
+ * any.
+ */
+async function lockAccount(transaction: Kysely<Database>, accountId: string) {
+  return await transaction
+    .selectFrom('user')
+    .select('license')
+    .where('id', '=', accountId)
+    .forUpdate()
+    .executeTakeFirstOrThrow();
 }
 
 /** The signed-in account, as `GET /v1/account` answers. */

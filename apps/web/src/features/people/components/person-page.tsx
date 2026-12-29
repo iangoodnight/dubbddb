@@ -1,4 +1,3 @@
-import type { Neighborhood, Person } from '@dubbddb/contracts';
 import { Link as RouterLink } from '@tanstack/react-router';
 import { useId } from 'react';
 
@@ -9,16 +8,18 @@ import { Table } from '../../../components/ui/table.ts';
 import { Heading, Link, Text } from '../../../components/ui/typography.ts';
 import { m } from '../../../lib/paraglide/messages.js';
 import { getLocale } from '../../../lib/paraglide/runtime.js';
+import type { ReceivedNeighborhood, ReceivedPerson } from '../api/person.ts';
 import type { Role, RoleCredit } from '../utils/roles.ts';
 import { rolesOf } from '../utils/roles.ts';
 
 import { GraphSection } from './graph-section.tsx';
 
+/** What the page calls each role that it knows. */
 const roleNames = {
   background: m.roleBackground,
   main: m.roleMain,
   supporting: m.roleSupporting,
-} as const satisfies Record<RoleCredit['role'], () => string>;
+} as const satisfies Record<NonNullable<RoleCredit['role']>, () => string>;
 
 /**
  * A person's page: their name, their other names, and each character they
@@ -35,9 +36,9 @@ export function PersonPage({
    * everyone the catalog credits as those characters, and the productions and
    * works of those credits.
    */
-  readonly neighborhood: Neighborhood;
+  readonly neighborhood: ReceivedNeighborhood;
   /** The person whose page it is. */
-  readonly person: Person;
+  readonly person: ReceivedPerson;
 }): React.JSX.Element {
   const roles = rolesOf(neighborhood, person.id, getLocale());
   return (
@@ -145,7 +146,11 @@ function RoleSection({
               <Table.Cell lang={credit.production.language}>
                 {credit.production.name}
               </Table.Cell>
-              <Table.Cell>{roleNames[credit.role]()}</Table.Cell>
+              <Table.Cell>
+                {credit.role === undefined
+                  ? m.roleOther()
+                  : roleNames[credit.role]()}
+              </Table.Cell>
             </Table.Row>
           ))}
         </Table.Body>

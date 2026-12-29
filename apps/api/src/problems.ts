@@ -10,20 +10,53 @@ export const problemMediaType = 'application/problem+json';
 export const retryAfterSeconds = 10;
 
 /**
- * Turns an error that reached Fastify into problem details. A client error
- * keeps its message. Any other error is logged and answered without its
- * message, which could expose the API's internals.
+ * A problem to answer a request with, thrown where the code can't send it, such
+ * as inside a transaction, which it rolls back.
+ */
+export class ProblemError extends Error {
+  readonly code: ProblemCode;
+
+  /**
+   * The problem's status, by which Sentry tells a request at fault from an
+   * error to report.
+   */
+  readonly statusCode: HttpStatus;
+
+  /** The problem `code`, with `detail` for what went wrong this time. */
+  constructor(code: ProblemCode, detail: string, options?: ErrorOptions) {
+    super(detail, options);
+    this.code = code;
+    this.name = 'ProblemError';
+    this.statusCode = problemTypes[code].status;
+  }
+}
+
+/**
+ * Turns an error that reached Fastify into problem details. A `ProblemError`
+ * says which, and another client error keeps its message. Any other error is
+ * logged and answered without its message, which could expose the API's
+ * internals.
  */
 export function handleError(
   error: FastifyError,
   request: FastifyRequest,
   reply: FastifyReply,
 ): FastifyReply {
+  if (error instanceof ProblemError) {
+    return sendProblem(reply, error.code, error.message);
+  }
   if (hasZodFastifySchemaValidationErrors(error)) {
     return sendSchemaProblem(error, request, reply);
   }
   if (error.statusCode === HttpStatus.TOO_MANY_REQUESTS) {
     return sendProblem(reply, 'rate_limited', error.message);
+  }
+  if (error.statusCode === HttpStatus.CONTENT_TOO_LARGE) {
+    return sendProblem(
+      reply,
+      'content_too_large',
+      `The body is over the limit of ${String(request.routeOptions.bodyLimit)} bytes.`,
+    );
   }
   if (error.statusCode === HttpStatus.UNSUPPORTED_MEDIA_TYPE) {
     return sendProblem(
