@@ -143,7 +143,7 @@ describe('signing out', () => {
   it('ends the session at once', async () => {
     const { cookie } = await accounts.signIn();
     const out = await app.inject({
-      headers: { cookie, origin: webOrigin },
+      headers: accounts.headersFor(cookie),
       method: 'POST',
       url: '/auth/sign-out',
     });
@@ -163,7 +163,7 @@ describe('changing the address', () => {
     const newEmail = newAddress();
     const requested = await app.inject({
       body: { newEmail },
-      headers: { cookie, origin: webOrigin },
+      headers: accounts.headersFor(cookie),
       method: 'POST',
       url: '/auth/email-otp/request-email-change',
     });
@@ -172,7 +172,7 @@ describe('changing the address', () => {
     expect(message?.purpose).toBe('change-email');
     const changed = await app.inject({
       body: { newEmail, otp: message?.code ?? '' },
-      headers: { cookie, origin: webOrigin },
+      headers: accounts.headersFor(cookie),
       method: 'POST',
       url: '/auth/email-otp/change-email',
     });

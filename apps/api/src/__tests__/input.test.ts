@@ -5,7 +5,7 @@ import { afterAll, describe, expect, inject, it } from 'vitest';
 
 import { mergePatchMediaType } from '../conventions.ts';
 import { jsonMediaType } from '../openapi.ts';
-import { buildAppWithAccounts, webOrigin } from '../testing/accounts.ts';
+import { buildAppWithAccounts } from '../testing/accounts.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 const graph = createGraph(inject('graphConnection'));
@@ -75,8 +75,7 @@ async function send({
 }) {
   return await app.inject({
     headers: {
-      cookie,
-      origin: webOrigin,
+      ...accounts.headersFor(cookie),
       ...(body !== undefined && { 'content-type': type }),
     },
     method,

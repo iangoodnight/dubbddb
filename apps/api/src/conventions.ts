@@ -4,6 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import type { App } from './app.ts';
+import { csrfTokenHeader } from './csrf.ts';
 import { entityTagOf, isNotModified } from './preconditions.ts';
 import { sendProblem } from './problems.ts';
 
@@ -43,7 +44,12 @@ const methodOrder = [
 export const mergePatchMediaType = 'application/merge-patch+json';
 
 /** The request headers a page from another origin may send. */
-const allowedRequestHeaders = 'Content-Type, If-Match, If-None-Match';
+const allowedRequestHeaders = [
+  'Content-Type',
+  'If-Match',
+  'If-None-Match',
+  csrfTokenHeader,
+].join(', ');
 
 /** How long a browser may reuse a preflight answer, in seconds. */
 const preflightMaxAge = 600;

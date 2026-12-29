@@ -77,10 +77,10 @@ const permissionChecks = routes.flatMap(({ access, method, url }) =>
  */
 async function statusOf(
   { method, url }: { readonly method: string; readonly url: string },
-  cookie?: string,
+  cookie = '',
 ): Promise<number> {
   const answer = await app.inject({
-    headers: { origin: webOrigin, ...(cookie !== undefined && { cookie }) },
+    headers: accounts.headersFor(cookie),
     method,
     url,
   });

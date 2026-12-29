@@ -175,7 +175,8 @@ describe('a cross-origin preflight', () => {
     });
     expect(response.statusCode).toBe(HttpStatus.NO_CONTENT);
     expect(response.headers).toMatchObject({
-      'access-control-allow-headers': 'Content-Type, If-Match, If-None-Match',
+      'access-control-allow-headers':
+        'Content-Type, If-Match, If-None-Match, X-CSRF-Token',
       'access-control-allow-methods': 'GET, HEAD, OPTIONS',
       'access-control-allow-origin': webOrigin,
       'access-control-max-age': '600',

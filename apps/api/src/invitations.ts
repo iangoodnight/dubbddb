@@ -9,11 +9,10 @@ import {
 } from '@dubbddb/contracts';
 import type { Database, Kysely } from '@dubbddb/db';
 import { lockTable } from '@dubbddb/db';
-import type { FastifyRequest } from 'fastify';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
-import { accountOf } from './access.ts';
+import { accountOf, cookieOf } from './access.ts';
 import type { App } from './app.ts';
 import type { Role } from './lib/auth/access.ts';
 import type { Auth, Invitations } from './lib/auth/auth.ts';
@@ -162,7 +161,8 @@ export function invitationRoutes(
       }
       // The target is the invitation this browser holds, which the request
       // brings as a cookie, so nothing else can change it meanwhile.
-      const hasInvitation = hasCookie(request, auth.invitationCookieName);
+      const hasInvitation =
+        cookieOf(request, auth.invitationCookieName) !== undefined;
       await checkPreconditions(request, { exists: hasInvitation });
       // It's made if the browser held none, and replaced if it did (RFC 9110,
       // 9.3.4).
@@ -338,13 +338,6 @@ export function invitationRoutes(
       return await sendNoContent(reply);
     },
   );
-}
-
-/** Whether `request` brings a cookie named `name`. */
-function hasCookie(request: FastifyRequest, name: string): boolean {
-  return (request.headers.cookie ?? '')
-    .split(';')
-    .some((pair) => pair.trimStart().startsWith(`${name}=`));
 }
 
 /** An invitation as moderators see it, from its row. */
