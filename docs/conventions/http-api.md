@@ -258,15 +258,18 @@ so does the pre-commit hook when the document changes.
   `problemResponses` into the rest: problem details for any other
   `4XX` or `5XX`.
 - `describeRoutes()` adds the errors that shared code answers: `401`
-  where a route needs a session, `413` and `422` where a route takes a
-  body, `415` on a `PATCH`, `429` unless the route is exempt from the
-  limit, and `503`. A route lists one of them only when it has more to
-  say, as `GET /health` does of its `503`.
+  where a route needs a session, `412` on a write, `413` and `422`
+  where a route takes a body, `415` on a `PATCH`, `429` unless the
+  route is exempt from the limit, and `503`. A route lists one of them
+  only when it has more to say, as `GET /health` does of its `503`.
 - Responses name the headers that a client acts on: `ETag` on a read's
   `200`, `Location` on a `POST`'s `201`, `WWW-Authenticate` on a
   `401`, `Accept-Patch` on a `PATCH`'s `415`, and `Retry-After` on
   `429` and `503`. `describeRoutes()` adds those too, from each
   route's method, and Redocly requires them.
+- Writes name the two request headers that make them
+  [conditional](#conditional-writes), `If-Match` and `If-None-Match`,
+  which `describeRoutes()` defines once and adds to each.
 - A schema that clients would refer to by name gets one in PascalCase
   with `.meta({ id })` in `@dubbddb/contracts`, such as `Problem`.
   Members are camelCase, and each scalar member gets a description and
