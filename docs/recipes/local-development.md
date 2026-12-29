@@ -195,14 +195,15 @@ was when it was built.
 
 The web app's code is organized by feature
 ([ADR 0011](../decisions/0011-web-app-layout.md)). Under
-`apps/web/src`, `app` holds the routes, the router, and the server
-entry. Each feature, such as `people`, has a folder in `features` with
-its API calls, components, utilities, and messages. Code that more
-than one feature uses goes in `components`, `config`, `lib`,
-`messages`, or `styles`. A feature imports only that shared code and
-its own files, and only `app` imports features. Tests sit beside the
-code they test, and the helpers that only tests use go in `testing`. A
-component's stories sit beside it, in `<component>.stories.tsx`
+`apps/web/src`, `app` holds the routes, the router, and TanStack
+Start's entries. Each feature, such as `people`, has a folder in
+`features` with its API calls, components, utilities, and messages.
+Code that more than one feature uses goes in `components`, `config`,
+`lib`, `messages`, or `styles`. A feature imports only that shared
+code and its own files, and only `app` imports features. Tests sit
+beside the code they test, and the helpers that only tests use go in
+`testing`. A component's stories sit beside it, in
+`<component>.stories.tsx`
 ([ADR 0021](../decisions/0021-stories-in-storybook.md)). An outside
 package comes in through a seam: a folder in `lib`, such as
 `lib/graph-drawing`, which draws graphs with Sigma, or
@@ -259,7 +260,9 @@ whose page fails the test if it logs an error, or if axe finds that
 the page the test ends on breaks WCAG 2.2 at level A or AA, or one of
 axe's best practices. A test that moves through several pages also
 calls `checkAccessibility`, from the same file, on each page before it
-leaves. A failed test keeps a trace in `e2e/test-results`, which
+leaves. A test that expects its page to log an error names that error
+in `expectedErrors`, through `test.use`, and fails unless the page
+logs it. A failed test keeps a trace in `e2e/test-results`, which
 `pnpm --filter @dubbddb/e2e exec playwright show-trace` replays.
 
 The tests run headless, in the shell that `pnpm browser:install`
