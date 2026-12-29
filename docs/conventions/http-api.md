@@ -153,12 +153,43 @@ every route's access.
 - Errors, and anything else that isn't a successful read, are
   `no-store`.
 - Every successful `GET` and `HEAD` carries a strong `ETag`, the
-  SHA-256 of its body. A request whose `If-None-Match` matches it gets
+  SHA-256 of its body. A read whose `If-None-Match` matches it gets
   `304 Not Modified`, with the same `ETag` and `Cache-Control`. No
   `Last-Modified` is sent.
-- Writes compare `If-Match` and `If-None-Match` with the same hash of
-  the current representation, and answer `412` when the condition
-  fails.
+
+## Conditional writes
+
+A client can make a write conditional, so that it doesn't undo a
+change that the client hasn't seen (RFC 9110, section 13). With
+`If-Match` and the `ETag` that the client read, the write goes ahead
+only if the resource is still the same. With `If-None-Match: *`, it
+goes ahead only if the resource doesn't exist yet. A write whose
+condition is false gets `412 precondition_failed`, and changes
+nothing.
+
+- A tag is compared with the `ETag` that a `GET` of the write's path
+  would send at that moment, which for `POST /v1/invitations` is that
+  of the list's first page. `If-Match` compares strongly, so `W/"x"`
+  never matches, and `If-None-Match` weakly, so it matches `"x"`.
+- A path without a `GET`, such as `/v1/accounts/{id}/suspension`, has
+  no tag for a client to hold, so no tag matches there. `*` still asks
+  whether the target exists: a `PUT` to that path with
+  `If-None-Match: *` suspends only an account that isn't suspended
+  yet.
+- Conditions are checked last. A request that would fail without them,
+  with a `404` or a `422`, say, fails the same way with them. Only
+  what the write itself runs into, such as `409 public_name_taken`,
+  comes after.
+- A header that is neither `*` nor a list of tags, each in double
+  quotes, gets `400 invalid_request` where a false condition would get
+  `412`. A read ignores such an `If-None-Match`, and answers in full.
+- Writes under `/auth` ignore both headers. Each is an action, such as
+  signing out, with no resource at its path for a condition to name.
+- A route checks the conditions with `checkPreconditions()`, in the
+  transaction that writes, once it has locked what it writes to. So of
+  two clients that send the same tag at once, one writes, and the
+  other gets `412`. The tests send every write under `/v1` a false
+  condition, and look for the `412` and for anything that changed.
 
 ## Errors
 
@@ -185,6 +216,7 @@ shows its own message for each `code`. The problem types so far:
 | `not_found`              | 404    | No route matches the path, or nothing has the id in it                              |
 | `method_not_allowed`     | 405    | The path doesn't answer the method. `Allow` lists the ones it does.                 |
 | `public_name_taken`      | 409    | Another account has the public name, whatever its case                              |
+| `precondition_failed`    | 412    | A write's `If-Match` or `If-None-Match` is false, so nothing changed                |
 | `content_too_large`      | 413    | The body is over the [size limit](#limits). `detail` names the limit.               |
 | `unsupported_media_type` | 415    | The body isn't JSON, or a `PATCH` body isn't a merge patch                          |
 | `invalid_body`           | 422    | The body parses, but fails its schema, or the route takes none                      |
@@ -226,15 +258,18 @@ so does the pre-commit hook when the document changes.
   `problemResponses` into the rest: problem details for any other
   `4XX` or `5XX`.
 - `describeRoutes()` adds the errors that shared code answers: `401`
-  where a route needs a session, `413` and `422` where a route takes a
-  body, `415` on a `PATCH`, `429` unless the route is exempt from the
-  limit, and `503`. A route lists one of them only when it has more to
-  say, as `GET /health` does of its `503`.
+  where a route needs a session, `412` on a write, `413` and `422`
+  where a route takes a body, `415` on a `PATCH`, `429` unless the
+  route is exempt from the limit, and `503`. A route lists one of them
+  only when it has more to say, as `GET /health` does of its `503`.
 - Responses name the headers that a client acts on: `ETag` on a read's
   `200`, `Location` on a `POST`'s `201`, `WWW-Authenticate` on a
   `401`, `Accept-Patch` on a `PATCH`'s `415`, and `Retry-After` on
   `429` and `503`. `describeRoutes()` adds those too, from each
   route's method, and Redocly requires them.
+- Writes name the two request headers that make them
+  [conditional](#conditional-writes), `If-Match` and `If-None-Match`,
+  which `describeRoutes()` defines once and adds to each.
 - A schema that clients would refer to by name gets one in PascalCase
   with `.meta({ id })` in `@dubbddb/contracts`, such as `Problem`.
   Members are camelCase, and each scalar member gets a description and

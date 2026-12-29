@@ -43,6 +43,20 @@ export function createDatabase(
   });
 }
 
+/**
+ * Keeps every other transaction from writing to `table` until `transaction`
+ * ends, so what it reads there stays true while it writes. Others can still
+ * read the table. Postgres refuses the lock outside a transaction.
+ */
+export async function lockTable(
+  transaction: Kysely<Database>,
+  table: keyof Database,
+): Promise<void> {
+  await sql`lock table ${sql.table(table)} in share row exclusive mode`.execute(
+    transaction,
+  );
+}
+
 /** Runs a trivial query, which fails when Postgres doesn't answer. */
 export async function pingDatabase(database: Kysely<Database>): Promise<void> {
   await sql`select 1`.execute(database);

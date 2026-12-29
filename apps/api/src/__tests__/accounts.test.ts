@@ -282,6 +282,21 @@ describe('invitations', () => {
     expect(held.statusCode).toBe(HttpStatus.UNPROCESSABLE_CONTENT);
   });
 
+  it('are listed newest first', async () => {
+    const { cookie } = await accounts.signIn({ role: 'moderator' });
+    const request = { method: 'POST', url: '/v1/invitations' };
+    const older = await send(cookie, request);
+    const newer = await send(cookie, request);
+    const made = [newer, older].map(
+      (response) => response.json<{ id: string }>().id,
+    );
+    const listed = await readPages<{ id: string }>(cookie, '/v1/invitations');
+    // Other tests make invitations meanwhile, which can repeat one across two
+    // pages.
+    const ids = new Set(listed.map(({ id }) => id));
+    expect([...ids].filter((id) => made.includes(id))).toStrictEqual(made);
+  });
+
   it('are held by a browser once, then replaced', async () => {
     const moderator = await accounts.signIn({ role: 'moderator' });
     const makeOne = async (): Promise<string> => {
