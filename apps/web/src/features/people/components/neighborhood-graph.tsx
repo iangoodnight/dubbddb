@@ -1,8 +1,8 @@
-import type { Neighborhood } from '@dubbddb/contracts';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 
 import { GraphDrawing } from '../../../lib/graph-drawing/graph-drawing.tsx';
+import type { ReceivedNeighborhood } from '../api/person.ts';
 import { drawNeighborhood } from '../utils/graph.ts';
 
 /**
@@ -16,7 +16,7 @@ export function NeighborhoodGraph({
   personId,
 }: {
   /** The part of the graph around the person, as their page has it. */
-  readonly neighborhood: Neighborhood;
+  readonly neighborhood: ReceivedNeighborhood;
   /** The id of the person at the graph's center. */
   readonly personId: string;
 }): React.JSX.Element {
