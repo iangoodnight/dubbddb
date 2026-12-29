@@ -83,6 +83,7 @@ describe('ApiError', () => {
     [HttpStatus.FORBIDDEN, 'forbidden'],
     [HttpStatus.NOT_FOUND, 'not_found'],
     [HttpStatus.METHOD_NOT_ALLOWED, 'method_not_allowed'],
+    [HttpStatus.PRECONDITION_FAILED, 'precondition_failed'],
     [HttpStatus.CONTENT_TOO_LARGE, 'content_too_large'],
     [HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'unsupported_media_type'],
     [HttpStatus.TOO_MANY_REQUESTS, 'rate_limited'],
@@ -94,12 +95,10 @@ describe('ApiError', () => {
     },
   );
 
-  // The codes for 409 and 422 each name one problem, and none is for 412 or
-  // 502.
+  // The codes for 409 and 422 each name one problem, and none is for 502.
   it.each([
     [HttpStatus.BAD_REQUEST, 'invalid_request'],
     [HttpStatus.CONFLICT, 'invalid_request'],
-    [HttpStatus.PRECONDITION_FAILED, 'invalid_request'],
     [HttpStatus.UNPROCESSABLE_CONTENT, 'invalid_request'],
     [HttpStatus.INTERNAL_SERVER_ERROR, 'internal_error'],
     [HttpStatus.BAD_GATEWAY, 'internal_error'],
@@ -136,7 +135,7 @@ describe('getFromApi', () => {
   });
 
   it("throws a problem as the API sent it, for a code and a status it doesn't know", async () => {
-    const problem = newerProblem(HttpStatus.PRECONDITION_FAILED);
+    const problem = newerProblem(HttpStatus.BAD_GATEWAY);
     failWithProblem(problem);
     const error = await caught(
       getFromApi(`/v1/people/${ids.mika}`, personSchema),

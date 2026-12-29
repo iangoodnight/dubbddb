@@ -1,7 +1,8 @@
 import { sql } from 'kysely';
+import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, inject, it } from 'vitest';
 
-import { createDatabase, pingDatabase } from '../database.ts';
+import { createDatabase, lockTable, pingDatabase } from '../database.ts';
 
 const database = createDatabase(inject('databaseUrl'));
 
@@ -12,6 +13,20 @@ afterAll(async () => {
   await Promise.all([database.destroy(), unreachable.destroy()]);
 });
 
+/**
+ * Writes to the table of invitations, whose lock it needs though no row has its
+ * id, and fails rather than wait for the lock for long.
+ */
+async function writeToInvitations(): Promise<void> {
+  await database.transaction().execute(async (transaction) => {
+    await sql`set local lock_timeout = '50ms'`.execute(transaction);
+    await transaction
+      .deleteFrom('invitation')
+      .where('id', '=', randomUUID())
+      .execute();
+  });
+}
+
 describe('pingDatabase', () => {
   it('answers when Postgres does', async () => {
     await expect(pingDatabase(database)).resolves.toBeUndefined();
@@ -19,6 +34,31 @@ describe('pingDatabase', () => {
 
   it("fails when Postgres doesn't answer", async () => {
     await expect(pingDatabase(unreachable)).rejects.toThrow('ECONNREFUSED');
+  });
+});
+
+describe('lockTable', () => {
+  it('keeps others from writing until the transaction ends', async () => {
+    await database.transaction().execute(async (transaction) => {
+      await lockTable(transaction, 'invitation');
+      await expect(writeToInvitations()).rejects.toThrow('lock timeout');
+    });
+    await expect(writeToInvitations()).resolves.toBeUndefined();
+  });
+
+  it('lets others read meanwhile', async () => {
+    await database.transaction().execute(async (transaction) => {
+      await lockTable(transaction, 'invitation');
+      await expect(
+        database.selectFrom('invitation').select('id').execute(),
+      ).resolves.toBeInstanceOf(Array);
+    });
+  });
+
+  it('is refused outside a transaction', async () => {
+    await expect(lockTable(database, 'invitation')).rejects.toThrow(
+      'LOCK TABLE can only be used in transaction blocks',
+    );
   });
 });
 
