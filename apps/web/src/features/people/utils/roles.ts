@@ -1,4 +1,4 @@
-import type { Neighborhood, NeighborhoodNode } from '@dubbddb/contracts';
+import type { KnownNode, ReceivedNeighborhood } from '../api/person.ts';
 
 /**
  * A character the person voiced, with every credit for voicing it that the
@@ -19,7 +19,8 @@ export interface RoleCredit {
   readonly id: string;
   readonly person: Named;
   readonly production: Named;
-  readonly role: 'background' | 'main' | 'supporting';
+  // Undefined for a role that the API has and this page doesn't know.
+  readonly role: 'background' | 'main' | 'supporting' | undefined;
   readonly work: Named;
 }
 
@@ -33,18 +34,18 @@ interface Named {
   readonly name: string;
 }
 
-type NodeAttributes = Neighborhood['nodes'][number]['attributes'];
+type NodeAttributes = KnownNode['attributes'];
 
 /**
  * The roles of the person with the id `personId` in their neighborhood, sorted
  * by character name in `locale`.
  */
 export function rolesOf(
-  neighborhood: Neighborhood,
+  neighborhood: ReceivedNeighborhood,
   personId: string,
   locale: string,
 ): Role[] {
-  type EdgeKind = Neighborhood['edges'][number]['attributes']['kind'];
+  type EdgeKind = ReceivedNeighborhood['edges'][number]['attributes']['kind'];
   const nodes = new Map(
     neighborhood.nodes.map(({ attributes, key }) => [key, attributes]),
   );
@@ -130,8 +131,8 @@ export function rolesOf(
 }
 
 function isCredit(
-  node: NeighborhoodNode,
-): node is NeighborhoodNode & { readonly attributes: AttributesOf<'credit'> } {
+  node: KnownNode,
+): node is KnownNode & { readonly attributes: AttributesOf<'credit'> } {
   return isKind(node.attributes, 'credit');
 }
 

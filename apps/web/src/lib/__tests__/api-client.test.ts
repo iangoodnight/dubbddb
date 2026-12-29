@@ -16,7 +16,13 @@ import {
   failWithProblem,
   requests,
 } from '../../testing/api-mock.ts';
-import { ids, newerProblem, problemFor, wren } from '../../testing/fixtures.ts';
+import {
+  ids,
+  newerProblem,
+  newerValue,
+  problemFor,
+  wren,
+} from '../../testing/fixtures.ts';
 import { ApiError, getFromApi } from '../api-client.ts';
 
 // Outside Start, the server's request isn't there to read, so each test says
@@ -138,11 +144,22 @@ describe('getFromApi', () => {
     expect(error).toHaveProperty('problem', problem);
   });
 
-  it("rejects a body that doesn't match its schema", async () => {
-    answerWith({ ...wren, name: '' });
+  it("reads an enum's value that it doesn't know as undefined", async () => {
+    const alias = { language: 'en', name: 'Birdie' };
+    answerWith({ ...wren, aliases: [{ ...alias, kind: newerValue }] });
     await expect(
       getFromApi(`/v1/people/${ids.wren}`, personSchema),
-    ).rejects.toThrow('Too small');
+    ).resolves.toStrictEqual({
+      ...wren,
+      aliases: [{ ...alias, kind: undefined }],
+    });
+  });
+
+  it("rejects a body that doesn't match its schema", async () => {
+    answerWith({ ...wren, id: 'wren' });
+    await expect(
+      getFromApi(`/v1/people/${ids.wren}`, personSchema),
+    ).rejects.toThrow('Invalid UUID');
   });
 
   it('passes along the reader a page renders for, with the secret', async () => {
