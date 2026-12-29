@@ -34,11 +34,12 @@ export const api = setupServer(
 );
 
 /**
- * Makes every request to the mock API answer with `body` and the status `OK`.
+ * Makes every request to the mock API, or each one for `path`, answer with
+ * `body` and the status `OK`.
  */
-export function answerWith(body: JsonBodyType): void {
+export function answerWith(body: JsonBodyType, path = '/*'): void {
   api.use(
-    http.get(`${apiUrl}/*`, ({ request }) => {
+    http.get(`${apiUrl}${path}`, ({ request }) => {
       requests.push(request.url);
       return HttpResponse.json(body, { status: HttpStatus.OK });
     }),
