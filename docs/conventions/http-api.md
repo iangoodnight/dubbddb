@@ -133,7 +133,8 @@ every route's access.
 - A request to a route that needs an account, without a session, gets
   `401 unauthenticated`, with
   `WWW-Authenticate: Cookie realm="dubbddb", cookie-name="…"`, which
-  names the session cookie.
+  names the session cookie. A suspension ends the account's sessions,
+  and one that is still there counts as none.
 - A signed-in account whose role lacks the route's permission gets
   `403 forbidden`.
 - The access check runs before the body is read, so a request that may

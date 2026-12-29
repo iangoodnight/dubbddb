@@ -4,7 +4,7 @@ import { createGraph } from '@dubbddb/graph';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { randomInt, randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 
 import { createInvitation } from '../invitations.ts';
 import {
@@ -31,6 +31,9 @@ const largestAccountId = 2_147_483_647;
 
 /** How long the tests' invitations work, in milliseconds: an hour. */
 const invitationLifetime = 3_600_000;
+
+/** How long a test waits for a request to reach a lock, in milliseconds. */
+const lockTimeout = 10_000;
 
 /**
  * Stand-ins for GitHub's endpoints, which Better Auth calls once GitHub sends
@@ -132,6 +135,21 @@ async function heldInvitation(): Promise<string> {
     url: '/v1/invitation',
   });
   return cookieFrom(held.headers['set-cookie'], 'dubbddb.invitation') ?? '';
+}
+
+/**
+ * Whether a request waits for a lock that the connection whose process id is
+ * `holder` has. Other tests' requests, to the same database, don't count.
+ */
+async function isWaitedFor(holder: number): Promise<boolean> {
+  const connections = await database
+    .$extendTables<{ pgStatActivity: { readonly pid: number } }>()
+    .selectFrom('pgStatActivity')
+    .select(({ fn }) =>
+      fn<readonly number[]>('pg_blocking_pids', ['pid']).as('blockers'),
+    )
+    .execute();
+  return connections.some(({ blockers }) => blockers.includes(holder));
 }
 
 /** Where a refused sign-in sends the person back to, and the error it names. */
@@ -291,6 +309,51 @@ describe('signing in with a provider', () => {
     expect(
       cookieFrom(again.headers['set-cookie'], accounts.auth.cookieName),
     ).toBeDefined();
+  });
+
+  it('refuses an account that is suspended meanwhile', async () => {
+    const person = {
+      email: `${randomUUID()}@dubbddb.test`,
+      id: randomInt(largestAccountId),
+      isVerified: true,
+      provider: 'github',
+    } as const;
+    await signInWith(person);
+    const { sent } = await database
+      .transaction()
+      .execute(async (transaction) => {
+        // What the moderators' route does, held open until the sign-in waits
+        // for it.
+        const { holder } = await transaction
+          .selectFrom('user')
+          .select(({ fn }) => fn<number>('pg_backend_pid').as('holder'))
+          .where('email', '=', person.email)
+          .forUpdate()
+          .executeTakeFirstOrThrow();
+        await transaction
+          .updateTable('user')
+          .set({ banned: true })
+          .where('email', '=', person.email)
+          .execute();
+        const signingIn = signInWith({ ...person, hasInvitation: false });
+        await vi.waitFor(
+          async () => {
+            await expect(isWaitedFor(holder)).resolves.toBe(true);
+          },
+          { timeout: lockTimeout },
+        );
+        // Wrapped, since the transaction would wait for a bare promise, and
+        // the sign-in waits for the transaction.
+        return { sent: signingIn };
+      });
+    const refused = await sent;
+    expect(refusalOf(refused.headers.location)).toStrictEqual({
+      error: 'BANNED_USER',
+      path: '/sign-in',
+    });
+    expect(
+      cookieFrom(refused.headers['set-cookie'], accounts.auth.cookieName),
+    ).toBeUndefined();
   });
 });
 
