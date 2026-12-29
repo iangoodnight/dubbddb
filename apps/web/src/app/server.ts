@@ -1,4 +1,7 @@
-import handler from '@tanstack/react-start/server-entry';
+import {
+  createStartHandler,
+  defaultStreamHandler,
+} from '@tanstack/react-start/server';
 
 import { parseEnvironment } from '../config/environment.ts';
 import { readServerEnvironment } from '../config/server-environment.ts';
@@ -12,20 +15,28 @@ const { noindex } = readServerEnvironment();
 monitorServer(parseEnvironment(import.meta.env).monitoring);
 readSavedChoiceFromRequests();
 
+// Start's handler, which throws the errors that Start has no answer for. The
+// entry that `@tanstack/react-start/server-entry` exports wraps it in a catch
+// that answers them with JSON, so they would never reach the one below.
+const startHandler = createStartHandler(defaultStreamHandler);
+
 /**
  * Renders the page for `request`. Paraglide picks its locale from the request's
  * saved choice, in its cookie, then its Accept-Language header. An error that
  * escapes Start's own handling goes to Sentry, and srvx then answers with a
- * 500.
+ * 500. Start also throws when the reader leaves before the page is ready, which
+ * is no fault of the app's, so that isn't reported.
  */
 async function render(request: Request): Promise<Response> {
   try {
     return await paraglideMiddleware(
       request,
-      async () => await handler.fetch(request),
+      async () => await startHandler(request),
     );
   } catch (error) {
-    reportServerError(error);
+    if (!request.signal.aborted) {
+      reportServerError(error);
+    }
     throw error;
   }
 }

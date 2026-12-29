@@ -523,6 +523,7 @@ when.
 | A migration made to fail stops the deploy, and the old machines keep serving                     | Staging    | 2026-12-14 |
 | A `Fly-Client-IP` header sent to the API is replaced with the sender's address                   | Staging    | 2026-12-14 |
 | A test error from the API and from a page in a browser reaches Sentry and emails an alert        | Production | 2026-12-19 |
+| A test error from the web server reaches Sentry and emails an alert                              | Staging    | not yet    |
 | A graph job made to fail reaches Sentry and emails an alert                                      | Staging    | not yet    |
 | The API, cordoned, fails the uptime check, which alerts                                          | Production | 2026-12-19 |
 | The daily backup, restored into a new cluster, matches its row counts                            | Production | 2026-12-19 |
@@ -606,9 +607,10 @@ the secret. Both apps also answered with `X-Robots-Tag: noindex`.
 
 ### A test error
 
-First, resolve the two issues the last rehearsal's errors opened, one
-in each project. An error joins the open issue it matches, and the
-alerts fire only for a new issue or for a resolved one that comes
+First, resolve the issues the last rehearsal's errors opened: one in
+the `dubbddb-api` project, and two in `dubbddb-web`, for the web
+server and the browser. An error joins the open issue it matches, and
+the alerts fire only for a new issue or for a resolved one that comes
 back, so an error sent while its issue is open sends no email.
 
 For the API, send one from an API machine, which uses the machine's
@@ -627,8 +629,22 @@ fly ssh console --app dubbddb-production-api --machine <machine-id> \
   --command 'node apps/api/scripts/report-test-error.ts'
 ```
 
-For the web app, open a page, and in the browser's console throw an
-error that nothing catches:
+For the web server, request an address that Start throws an error at:
+the one for its server functions, with no function named. On staging:
+
+```sh
+curl -i https://staging.dubbddb.com/_serverFn/
+```
+
+In production, the same at `https://dubbddb.com/_serverFn/`. It
+answers `500` with a page that says "Server Error". An answer in JSON
+means that Start caught the error itself, and that nothing was
+reported. Sentry's SDK leaves out an error that is the same as the one
+before it, so a second request to the same machine reports nothing
+unless another error came in between or the machine restarted.
+
+For the browser, open a page, and in its console throw an error that
+nothing catches:
 
 ```js
 setTimeout(() => {
@@ -636,7 +652,7 @@ setTimeout(() => {
 });
 ```
 
-Both should appear in Sentry within a minute, tagged with the
+All three should appear in Sentry within a minute, tagged with the
 environment and the release, and each should send its email. The
 browser's error comes from the console, so its stack trace names no
 source file of the app's. The source maps are checked instead where
