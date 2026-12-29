@@ -4,10 +4,17 @@ import { z } from 'zod';
 
 import { cookieChallenge, headersOf } from './access.ts';
 import type { App, ZodReadonlyReplies } from './app.ts';
+import { sendCsrfToken } from './csrf.ts';
 import type { Auth } from './lib/auth/auth.ts';
 import { addressHeader } from './lib/auth/auth.ts';
 import type { ReaderOptions } from './readers.ts';
 import { readerAddress } from './readers.ts';
+
+/**
+ * The route that says who is signed in, and gives a page the CSRF token of its
+ * session (ADR 0028).
+ */
+const sessionPath = '/auth/get-session';
 
 /**
  * The routes of Better Auth's that the API serves, under `/auth`, each on its
@@ -18,7 +25,7 @@ import { readerAddress } from './readers.ts';
  * answers 404.
  */
 const servedRoutes = [
-  { method: 'GET', url: '/auth/get-session' },
+  { method: 'GET', url: sessionPath },
   { method: 'GET', url: '/auth/list-accounts' },
   { method: 'POST', url: '/auth/email-otp/change-email' },
   { method: 'POST', url: '/auth/email-otp/request-email-change' },
@@ -46,12 +53,16 @@ export async function authRoutes(
   for (const { method, url } of servedRoutes) {
     app.route({
       config: { access: 'public', cacheControl: 'no-store' },
-      handler: async (request, reply) =>
-        await sendResponse(reply, auth, {
+      handler: async (request, reply) => {
+        if (url === sessionPath) {
+          sendCsrfToken(reply, auth);
+        }
+        return await sendResponse(reply, auth, {
           response: await auth.handle(
             webRequestOf(request, auth.baseUrl, readers),
           ),
-        }),
+        });
+      },
       method,
       schema: {
         hide: true,
@@ -103,7 +114,9 @@ function callbackRequestOf(
  * rather than on the GET of the provider's redirect (RFC 9110, 9.2.1; ADR
  * 0025). Better Auth finishes it as its own callback does, in-process, and its
  * redirect to the page that shows how it went comes back as 303 See Other,
- * which the browser follows with a GET. Only these routes take a form.
+ * which the browser follows with a GET. Only these routes take a form. A form
+ * can't send the CSRF token, so OAuth's `state` protects them instead (ADR
+ * 0028).
  */
 async function callbackRoutes(
   app: App,
@@ -123,7 +136,7 @@ async function callbackRoutes(
       scope.post(
         `/auth/callback/${provider}`,
         {
-          config: { access: 'public' },
+          config: { access: 'public', csrfToken: false },
           schema: { body: z.record(z.string(), z.string()), hide: true },
         },
         async (request, reply) => {

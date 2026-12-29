@@ -152,6 +152,45 @@ async function isWaitedFor(holder: number): Promise<boolean> {
   return connections.some(({ blockers }) => blockers.includes(holder));
 }
 
+/**
+ * Asks `url` to send a browser with `cookie` to a provider. Returns the
+ * browser's cookies after that, and the state that the provider sends back.
+ */
+async function leaveFor(
+  provider: ProviderSignIn['provider'],
+  url: '/auth/link-social' | '/auth/sign-in/social',
+  cookie: string,
+): Promise<{ readonly cookies: string; readonly state: string }> {
+  const started = await app.inject({
+    body: {
+      callbackURL: `${webOrigin}/welcome`,
+      errorCallbackURL: `${webOrigin}/sign-in`,
+      provider,
+    },
+    headers: accounts.headersFor(cookie),
+    method: 'POST',
+    url,
+  });
+  const { searchParams } = new URL(started.json<{ url: string }>().url);
+  const cookies = [started.headers['set-cookie'] ?? []]
+    .flat()
+    .map((each) => each.split(';', 1)[0]);
+  return {
+    cookies: [cookie, ...cookies].join('; '),
+    state: searchParams.get('state') ?? '',
+  };
+}
+
+/** The providers linked to the account whose id is `accountId`. */
+async function providersOf(accountId: string): Promise<readonly string[]> {
+  const rows = await database
+    .selectFrom('account')
+    .select('providerId')
+    .where('userId', '=', accountId)
+    .execute();
+  return rows.map(({ providerId }) => providerId);
+}
+
 /** Where a refused sign-in sends the person back to, and the error it names. */
 function refusalOf(location = ''): {
   readonly error?: string;
@@ -163,39 +202,37 @@ function refusalOf(location = ''): {
 }
 
 /**
- * Signs in through a provider, from the sign-in request to the provider sending
- * the person back to the web app's page, which posts what it sent to the API.
- * Returns the answer to that post.
+ * Comes back from `provider` in a browser with `cookies`: the web app's page
+ * posts what the provider sent, as a form, to the API. Returns the answer.
  */
-async function signInWith(signIn: ProviderSignIn) {
-  answerProfile(signIn);
-  const invitation =
-    (signIn.hasInvitation ?? true) ? await heldInvitation() : '';
-  const started = await app.inject({
-    body: {
-      callbackURL: `${webOrigin}/welcome`,
-      errorCallbackURL: `${webOrigin}/sign-in`,
-      provider: signIn.provider,
-    },
-    headers: { cookie: invitation, origin: webOrigin },
-    method: 'POST',
-    url: '/auth/sign-in/social',
-  });
-  const { url } = started.json<{ url: string }>();
-  const state = new URL(url).searchParams.get('state') ?? '';
-  const cookies = [started.headers['set-cookie'] ?? []]
-    .flat()
-    .map((cookie) => cookie.split(';', 1)[0]);
+async function returnFrom(
+  provider: ProviderSignIn['provider'],
+  { cookies, state }: { readonly cookies: string; readonly state: string },
+) {
   return await app.inject({
     body: new URLSearchParams({ code: 'a-code', state }).toString(),
     headers: {
       'content-type': 'application/x-www-form-urlencoded',
-      cookie: [invitation, ...cookies].join('; '),
+      cookie: cookies,
       origin: webOrigin,
     },
     method: 'POST',
-    url: `/auth/callback/${signIn.provider}`,
+    url: `/auth/callback/${provider}`,
   });
+}
+
+/**
+ * Signs in through a provider, from the sign-in request to the provider sending
+ * the person back. Returns the answer to what the web app's page then posts.
+ */
+async function signInWith(signIn: ProviderSignIn) {
+  answerProfile(signIn);
+  const { hasInvitation = true, provider } = signIn;
+  const invitation = hasInvitation ? await heldInvitation() : '';
+  return await returnFrom(
+    provider,
+    await leaveFor(provider, '/auth/sign-in/social', invitation),
+  );
 }
 
 describe('signing in with GitHub', () => {
@@ -383,6 +420,61 @@ describe('Better Auth’s warnings and errors', () => {
     expect(
       lines.some((line) => line.startsWith('error: State not found')),
     ).toBe(true);
+  });
+});
+
+// The callbacks take no CSRF token, since a form can't send one. What keeps
+// another site from using them is the state (ADR 0028).
+describe('linking a provider to the account signed in', () => {
+  it('needs no CSRF token on the callback, which brings the session', async () => {
+    const email = `${randomUUID()}@dubbddb.test`;
+    const { accountId, cookie } = await accounts.signIn({ email });
+    answerProfile({ email, isVerified: true, provider: 'github' });
+    const linked = await returnFrom(
+      'github',
+      await leaveFor('github', '/auth/link-social', cookie),
+    );
+    expect(linked.headers.location).toBe(`${webOrigin}/welcome`);
+    await expect(providersOf(accountId)).resolves.toStrictEqual(['github']);
+  });
+
+  it('links to the account that asked, whoever is signed in by the callback', async () => {
+    const email = `${randomUUID()}@dubbddb.test`;
+    const asked = await accounts.signIn({ email });
+    const another = await accounts.signIn();
+    answerProfile({ email, isVerified: true, provider: 'github' });
+    const { cookies, state } = await leaveFor(
+      'github',
+      '/auth/link-social',
+      asked.cookie,
+    );
+    await returnFrom('github', {
+      cookies: cookies.replace(asked.cookie, () => another.cookie),
+      state,
+    });
+    await expect(providersOf(asked.accountId)).resolves.toStrictEqual([
+      'github',
+    ]);
+    await expect(providersOf(another.accountId)).resolves.toStrictEqual([]);
+  });
+
+  it('links nothing in a browser other than the one that asked', async () => {
+    const email = `${randomUUID()}@dubbddb.test`;
+    const asked = await accounts.signIn({ email });
+    const another = await accounts.signIn();
+    answerProfile({ email, isVerified: true, provider: 'github' });
+    const { state } = await leaveFor(
+      'github',
+      '/auth/link-social',
+      asked.cookie,
+    );
+    const refused = await returnFrom('github', {
+      cookies: another.cookie,
+      state,
+    });
+    expect(refusalOf(refused.headers.location).error).toBe('state_mismatch');
+    await expect(providersOf(asked.accountId)).resolves.toStrictEqual([]);
+    await expect(providersOf(another.accountId)).resolves.toStrictEqual([]);
   });
 });
 

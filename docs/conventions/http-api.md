@@ -137,8 +137,11 @@ every route's access.
   and one that is still there counts as none.
 - A signed-in account whose role lacks the route's permission gets
   `403 forbidden`.
-- The access check runs before the body is read, so a request that may
-  not use a route learns that first, whatever it sent.
+- The API checks where a write comes from, then its session's CSRF
+  token, as [Cross-origin requests](#cross-origin-requests) says, and
+  then the route's access. All three run before the body is read, so a
+  request that may not use a route learns that first, whatever it
+  sent.
 - Better Auth's routes are public, and refuse a request themselves. A
   `401` from one carries the same challenge.
 
@@ -213,7 +216,7 @@ shows its own message for each `code`. The problem types so far:
 | ------------------------ | ------ | ----------------------------------------------------------------------------------- |
 | `invalid_request`        | 400    | A parameter fails its schema, or the request is malformed in another way            |
 | `unauthenticated`        | 401    | The route needs an account, and the request brings no session                       |
-| `forbidden`              | 403    | The account's role doesn't allow it, or a write comes from another site             |
+| `forbidden`              | 403    | The role doesn't allow it, a write is from another site, or it lacks its CSRF token |
 | `not_found`              | 404    | No route matches the path, or nothing has the id in it                              |
 | `method_not_allowed`     | 405    | The path doesn't answer the method. `Allow` lists the ones it does.                 |
 | `public_name_taken`      | 409    | Another account has the public name, whatever its case                              |
@@ -284,9 +287,12 @@ so does the pre-commit hook when the document changes.
   members that [compatible changes](#compatibility) add. The objects
   in a request's schema stay closed, however deep, as the API refuses
   the members they don't define.
-- Each operation states whether it needs the session cookie, the
-  document's one security scheme, from the [access](#access) that its
-  route declares. A public route needs nothing.
+- Each operation states what it needs of the document's two security
+  schemes: the session cookie, from the [access](#access) that its
+  route declares, and on a write the
+  [CSRF token](#cross-origin-requests) along with it. A public read
+  needs neither, and a public write takes a request with neither or
+  with both.
 - The document's servers are production and staging, which both name
   the session cookie `__Host-dubbddb.session`.
 - The document's version is the API's, the version `GET /health`
@@ -297,17 +303,37 @@ so does the pre-commit hook when the document changes.
 Pages from the origins in `CORS_ORIGINS` may call the API, with
 credentials, so the session cookie goes with their requests. A
 preflight learns the path's methods and the request headers
-`Content-Type`, `If-Match`, and `If-None-Match`, and the browser may
-reuse it for ten minutes. Responses expose `ETag`, `Retry-After`, and
-`X-Retry-After`, which Better Auth's limits send, to those pages.
+`Content-Type`, `If-Match`, `If-None-Match`, and `X-CSRF-Token`, and
+the browser may reuse it for ten minutes. Responses expose `ETag`,
+`Retry-After`, `X-CSRF-Token`, and `X-Retry-After`, which Better
+Auth's limits send, to those pages.
 
-A write, any method but `GET`, `HEAD`, and `OPTIONS`, from a page on
-another site gets `403 forbidden`, as Go's
-`http.CrossOriginProtection` decides: its `Origin` isn't one of
-`CORS_ORIGINS`, or it sends no `Origin` and a `Sec-Fetch-Site` of
-`same-site` or `cross-site`. A request with neither header comes from
-no browser, and passes
-([ADR 0016](../decisions/0016-accounts-and-sign-in.md)).
+Two checks keep a page on another site from writing with someone's
+session. A write is any method but `GET`, `HEAD`, and `OPTIONS`, and
+one that fails either check gets `403 forbidden`:
+
+- **Where it comes from,** as Go's `http.CrossOriginProtection`
+  decides. A write is refused if its `Origin` isn't one of
+  `CORS_ORIGINS`, or if it sends no `Origin` and a `Sec-Fetch-Site` of
+  `same-site` or `cross-site`. One with neither header comes from no
+  current browser, and passes this check
+  ([ADR 0016](../decisions/0016-accounts-and-sign-in.md)).
+- **Its session's CSRF token.** A write that brings the session cookie
+  sends that session's token in `X-CSRF-Token`
+  ([ADR 0028](../decisions/0028-a-csrf-token-computed-from-the-session.md)).
+  One without the cookie needs none.
+
+`GET /auth/get-session` sends the token, in a response header of the
+same name, to any request that brings the session cookie. It stays the
+same for as long as the session lasts. So a page reads it before its
+first write, and after each sign-in. After a `403` it reads the token
+again, since someone may have signed in from another tab, and repeats
+the write once if the token has changed.
+
+The providers' callbacks take no token, as `config.csrfToken: false`
+says on their routes. A page posts them as a form, which can't send
+the header, and OAuth's `state` protects them instead. A test holds
+the exemptions to those two routes.
 
 ## Limits
 

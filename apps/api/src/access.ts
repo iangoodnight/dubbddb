@@ -36,7 +36,10 @@ interface RouteAccess {
   readonly url: string;
 }
 
-/** The methods that change nothing, which the origin check lets through. */
+/**
+ * The methods that change nothing, which the origin check lets through, and the
+ * CSRF token's too.
+ */
 const safeMethods: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** The account signed in on each request to a route that needs one. */
@@ -123,6 +126,22 @@ export function applyOriginCheck(app: App, origins: readonly string[]): void {
  */
 export function cookieChallenge(auth: Pick<Auth, 'cookieName'>): string {
   return `Cookie realm="dubbddb", cookie-name="${auth.cookieName}"`;
+}
+
+/**
+ * The value of the cookie that `request` brings under `name`, as the browser
+ * sent it, or `undefined` without one. It's found as Better Auth finds it, as
+ * the first whose name, trimmed, is `name`, so a check of this misses no
+ * session that Better Auth reads.
+ */
+export function cookieOf(
+  request: FastifyRequest,
+  name: string,
+): string | undefined {
+  const cookie = (request.headers.cookie ?? '')
+    .split(';')
+    .find((pair) => pair.slice(0, pair.indexOf('=')).trim() === name);
+  return cookie?.slice(cookie.indexOf('=') + 1);
 }
 
 /** A Fastify request's headers, as the Fetch API's `Headers`. */
