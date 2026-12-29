@@ -1,4 +1,4 @@
-import { problemSchema } from '@dubbddb/contracts';
+import { HttpStatus, problemSchema } from '@dubbddb/contracts';
 import { createDatabase } from '@dubbddb/db';
 import { createGraph } from '@dubbddb/graph';
 import { afterAll, describe, expect, inject, it } from 'vitest';
@@ -49,6 +49,32 @@ describe('buildApp', () => {
     expect(problemSchema.parse(response.json()).instance).toMatch(
       /^urn:uuid:[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/v,
     );
+  });
+});
+
+describe('buildApp while it shuts down', () => {
+  it('answers a request as usual, then closes its connection', async () => {
+    const closing = await buildApp({
+      corsOrigins: [],
+      database,
+      graph,
+      version: '0.0.0',
+    });
+    closing.get(
+      '/v1/things',
+      { config: { access: 'public', cacheControl: 'no-store' } },
+      () => ({}),
+    );
+    const answers: Response[] = [];
+    // Fastify runs this once it's closing, before it stops listening.
+    closing.addHook('preClose', async () => {
+      answers.push(await fetch(`${closing.listeningOrigin}/v1/things`));
+    });
+    await closing.listen({ host: '127.0.0.1', port: 0 });
+    await closing.close();
+    const [answer] = answers;
+    expect(answer?.status).toBe(HttpStatus.OK);
+    expect(answer?.headers.get('connection')).toBe('close');
   });
 });
 

@@ -9,6 +9,12 @@ export const problemMediaType = 'application/problem+json';
 /** How long a client should wait before it retries after a `503`. */
 export const retryAfterSeconds = 10;
 
+/** Why a request can't be taken: the problem to answer with, and its detail. */
+export interface Refusal {
+  readonly code: ProblemCode;
+  readonly detail: string;
+}
+
 /**
  * A problem to answer a request with, thrown where the code can't send it, such
  * as inside a transaction, which it rolls back.
@@ -77,24 +83,32 @@ export function handleError(
 }
 
 /**
- * Sends the problem details for `code`. The instance names the reply's request,
+ * The problem details for a refusal. The instance names the request, by its id,
  * so a reported error leads to its log lines.
  */
+export function problemOf(
+  { code, detail }: Refusal,
+  requestId: string,
+): Problem {
+  const { status, title } = problemTypes[code];
+  return {
+    code,
+    detail,
+    instance: `urn:uuid:${requestId}`,
+    status,
+    title,
+    type: problemType(code),
+  };
+}
+
+/** Sends the problem details for `code`, about the reply's request. */
 export function sendProblem(
   reply: FastifyReply,
   code: ProblemCode,
   detail: string,
 ): FastifyReply {
-  const { status, title } = problemTypes[code];
-  const problem: Problem = {
-    code,
-    detail,
-    instance: `urn:uuid:${reply.request.id}`,
-    status,
-    title,
-    type: problemType(code),
-  };
-  return reply.code(status).type(problemMediaType).send(problem);
+  const problem = problemOf({ code, detail }, reply.request.id);
+  return reply.code(problem.status).type(problemMediaType).send(problem);
 }
 
 /**
