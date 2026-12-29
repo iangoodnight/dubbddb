@@ -287,9 +287,12 @@ so does the pre-commit hook when the document changes.
   members that [compatible changes](#compatibility) add. The objects
   in a request's schema stay closed, however deep, as the API refuses
   the members they don't define.
-- Each operation states whether it needs the session cookie, the
-  document's one security scheme, from the [access](#access) that its
-  route declares. A public route needs nothing.
+- Each operation states what it needs of the document's two security
+  schemes: the session cookie, from the [access](#access) that its
+  route declares, and on a write the
+  [CSRF token](#cross-origin-requests) along with it. A public read
+  needs neither, and a public write takes a request with neither or
+  with both.
 - The document's servers are production and staging, which both name
   the session cookie `__Host-dubbddb.session`.
 - The document's version is the API's, the version `GET /health`
