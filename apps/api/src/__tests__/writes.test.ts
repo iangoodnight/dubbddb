@@ -303,12 +303,7 @@ async function sendAtOnce(
     const pending = Promise.all(
       requests.map(async (request) => await send(request, conditions)),
     );
-    await vi.waitFor(
-      async () => {
-        await expect(waitingConnections()).resolves.toBe(requests.length);
-      },
-      { timeout: lockTimeout },
-    );
+    await untilWaiting(requests.length);
     // Wrapped, since the transaction would wait for a bare promise, and the
     // answers wait for the transaction.
     return { sent: pending };
@@ -327,6 +322,23 @@ async function sessionOf(accountId: string): Promise<string> {
     .where('userId', '=', accountId)
     .executeTakeFirstOrThrow();
   return id;
+}
+
+/** The request that signs in to `email`'s account, with a new code. */
+async function signInOf(email: string): Promise<ApiRequest> {
+  await send({
+    body: { email, type: 'sign-in' },
+    cookie: '',
+    method: 'POST',
+    url: '/auth/email-otp/send-verification-otp',
+  });
+  const sent = accounts.codes.findLast((message) => message.email === email);
+  return {
+    body: { email, otp: sent?.code ?? '' },
+    cookie: '',
+    method: 'POST',
+    url: '/auth/sign-in/email-otp',
+  };
 }
 
 /** The id of a new account that the admin has suspended. */
@@ -353,6 +365,16 @@ async function tagAt({
   const read = await send({ cookie, method: 'GET', url });
   expect(read.statusCode).toBe(HttpStatus.OK);
   return String(read.headers.etag);
+}
+
+/** Waits until `count` of the API's connections are waiting for a lock. */
+async function untilWaiting(count: number): Promise<void> {
+  await vi.waitFor(
+    async () => {
+      await expect(waitingConnections()).resolves.toBe(count);
+    },
+    { timeout: lockTimeout },
+  );
 }
 
 /** How many of the API's connections are waiting for a lock. */
@@ -775,5 +797,62 @@ describe('a write whose target changes while it waits', () => {
       },
     );
     expect(statuses).toStrictEqual([HttpStatus.NOT_FOUND]);
+  });
+});
+
+describe('a sign-in that a suspension overtakes', () => {
+  it('is refused as a later one is, and leaves no session', async () => {
+    const email = `${randomUUID()}@dubbddb.test`;
+    const { accountId } = await accounts.signIn({ email });
+    const signIn = await signInOf(email);
+    const { sent } = await database
+      .transaction()
+      .execute(async (transaction) => {
+        // The suspension stops at the account's session, which this locks, with
+        // the account marked and nothing committed. So the sign-in finds the
+        // account as it was, and then waits to write its own session.
+        await transaction
+          .selectFrom('session')
+          .select('id')
+          .where('userId', '=', accountId)
+          .forUpdate()
+          .execute();
+        const suspending = send({ ...suspensionOf(accountId), method: 'PUT' });
+        await untilWaiting(1);
+        const both = [suspending, send(signIn)] as const;
+        await untilWaiting(both.length);
+        return { sent: Promise.all(both) };
+      });
+    const [suspended, overtaken] = await sent;
+    expect(suspended.statusCode).toBe(HttpStatus.CREATED);
+    expect(overtaken.statusCode).toBe(HttpStatus.FORBIDDEN);
+    expect(overtaken.headers['set-cookie']).toBeUndefined();
+    await expect(
+      database
+        .selectFrom('session')
+        .select('id')
+        .where('userId', '=', accountId)
+        .execute(),
+    ).resolves.toStrictEqual([]);
+    const later = await send(await signInOf(email));
+    expect(overtaken.json()).toStrictEqual(later.json());
+  });
+
+  it('is refused even if the suspension let it write its session', async () => {
+    const email = `${randomUUID()}@dubbddb.test`;
+    const { accountId } = await accounts.signIn({ email });
+    const statuses = await sendAtOnce(
+      [await signInOf(email)],
+      // Unlike the route, this doesn't lock the account before it writes to it,
+      // and writing alone keeps no session from being made.
+      async (transaction) => {
+        await transaction
+          .updateTable('user')
+          .set({ banned: true })
+          .where('id', '=', accountId)
+          .execute();
+      },
+    );
+    expect(statuses).toStrictEqual([HttpStatus.FORBIDDEN]);
   });
 });

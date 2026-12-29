@@ -447,6 +447,22 @@ describe('suspensions', () => {
     expect(again.statusCode).toBe(HttpStatus.NOT_FOUND);
   });
 
+  it('let in no session that the account still has', async () => {
+    const { accountId, cookie } = await accounts.signIn();
+    // Suspended by hand, since the route would end the session.
+    await database
+      .updateTable('user')
+      .set({ banned: true })
+      .where('id', '=', accountId)
+      .execute();
+    const refused = await send(cookie, { method: 'GET', url: '/v1/account' });
+    expect(refused.statusCode).toBe(HttpStatus.UNAUTHORIZED);
+    expect(refused.json<Problem>().code).toBe('unauthenticated');
+    expect(refused.headers['www-authenticate']).toContain(
+      accounts.auth.cookieName,
+    );
+  });
+
   it('reach only accounts below the moderator’s role', async () => {
     const moderator = await accounts.signIn({ role: 'moderator' });
     const other = await accounts.signIn({ role: 'moderator' });
