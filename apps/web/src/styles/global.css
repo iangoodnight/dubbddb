@@ -8,3 +8,25 @@ same two, and app/server-error-page.ts copies a few of their colors.
 @import '@radix-ui/themes/tokens/colors/slate.css';
 @import '@radix-ui/themes/components.css';
 @import '@radix-ui/themes/utilities.css';
+
+/*
+Every page reaches the window's edges. The browser's own margin around the body
+would frame it, and would make even a short page scroll, since the theme is at
+least as tall as the window.
+*/
+body {
+  margin: 0;
+}
+
+/*
+In dark mode, what the browser draws around the page is dark as well: its
+scrollbars, and the space past the page's ends, which has the theme's own
+background. Radix Themes sets the color scheme only when the theme has the
+class, and the app sets the class on the document (app/appearance.ts). The
+theme's --color-background has no value there, so this names the gray that it
+stands for.
+*/
+:root.dark {
+  background-color: var(--slate-1);
+  color-scheme: dark;
+}
