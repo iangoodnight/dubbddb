@@ -1,7 +1,7 @@
 /*
 Radix Themes, with only the color scales the app uses (ADR 0010): indigo for
 the accent and slate for the grays. The Theme in routes/__root.tsx names the
-same two.
+same two, and app/server-error-page.ts copies a few of their colors.
 */
 @import '@radix-ui/themes/tokens/base.css';
 @import '@radix-ui/themes/tokens/colors/indigo.css';
