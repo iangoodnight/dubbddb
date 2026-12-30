@@ -6,9 +6,11 @@ import {
 import { parseEnvironment } from '../config/environment.ts';
 import { readServerEnvironment } from '../config/server-environment.ts';
 import { monitorServer, reportServerError } from '../lib/monitoring/server.ts';
+import { extractLocaleFromRequestAsync } from '../lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '../lib/paraglide/server.js';
 
 import { readSavedChoiceFromRequests } from './locale.ts';
+import { serverErrorPage } from './server-error-page.ts';
 import { bareDomainRedirect, withNoindex } from './server-responses.ts';
 
 const { noindex } = readServerEnvironment();
@@ -23,9 +25,10 @@ const startHandler = createStartHandler(defaultStreamHandler);
 /**
  * Renders the page for `request`. Paraglide picks its locale from the request's
  * saved choice, in its cookie, then its Accept-Language header. An error that
- * escapes Start's own handling goes to Sentry, and srvx then answers with a
- * 500. Start also throws when the reader leaves before the page is ready, which
- * is no fault of the app's, so that isn't reported.
+ * escapes Start's own handling goes to Sentry and to the server's log, and the
+ * reader gets a page made without Start, the router, or React. Start also
+ * throws when the reader leaves before the page is ready, which is no fault of
+ * the app's, so that isn't reported.
  */
 async function render(request: Request): Promise<Response> {
   try {
@@ -34,10 +37,17 @@ async function render(request: Request): Promise<Response> {
       async () => await startHandler(request),
     );
   } catch (error) {
-    if (!request.signal.aborted) {
-      reportServerError(error);
+    if (request.signal.aborted) {
+      throw error;
     }
-    throw error;
+    reportServerError(error);
+    // Thrown on in development, the error shows in Vite's overlay.
+    if (import.meta.env.DEV) {
+      throw error;
+    }
+    // eslint-disable-next-line no-console -- srvx logs only an error that's thrown on to it, and the server's log needs this one too.
+    console.error(error);
+    return serverErrorPage(await extractLocaleFromRequestAsync(request));
   }
 }
 
