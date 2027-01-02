@@ -214,14 +214,19 @@ engineStrict: true
 strictPeerDependencies: true
 autoInstallPeers: false
 
-# Dependabot updates one package at a time, and each @storybook package needs a
-# `storybook` at least as new as itself. Dependabot reaches `storybook` last,
-# so without this rule it skips the others. A test in packages/testing
-# (catalog.test.ts) checks that the versions match instead. Other majors still
-# fail, so a move to Storybook 12 changes the rule to '12'.
+# Dependabot updates one package at a time, and skips one whose peers don't fit
+# yet. Each @storybook package needs a `storybook` at least as new as itself,
+# which Dependabot reaches last. Vitest and its packages pin each other's exact
+# version, so none of them can move first. These rules accept any version in the
+# major instead, and a test in packages/testing (catalog.test.ts) checks that
+# the versions match. Other majors still fail, so a move to Storybook 12 or
+# Vitest 6 changes the rules here.
 peerDependencyRules:
   allowedVersions:
+    '@vitest/browser-playwright': '5'
+    '@vitest/coverage-v8': '5'
     storybook: '11'
+    vitest: '5'
 
 # Shared dependency versions live in the catalog, and `pnpm add` refuses
 # versions outside it. Manifests record exact versions; the lockfile and
