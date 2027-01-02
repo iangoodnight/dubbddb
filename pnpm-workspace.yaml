@@ -214,6 +214,15 @@ engineStrict: true
 strictPeerDependencies: true
 autoInstallPeers: false
 
+# Dependabot updates one package at a time, and each @storybook package needs a
+# `storybook` at least as new as itself. Dependabot reaches `storybook` last,
+# so without this rule it skips the others. A test in packages/testing
+# (catalog.test.ts) checks that the versions match instead. Other majors still
+# fail, so a move to Storybook 12 changes the rule to '12'.
+peerDependencyRules:
+  allowedVersions:
+    storybook: '11'
+
 # Shared dependency versions live in the catalog, and `pnpm add` refuses
 # versions outside it. Manifests record exact versions; the lockfile and
 # Dependabot handle upgrades.
