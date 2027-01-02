@@ -467,9 +467,10 @@ Once, for staging and production together.
 
 ### Answering an alert
 
-**A new error in Sentry.** The email names the project, the
-environment, and the release. Open the issue for its stack trace, the
-path, and the browser, and read the logs around it with `fly logs`. On
+**A new error in Sentry.** The email's text gives only the event's ID
+and its time, in UTC, since Sentry's enhanced privacy is on. The issue
+has the project, the environment, the release, the stack trace, the
+path, and the browser. Read the logs around it with `fly logs`. On
 staging, fix it as any bug. On production, roll back to the release
 before if readers can't use the site; otherwise fix it in a patch
 release. Once the fix is out, resolve the issue in Sentry, so it
@@ -526,7 +527,7 @@ when.
 | A migration made to fail stops the deploy, and the old machines keep serving                     | Staging    | 2026-12-14 |
 | A `Fly-Client-IP` header sent to the API is replaced with the sender's address                   | Staging    | 2026-12-14 |
 | A test error from the API and from a page in a browser reaches Sentry and emails an alert        | Production | 2026-12-19 |
-| A test error from the web server reaches Sentry and emails an alert                              | Staging    | not yet    |
+| A test error from the web server reaches Sentry and emails an alert                              | Staging    | 2026-12-29 |
 | A graph job made to fail reaches Sentry and emails an alert                                      | Staging    | not yet    |
 | The API, cordoned, fails the uptime check, which alerts                                          | Production | 2026-12-19 |
 | The daily backup, restored into a new cluster, matches its row counts                            | Production | 2026-12-19 |
@@ -677,6 +678,9 @@ With each project's alert also firing for a resolved issue that comes
 back, and both issues resolved, the errors sent again at 18:31 UTC
 came back, and each sent its email. The browser loaded Sentry's SDK
 after the page, and sent nothing to Sentry before the error.
+
+On 2026-12-29, on staging at `03359c8`: the web server's test error
+reached Sentry and sent its email.
 
 ### A failing graph job
 
